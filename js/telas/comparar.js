@@ -86,7 +86,7 @@ export async function comparar(el, p, q) {
 
   // ------- lista de avaliações com esqueleto do paciente
   async function listar() {
-    recs = pac ? (await db.avaliacoes(pac.id)).filter(r => r.replay?.xy && r.replay.n).sort((a, b) => (b.data + b.criado).localeCompare(a.data + a.criado)) : [];
+    recs = pac ? (await db.avaliacoes(pac.id)).filter(r => r.replay?.xy && r.replay.n && !r.replay.mao).sort((a, b) => (b.data + b.criado).localeCompare(a.data + a.criado)) : [];
     for (const L of LADOS) {
       const s = $(`#rec${L}`, el), atual = lados[L].rec?.id || "";
       s.innerHTML = `<option value="">${recs.length ? "Avaliação gravada…" : (pac ? "Sem avaliações gravadas" : "Escolha o paciente")}</option>${recs.map(r => `<option value="${esc(r.id)}" ${r.id === atual ? "selected" : ""}>${esc(`${nomeRec(r)} · ${dataBR(r.data)} ${horaBR(r.criado)}`)}</option>`).join("")}`;
@@ -400,7 +400,7 @@ export async function comparar(el, p, q) {
 
   // ------- começo: A da rota; B do mesmo teste em outra data, se houver
   await listar();
-  if (recA0?.replay?.xy) {
+  if (recA0?.replay?.xy && !recA0.replay.mao) {
     await carregar("A", { rec: recs.find(r => r.id === recA0.id) || recA0 });
     const recB = q.b ? recs.find(r => r.id === q.b) : recs.find(r => r.id !== recA0.id && r.teste === recA0.teste && r.tipo === recA0.tipo && r.data !== recA0.data);
     if (recB) { await carregar("B", { rec: recB }); alinhar(); }

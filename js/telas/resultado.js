@@ -52,6 +52,7 @@ export async function resultado(el, p) {
   const rec = await db.avaliacao(p.id);
   if (!rec) throw new Error("avaliação não encontrada");
   if (rec.tipo === "livre") return (await import("./livre.js")).resultadoLivre(el, rec);
+  if (rec.tipo === "mao") return (await import("./mao.js")).resultadoMao(el, rec);
   const x = await db.paciente(rec.paciente);
   const nome = nomeRec(rec);
   const sub = `${esc(x?.nome || "")} · ${dataBR(rec.data)} · ${horaBR(rec.criado)}${rec.tipo === "video" ? ` · ${{ camera: "câmera ao vivo", exemplo: "exemplo (poses sintéticas)" }[rec.origem] || "vídeo enviado"} · vista ${esc(rec.resultado.vista)}` : ""}`;

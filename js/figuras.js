@@ -120,6 +120,7 @@ function moldura(W, H) {
 
 // figura do movimento na posição: SVG (string) ou "" quando não há desenho para essa combinação
 export function figuraMovimento(movId, postura, cam, rotulo = "") {
+  if (MAO[movId]) return figuraMao(movId, rotulo);
   const M = MOV[movId];
   if (!M) return "";
   if (cam === "pes") return figuraPes(movId, M, rotulo);
@@ -224,6 +225,80 @@ function figuraPes(movId, M, rotulo) {
     `${linha([J, T0], "corpo")}<ellipse class="corpo ponta" cx="${T0[0]}" cy="${T0[1] - 4}" rx="8" ry="5"/>` +
     `${tracejado([J, T1])}<ellipse class="mov ponta" cx="${n1(T1[0])}" cy="${n1(T1[1] - 4)}" rx="8" ry="5"/>` +
     `${arco(J, [T0[0] - J[0], T0[1] - J[1]], [T1[0] - J[0], T1[1] - J[1]], 42)}</svg>`;
+}
+
+// ------------------------------------------------------------------ punho e dedos
+// a mão na tela do celular. De lado (lado do dedo mínimo): o antebraço na mesa, a mão para fora da borda, com a
+// palma para baixo (ângulos em graus, + para baixo, a flexão). Do alto: a mão na mesa, vista pelo dorso (desvios)
+// ou pela palma (polegar); mão direita, dedos para cima na tela
+const MAO = {
+  punho_flexao: { cam: "lado", ini: { th: 0 }, fim: { th: 70 } },
+  punho_extensao: { cam: "lado", ini: { th: 0 }, fim: { th: -60 } },
+  mao_fechar: { cam: "lado", ini: { th: 0, d: [0, 0, 0] }, fim: { th: 0, d: [85, 100, 70] }, dedos: true },
+  punho_desvio_radial: { cam: "cima", vista: "dorso", fim: -20 },
+  punho_desvio_ulnar: { cam: "cima", vista: "dorso", fim: 30 },
+  polegar_flexao: { cam: "cima", vista: "palma", polegar: true },
+};
+const dirG = g => [Math.cos(g * RAD), Math.sin(g * RAD)];
+// mão de lado a partir do punho W: metacarpo e as três falanges (MCF, IFP, IFD em d)
+function maoLado(W, th, d = [8, 14, 8]) {
+  const L = [30, 17, 11, 9], P = [W];
+  let g = th;
+  P.push(soma(W, dirG(g), L[0]));
+  for (let k = 0; k < 3; k++) { g += d[k]; P.push(soma(P[P.length - 1], dirG(g), L[k + 1])); }
+  return P;   // [punho, MCF, IFP, IFD, ponta]
+}
+// mão vista de cima (mão direita): palma, dedos e polegar, em coordenadas a partir do punho (y para baixo);
+// espelho: a palma para a câmera (o polegar do outro lado); gira: desvio do punho (graus, + para o lado do mínimo
+// na vista do dorso); polegar dobrado
+function maoCima({ espelho = false, gira = 0, dobrado = false } = {}) {
+  const sx = espelho ? -1 : 1, c = Math.cos(gira * RAD), s = Math.sin(gira * RAD);
+  const T = p => [sx * p[0] * c - p[1] * s, sx * p[0] * s + p[1] * c];
+  const palma = [[-13, 0], [-18, -40], [18, -40], [13, 0]].map(T);
+  const dedos = [[[-13.5, -42], [-16, -80]], [[-4.5, -43], [-4.5, -86]], [[4.5, -42], [7, -81]], [[13.5, -39], [18, -69]]].map(l => l.map(T));
+  const pol = (dobrado ? [[-11, -8], [-16, -28], [-3, -33], [8, -29]] : [[-11, -8], [-24, -26], [-31, -40], [-35, -52]]).map(T);
+  return { palma, dedos, pol };
+}
+function figuraMao(movId, rotulo) {
+  const M = MAO[movId], partes = [];
+  const grosso = (pts, cls) => linha(pts, `${cls} grosso`);
+  if (M.cam === "lado") {
+    const W = [150, 96];
+    partes.push(rect(14, 100, 136, 9), rect(28, 109, 7, 60), rect(128, 109, 7, 60));   // a mesa
+    partes.push(grosso([[24, 96], W], "corpo"));   // o antebraço apoiado
+    const A = maoLado(W, M.ini.th, M.ini.d), B = maoLado(W, M.fim.th, M.fim.d);
+    partes.push(grosso(A.slice(0, 2), "corpo"), linha(A.slice(1), "corpo"));
+    if (M.dedos) partes.push(tracejado(B.slice(1)));   // só os dedos se movem
+    else partes.push(grosso(B.slice(0, 2), "halo"), linha(B.slice(1), "halo"), grosso(B.slice(0, 2), "mov"), linha(B.slice(1), "mov"));
+    if (M.dedos) partes.push(arco(A[1], [A[2][0] - A[1][0], A[2][1] - A[1][1]], [B[2][0] - B[1][0], B[2][1] - B[1][1]], 13));
+    else partes.push(arco(W, [A[1][0] - W[0], A[1][1] - W[1]], [B[1][0] - W[0], B[1][1] - W[1]], 24));
+    const vb = M.dedos ? "118 52 140 89" : "62 34 206 130";   // ampliada na mão (a mão fechada ainda mais)
+    return `<svg class="fig-adm-svg paisagem" viewBox="0 0 280 180" ${aria(rotulo)} xmlns="http://www.w3.org/2000/svg">${moldura(280, 180)}<svg x="4" y="4" width="272" height="172" viewBox="${vb}">${partes.join("")}</svg></svg>`;
+  }
+  // do alto: a mesa, o antebraço e a mão
+  const W = [85, 168], em = p => [W[0] + p[0], W[1] + p[1]];
+  partes.push(linha([[72, 250], [72, 168]], "corpo"), linha([[98, 250], [98, 168]], "corpo"));
+  const desenha = (H, cls) => {
+    const pal = [...H.palma, H.palma[0]].map(em);
+    if (cls === "corpo") partes.push(`<polygon class="corpo palma" points="${H.palma.map(em).map(p => `${n1(p[0])},${n1(p[1])}`).join(" ")}"/>`);
+    else partes.push(linha(pal, "halo"), linha(pal, "mov"));
+    for (const d of H.dedos) partes.push(cls === "corpo" ? linha(d.map(em), "corpo") : tracejado(d.map(em)));
+    partes.push(cls === "corpo" ? linha(H.pol.map(em), "corpo") : tracejado(H.pol.map(em)));
+  };
+  if (M.polegar) {
+    const A = maoCima({ espelho: true }), B = maoCima({ espelho: true, dobrado: true });
+    desenha(A, "corpo");
+    partes.push(tracejado(B.pol.map(em)));
+    const c = em(B.pol[1]), a = [A.pol[2][0] - A.pol[1][0], A.pol[2][1] - A.pol[1][1]], b = [B.pol[2][0] - B.pol[1][0], B.pol[2][1] - B.pol[1][1]];
+    partes.push(arco(c, a, b, 13));
+  } else {
+    const A = maoCima(), B = maoCima({ gira: M.fim });
+    desenha(A, "corpo"); desenha(B, "mov");
+    partes.push(arco(W, [0, -1], [Math.sin(M.fim * RAD), -Math.cos(M.fim * RAD)], 98));
+  }
+  const vb = M.polegar ? "34 62 102 152" : "22 50 126 188";   // ampliada na mão
+  // a mesa vista do alto, por baixo da mão (fora do zoom, para a moldura do celular continuar à vista)
+  return `<svg class="fig-adm-svg retrato" viewBox="0 0 170 250" ${aria(rotulo)} xmlns="http://www.w3.org/2000/svg">${moldura(170, 250)}<rect class="apoio cl" x="14" y="22" width="142" height="214" rx="6"/><svg x="4" y="4" width="162" height="242" viewBox="${vb}">${partes.join("")}</svg></svg>`;
 }
 
 // o que a câmera vê, em palavras curtas (legenda da figura)

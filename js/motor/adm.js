@@ -265,8 +265,59 @@ export const ARTICULACOES = [
   ] },
 ];
 
-// punho e dedos entram com o modelo da mão (próxima etapa)
-export const EM_BREVE = [{ id: "mao", nome: "Punho e dedos" }];
+// punho e dedos: o modelo da mão (21 pontos, motor/mao.js). O modelo não vê o antebraço: o zero do punho é a
+// posição do começo do vídeo (o punho reto e parado por 1 segundo) ou o quadro escolhido no replay
+const SENTADO_MESA = "Na posição sentada, ao lado de uma mesa, antebraço apoiado com a palma da mão para baixo e a mão para fora da borda da mesa.";
+ARTICULACOES.splice(ARTICULACOES.findIndex(a => a.id === "cotovelo") + 1, 0, { id: "mao", nome: "Punho e dedos", modelo: "mao", movimentos: [
+  { id: "punho_flexao", nome: "Flexão", frase: "flexão do punho", mao: true, vista: "ulnar", sentido: 1,
+    posicoes: [
+      { postura: "sentado", ...lado(`${SENTADO_MESA} Comece com o punho reto, parado por 1 segundo; depois dobre o punho para baixo até o fim e volte.`,
+        "Ao lado da mesa, do lado do dedo mínimo, na altura da mão e a uns 40 cm, com o celular parado (apoiado) e a mão e o punho inteiros na imagem.") },
+    ],
+    gonio: { eixo: "Face lateral (ulnar) do punho, sobre o piramidal", fixo: "Linha média lateral da ulna, em direção ao olécrano", movel: "Linha média lateral do 5º metacarpo" },
+    cuidado: "O antebraço fica parado e apoiado. Dedos relaxados: com os dedos fechados com força, a flexão do punho fica menor.",
+    nota: "O app mede o punho a partir da posição do começo (o modelo da mão não vê o antebraço). Se o punho não começou reto, escolha no replay o quadro da posição neutra." },
+  { id: "punho_extensao", nome: "Extensão", frase: "extensão do punho", mao: true, vista: "ulnar", sentido: -1,
+    posicoes: [
+      { postura: "sentado", ...lado(`${SENTADO_MESA} Comece com o punho reto, parado por 1 segundo; depois leve a mão para cima até o fim e volte.`,
+        "Ao lado da mesa, do lado do dedo mínimo, na altura da mão e a uns 40 cm, com o celular parado (apoiado) e a mão e o punho inteiros na imagem.") },
+    ],
+    gonio: { eixo: "Face lateral (ulnar) do punho, sobre o piramidal", fixo: "Linha média lateral da ulna, em direção ao olécrano", movel: "Linha média lateral do 5º metacarpo" },
+    cuidado: "O antebraço fica parado e apoiado. Dedos relaxados, levemente dobrados: com os dedos esticados com força, a extensão do punho fica menor.",
+    nota: "O app mede o punho a partir da posição do começo (o modelo da mão não vê o antebraço). Se o punho não começou reto, escolha no replay o quadro da posição neutra." },
+  { id: "punho_desvio_radial", nome: "Desvio radial", frase: "desvio radial do punho", mao: true, vista: "dorsal", sentido: 1,
+    posicoes: [
+      { postura: "sentado", cam: "cima", paciente: "Na posição sentada, antebraço e mão apoiados na mesa, com a palma da mão para baixo. Comece com o punho reto (o dedo médio na linha do antebraço), parado por 1 segundo; depois deslize a mão na mesa para o lado do polegar e volte.",
+        camera: "No alto, olhando para baixo sobre o dorso da mão (alguém segura o celular ou use um suporte), com a mão e o punho inteiros na imagem." },
+    ],
+    gonio: { eixo: "Face dorsal do punho, sobre o capitato", fixo: "Linha média dorsal do antebraço, em direção ao epicôndilo lateral", movel: "Linha média dorsal do 3º metacarpo" },
+    cuidado: "O antebraço fica parado na mesa e a mão desliza, sem dobrar o punho para cima ou para baixo.",
+    nota: "O app mede o punho a partir da posição do começo (o modelo da mão não vê o antebraço). Se o punho não começou reto, escolha no replay o quadro da posição neutra." },
+  { id: "punho_desvio_ulnar", nome: "Desvio ulnar", frase: "desvio ulnar do punho", mao: true, vista: "dorsal", sentido: -1,
+    posicoes: [
+      { postura: "sentado", cam: "cima", paciente: "Na posição sentada, antebraço e mão apoiados na mesa, com a palma da mão para baixo. Comece com o punho reto (o dedo médio na linha do antebraço), parado por 1 segundo; depois deslize a mão na mesa para o lado do dedo mínimo e volte.",
+        camera: "No alto, olhando para baixo sobre o dorso da mão (alguém segura o celular ou use um suporte), com a mão e o punho inteiros na imagem." },
+    ],
+    gonio: { eixo: "Face dorsal do punho, sobre o capitato", fixo: "Linha média dorsal do antebraço, em direção ao epicôndilo lateral", movel: "Linha média dorsal do 3º metacarpo" },
+    cuidado: "O antebraço fica parado na mesa e a mão desliza, sem dobrar o punho para cima ou para baixo.",
+    nota: "O app mede o punho a partir da posição do começo (o modelo da mão não vê o antebraço). Se o punho não começou reto, escolha no replay o quadro da posição neutra." },
+  { id: "mao_fechar", nome: "Dedos: fechar e abrir a mão", frase: "flexão e extensão dos dedos (fechar e abrir a mão)", mao: true, vista: "ulnar", sentido: 1,
+    posicoes: [
+      { postura: "sentado", ...lado(`${SENTADO_MESA} Punho reto. Feche a mão por completo (as pontas dos dedos na palma) e abra até esticar os dedos, devagar, 2 a 3 vezes.`,
+        "Ao lado da mão, do lado do dedo mínimo, na altura da mão e a uns 40 cm, com o celular parado (apoiado) e a mão inteira na imagem, também fechada.") },
+    ],
+    gonio: { eixo: "Face dorsal de cada articulação: MCF, IFP e IFD", fixo: "Linha média dorsal do osso de antes (metacarpo, falange proximal ou média)", movel: "Linha média dorsal do osso de depois (falange proximal, média ou distal)" },
+    cuidado: "O punho fica reto e parado; os dedos fecham e abrem juntos, sem ajuda da outra mão.",
+    nota: "O app mede a MCF, a IFP e a IFD de cada dedo e o movimento ativo total (TAM: a soma das flexões menos o que faltou para esticar). Filmados de lado, os dedos de longe ficam atrás do dedo mínimo: os valores deles são menos precisos." },
+  { id: "polegar_flexao", nome: "Polegar", frase: "flexão do polegar", mao: true, vista: "palmar", sentido: 1,
+    posicoes: [
+      { postura: "sentado", cam: "cima", paciente: "Na posição sentada, antebraço apoiado na mesa com a palma da mão para cima, punho reto e os outros dedos relaxados. Dobre o polegar (a ponta e a base) em direção à base do dedo mínimo e volte, 2 a 3 vezes.",
+        camera: "No alto, olhando para baixo sobre a palma da mão (alguém segura o celular ou use um suporte), com a mão inteira na imagem." },
+    ],
+    gonio: { eixo: "Face dorsal da MCF e da IF do polegar", fixo: "Linha média dorsal do 1º metacarpo (MCF) e da falange proximal (IF)", movel: "Linha média dorsal da falange proximal (MCF) e da falange distal (IF)" },
+    cuidado: "O punho fica reto; o polegar dobra sem a ajuda da outra mão." },
+] });
+export const EM_BREVE = [];
 
 export const MOVIMENTOS = ARTICULACOES.flatMap(a => a.movimentos.map(m => ({ ...m, art: a.id, artNome: a.nome })));
 export const MOVIMENTO = Object.fromEntries(MOVIMENTOS.map(m => [m.id, m]));

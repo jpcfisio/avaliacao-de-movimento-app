@@ -3,8 +3,9 @@
 import { analisarPose, achar, seriesReplay } from "./motor/analisar.js";
 import { NOME_LADO } from "./motor/pose.js";
 import { UNID_REP } from "./motor/conteudo.js";
-import { rastrearArquivo, abrirVideo, buscar } from "./rastreio.js";
-import { capturarQuadro, COR_ROTULO } from "./desenho.js";
+import { rastrearArquivo, rastrearMaoArquivo, abrirVideo, buscar } from "./rastreio.js";
+import { capturarQuadro, COR_ROTULO, gonioPunho } from "./desenho.js";
+import { analisarMao, quadroMao, nomeMao, legendaMao, MEDIDA_MAO, DEDO, juntasDo, grausJunta } from "./motor/mao.js";
 import { analisarLivre, rotulosQuadro, ladoDe, valorTexto, goniometroQuadro, fraseMovimento, comparaReferencia } from "./motor/livre.js";
 import * as db from "./db.js";
 import { cap } from "./util.js";
@@ -159,4 +160,56 @@ export async function analisarLivreVideo({ blob, op = {}, paciente, data, origem
   }
   return db.salvarAvaliacao({ paciente: paciente.id, data, tipo: "livre", teste: "livre", nome: nomeLivre(resultado), origem, resultado, video: videoId,
     videoNome: nomeArquivo, replay, quadros, legendas, momentos: [], goniometria: [], quadrosDesfocados: !!desfocar });
+}
+
+// ------------------------------------------------------------------ punho e dedos (modelo da mão)
+// imagem de um quadro com a mão (do vídeo ou, com v nulo, só o esqueleto): o goniômetro do punho e os valores das
+// articulações do dedo escolhido (no polegar, o polegar). S: as séries da medida (analisarMao ou medirDoReplay)
+export async function imagemMao(v, rec, S, i, { largura = 720, dedo = undefined, gonio = true } = {}) {
+  const R = rec.replay, d = rec.resultado, q = quadroMao(R, i);
+  if (!q) return null;
+  const op = { wPts: R.w, hPts: R.h, largura, mao: { lado: d.lado } };
+  const M = MEDIDA_MAO[d.alvo], m = (d.movimentos || [])[0];
+  if (M?.tipo === "punho" && gonio) {
+    const valor = S?.punho?.[M.eixo]?.[i];
+    op.gonio = gonioPunho(q.xy, d.punho?.zero_img, Number.isFinite(valor) ? valor : m?.pico, M.eixo);
+  }
+  const dd = dedo === undefined ? (M?.tipo === "polegar" ? "polegar" : null) : dedo;
+  if (dd && DEDO[dd]) {
+    op.mao.destaque = DEDO[dd].pts;
+    op.rotulosItens = juntasDo(dd).map(j => {
+      const val = S?.J?.[j.id]?.[i];
+      return Number.isFinite(val) ? { ponto: j.pts[1], texto: `${j.sigla} ${grausJunta(val)}`, lado: "E", cor: COR_ROTULO[d.lado] || COR_ROTULO.C } : null;
+    }).filter(Boolean);
+  }
+  return capturarQuadro(v, q.xy, op);
+}
+
+// vídeo -> pontos da mão -> ângulos do punho e dos dedos -> avaliação guardada (tipo "mao")
+export async function analisarMaoVideo({ blob, op = {}, paciente, data, origem = "arquivo", dadosMao = null, camLenta = null,
+  aoProgresso = () => {}, sinal = null, nomeArquivo = null }) {
+  let dados = dadosMao;
+  if (!dados) dados = await rastrearMaoArquivo(blob, { fpsMax: 60, quadrosMax: 1800, camLenta, aoProgresso, sinal, lado: op.lado });
+  aoProgresso({ fase: "analisando" });
+  await new Promise(r => setTimeout(r, 0));
+  const { resultado, xyC, wlC, S } = analisarMao(dados, op);
+  resultado.opcoes = Object.fromEntries(Object.entries({ ...op, camera_lenta: camLenta || undefined }).filter(([, v]) => v !== undefined && v !== null && v !== ""));
+  const desloc = dados.info?.fps_arquivo ? 0.25 / dados.info.fps_arquivo : 0;
+  const replay = { fps: dados.fps, passo: dados.passoArquivo || 1 / dados.fps, desloc, n: dados.n, w: dados.w, h: dados.h, xy: xyC, wl: wlC, mao: true, info: dados.info };
+  aoProgresso({ fase: "guardando" });
+  const videoId = blob ? await db.guardarArquivo(blob, blob.type || "video/mp4") : null;
+  const quadros = {}, legendas = {};
+  const mo = resultado.momento;
+  if (blob && mo && Number.isInteger(mo.i)) {
+    let V = null;
+    try {
+      V = await abrirVideo(blob);
+      await buscar(V.v, Math.min(tempoDoQuadro(replay, mo.i), Math.max(0, V.dur - 0.001)));
+      const img = await imagemMao(V.v, { replay, resultado }, S, mo.i);
+      if (img) { quadros.extremo = await db.guardarArquivo(img, "image/jpeg"); legendas.extremo = legendaMao(resultado, mo.i / dados.fps); }
+    } catch (e) { console.warn("não consegui capturar o quadro principal", e); }
+    finally { V?.fechar(); }
+  }
+  return db.salvarAvaliacao({ paciente: paciente.id, data, tipo: "mao", teste: "mao", nome: nomeMao(resultado), origem, resultado, video: videoId,
+    videoNome: nomeArquivo, replay, quadros, legendas, momentos: [], goniometria: [], quadrosDesfocados: false });
 }

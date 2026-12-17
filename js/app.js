@@ -30,6 +30,7 @@ rota("/biblioteca/:cod", () => import("./telas/documentos.js").then(m => m.aula)
 rota("/ajustes", () => import("./telas/documentos.js").then(m => m.ajustes));
 rota("/livre", () => import("./telas/livre.js").then(m => m.hub));
 rota("/livre/camera", () => import("./telas/livre.js").then(m => m.camera));
+rota("/livre/mao", () => import("./telas/mao.js").then(m => m.cameraMao));
 rota("/goniometro", () => import("./telas/goniometro.js").then(m => m.goniometro));
 rota("/comparar", () => import("./telas/comparar.js").then(m => m.comparar));
 rota("/entrar", conta("entrar"));

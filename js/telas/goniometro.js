@@ -7,7 +7,8 @@ import * as db from "../db.js";
 import { abre } from "./comum.js";
 import { abrirVideo, buscar, criarDetector, Seletor } from "../rastreio.js";
 import { pontosNoQuadro, quadroNoTempo, tempoDoQuadro } from "../analise.js";
-import { borrarRosto, esqueleto } from "../desenho.js";
+import { borrarRosto, esqueleto, esqueletoMao } from "../desenho.js";
+import { quadroMao, JUNTAS, nomeJunta } from "../motor/mao.js";
 
 const MODOS = { "3p": "Três pontos", vert: "Com a vertical", horiz: "Com a horizontal" };
 const PASSOS = {
@@ -30,6 +31,8 @@ const SUGESTOES = [
   ["Tronco com a vertical", "vert", ["quadris", "ombros"]],
   ["Pelve com a horizontal", "horiz", [24, 23]], ["Ombros com a horizontal", "horiz", [12, 11]],
 ];
+// na avaliação da mão: cada articulação dos dedos (os pontos do modelo da mão; na MCF dos dedos, do punho à MCF e à IFP)
+const SUGESTOES_MAO = JUNTAS.map(j => [nomeJunta(j).replace(/^./, c => c.toUpperCase()), "3p", j.pts]);
 
 // ------------------------------------------------------------------ contas
 const G = 180 / Math.PI;
@@ -125,6 +128,8 @@ export async function goniometro(el, p, q) {
   const volta = rec ? [`#/resultado/${rec.id}`, rec.nome || "Avaliação"] : [`#/livre${pac ? `?p=${encodeURIComponent(pac.id)}` : ""}`, "Avaliação livre"];
   const R = rec?.replay || null;
   const temReplay = !!(R?.xy && R.n);
+  const maoRec = temReplay && !!R.mao;   // avaliação da mão: os pontos são os da mão e não há rosto para desfocar
+  const SUG = maoRec ? SUGESTOES_MAO : SUGESTOES;
   const fotoRec = rec && rec.foto && !temReplay;   // avaliação feita de uma foto: mede de novo na foto original
   el.innerHTML = `${abre({ titulo: "Goniômetro", sub: rec ? `${esc(pac?.nome || "")} · ${esc(rec.nome || "")} · ${dataBR(rec.data)}` : "Toque nos pontos de uma foto ou de um quadro de vídeo para medir ângulos.", volta })}
   <section class="band"><div class="miolo">
@@ -145,9 +150,9 @@ export async function goniometro(el, p, q) {
         <button class="pequeno" id="desfazer" type="button">Desfazer ponto</button>
       </div>
       <div class="controles"><label for="sug" class="nota" style="margin:0">Sugerir pelo esqueleto:</label>
-        <select id="sug" style="max-width:260px"><option value="">Escolha a articulação…</option>${SUGESTOES.map(([n], i) => `<option value="${i}">${esc(n)}</option>`).join("")}</select>
+        <select id="sug" style="max-width:260px"><option value="">Escolha a articulação…</option>${SUG.map(([n], i) => `<option value="${i}">${esc(n)}</option>`).join("")}</select>
         <span class="nota" id="pose-txt"></span></div>
-      <label class="check"><input type="checkbox" id="desf" ${(rec ? rec.quadrosDesfocados !== false : aj.desfocar !== false) ? "checked" : ""}><span>Desfocar o rosto na imagem guardada</span></label>
+      <label class="check"${maoRec ? " hidden" : ""}><input type="checkbox" id="desf" ${!maoRec && (rec ? rec.quadrosDesfocados !== false : aj.desfocar !== false) ? "checked" : ""}><span>Desfocar o rosto na imagem guardada</span></label>
       <div id="lista"></div>
       <div class="botoes" style="margin-top:14px"><button class="prim" id="guardar" type="button">Guardar no laudo</button><button id="baixar" type="button">Baixar a imagem</button></div>
       <p class="nota" id="guardar-nota"></p>
@@ -179,14 +184,14 @@ export async function goniometro(el, p, q) {
   }
   function montarBase() {
     bctx.drawImage(cru, 0, 0);
-    if ($("#desf", el).checked && pose?.pts) borrarRosto(bctx, pose.pts);
+    if ($("#desf", el).checked && pose?.pts && !maoRec) borrarRosto(bctx, pose.pts);
     if (!pose?.pts && $("#desf", el).checked && !temReplay) $("#pose-txt", el).textContent = pose === false ? "Corpo não encontrado: o rosto não será desfocado." : $("#pose-txt", el).textContent;
   }
 
   // --------- pose do quadro atual (do replay ou do detector)
   async function acharPose() {
     if (temReplay) {
-      const i = quadroNoTempo(R, tAtual), pts = pontosNoQuadro(R, i);
+      const i = quadroNoTempo(R, tAtual), pts = maoRec ? quadroMao(R, i)?.xy : pontosNoQuadro(R, i);
       if (!pts) { pose = false; return; }
       const e = W / R.w;
       pose = { pts: pts.map(v => v * e) };
@@ -313,11 +318,11 @@ export async function goniometro(el, p, q) {
     pintar(); lista();
   };
   $("#sug", el).onchange = async ev => {
-    const s = SUGESTOES[Number(ev.target.value)];
+    const s = SUG[Number(ev.target.value)];
     ev.target.value = "";
     if (!s) return;
     if (pose === null) await acharPose();
-    if (!pose?.pts) { avisar("Não encontrei o corpo nesta imagem: marque os pontos à mão.", "erro"); return; }
+    if (!pose?.pts) { avisar(`Não encontrei ${maoRec ? "a mão" : "o corpo"} nesta imagem: marque os pontos à mão.`, "erro"); return; }
     const P = pose.pts, pt = i => [P[2 * i], P[2 * i + 1]];
     const meio = (a, b) => [(P[2 * a] + P[2 * b]) / 2, (P[2 * a + 1] + P[2 * b + 1]) / 2];
     const pts = s[2][0] === "quadris" ? [meio(23, 24), meio(11, 12)] : s[2].map(pt);
@@ -367,11 +372,12 @@ export async function goniometro(el, p, q) {
   }
   // quadro de uma avaliação sem vídeo guardado: só o esqueleto
   function quadroSoEsqueleto() {
-    const i = quadroNoTempo(R, tAtual), pts = pontosNoQuadro(R, i);
+    const i = quadroNoTempo(R, tAtual), pts = maoRec ? quadroMao(R, i)?.xy : pontosNoQuadro(R, i);
     const c = document.createElement("canvas"); c.width = R.w; c.height = R.h;
     const x = c.getContext("2d");
     x.fillStyle = "#1c261b"; x.fillRect(0, 0, c.width, c.height);
-    if (pts) esqueleto(x, pts, { espessura: Math.max(3, Math.round(c.width / 130)) });
+    if (pts && maoRec) esqueletoMao(x, pts, { lado: rec.resultado?.lado || "D", espessura: Math.max(2, Math.round(c.width / 200)) });
+    else if (pts) esqueleto(x, pts, { espessura: Math.max(3, Math.round(c.width / 130)) });
     definirImagem(c, c.width, c.height);
     $("#tq-txt", el).textContent = `${f(i / R.fps, 2)} s`;
     pose = null; acharPose().then(() => { montarBase(); pintar(); });

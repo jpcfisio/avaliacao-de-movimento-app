@@ -8,7 +8,8 @@ import * as db from "../db.js";
 import { abre, resumoRec, ICONE } from "./comum.js";
 import { RastreioAoVivo, reamostrar, abrirVideo, buscar } from "../rastreio.js";
 import { esqueleto, rotulos, pxTela, capturarQuadro, borrarRosto, goniometro } from "../desenho.js";
-import { analisarLivreVideo, rotulosCor, pontosNoQuadro, quadroNoTempo, tempoDoQuadro, momentoPrincipal, legendaMomento, nomeLivre } from "../analise.js";
+import { analisarLivreVideo, analisarMaoVideo, rotulosCor, pontosNoQuadro, quadroNoTempo, tempoDoQuadro, momentoPrincipal, legendaMomento, nomeLivre } from "../analise.js";
+import { refTexto as refMao, NOME_MAO } from "../motor/mao.js";
 import * as LV from "../motor/livre.js";
 import { Doc, tabelaLivre, graficosLivre, seriesDoReplay, blocoGoniometria, blocoComparacoes, avisoApp } from "../laudo.js";
 import { Relogio } from "../relogio.js";
@@ -27,14 +28,15 @@ const dicaDe = (id, postura = null) => (LV.MOVIMENTO[id] ? LV.posicaoDe(LV.MOVIM
 function selectAlvoHTML(id, rot, atual = "", ajuda = "") {
   const op = (v, n) => `<option value="${esc(v)}" ${v === atual ? "selected" : ""}>${esc(n)}</option>`;
   const antigo = atual && !LV.MOVIMENTO[atual] && LV.ALVO[atual] ? `<optgroup label="Escolha anterior">${op(atual, LV.ALVO[atual].nome)}</optgroup>` : "";
-  return `<div class="campo"><label for="${id}">${rot}</label><select id="${id}">${op("", "Reconhecer sozinho (qualquer movimento)")}${LV.ARTICULACOES.map(A => `<optgroup label="${esc(A.nome)}">${A.movimentos.map(m => op(m.id, cap(m.frase))).join("")}</optgroup>`).join("")}${antigo}</select>${ajuda ? `<small>${ajuda}</small>` : ""}</div>`;
+  return `<div class="campo"><label for="${id}">${rot}</label><select id="${id}">${op("", "Reconhecer sozinho (qualquer movimento)")}${LV.ARTICULACOES.filter(A => A.modelo !== "mao").map(A => `<optgroup label="${esc(A.nome)}">${A.movimentos.map(m => op(m.id, cap(m.frase))).join("")}</optgroup>`).join("")}${antigo}</select>${ajuda ? `<small>${ajuda}</small>` : ""}</div>`;
 }
 // escolha guiada: os botões das posições (nome e detalhe) e a articulação de uma escolha antiga
 const POSICAO_BOTAO = { em_pe: ["Em pé", ""], sentado: ["Posição sentada", ""], decubito_dorsal: ["Decúbito dorsal", "de barriga para cima"], decubito_ventral: ["Decúbito ventral", "de bruços"], decubito_lateral: ["Decúbito lateral", "de lado"], quatro_apoios: ["Quatro apoios", ""] };
 const artDoAlvo = id => LV.MOVIMENTO[id]?.art || (LV.ALVO[id] ? LV.ALVO[id].fam.split("_")[0] : "");
-const EM_BREVE_MSG = "Punho e dedos chegam na próxima atualização, com o modelo da mão (21 pontos).";
+const EM_BREVE_MSG = "Chega na próxima atualização.";
 // referência do movimento escolhido, na posição (AAOS)
 function refMovimento(m, postura) {
+  if (m.mao) return refMao(m.id);
   const r = LV.def(LV.FAMILIA[m.fam], m.vista, postura)?.ref;
   if (!r) return "";
   if (!m.sentido) return Number.isFinite(r.pos) ? `${r.pos}° para cada lado (adultos, AAOS)` : "";
@@ -43,7 +45,7 @@ function refMovimento(m, postura) {
   return Number.isFinite(v) ? `0 a ${v}° (adultos, AAOS)` : "";
 }
 // como medir: a figura (o paciente na tela do celular), a posição, a câmera, o goniômetro, os cuidados e a referência
-function comoMedirHTML(m, postura, { compacto = false } = {}) {
+export function comoMedirHTML(m, postura, { compacto = false } = {}) {
   const pz = LV.posicaoDe(m, postura);
   if (!pz) return "";
   const titulo = `${cap(m.frase)} ${LV.POSTURAS[pz.postura]?.em || ""}`.trim();
@@ -62,7 +64,7 @@ function comoMedirHTML(m, postura, { compacto = false } = {}) {
 }
 // botões em que só um fica marcado, como num grupo de rádio (as setas do teclado mudam a escolha).
 // itens: [{v, rot, sub, off}]; off: aviso de quando o botão ainda não funciona
-function chips(raiz, itens, atual, aoEscolher) {
+export function chips(raiz, itens, atual, aoEscolher) {
   raiz.innerHTML = itens.map(it => `<button type="button" role="radio" data-v="${esc(it.v)}" aria-checked="${it.v === atual}"${it.off ? ` aria-disabled="true"` : ""}>${esc(it.rot)}${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</button>`).join("");
   const bs = [...raiz.querySelectorAll("button")], ativos = bs.filter(b => !b.hasAttribute("aria-disabled"));
   const tab = () => { const m = ativos.find(b => b.getAttribute("aria-checked") === "true") || ativos[0]; for (const b of bs) b.tabIndex = b === m ? 0 : -1; };
@@ -126,7 +128,7 @@ export async function hub(el, p, q) {
   const ps = await db.pacientes();
   const aj = await db.ajustes();
   // a escolha: articulação, movimento e posição (vem do endereço quando volta da câmera)
-  const sel = { art: "", mov: "", pos: "" };
+  const sel = { art: "", mov: "", pos: "", mao: q.lado === "D" || q.lado === "E" ? q.lado : "" };
   const m0 = LV.MOVIMENTO[q.alvo];
   if (m0) Object.assign(sel, { art: m0.art, mov: m0.id, pos: LV.posicaoDe(m0, q.postura).postura });
   else if (LV.ALVO[q.alvo]) sel.art = artDoAlvo(q.alvo);
@@ -141,6 +143,7 @@ export async function hub(el, p, q) {
       <div class="chips" role="radiogroup" aria-labelledby="t-art" id="ch-art"></div>
       <div id="passo-mov" hidden><h2 class="passo-tit" id="t-mov"><span aria-hidden="true">2</span> Movimento</h2><div class="chips" role="radiogroup" aria-labelledby="t-mov" id="ch-mov"></div></div>
       <div id="passo-pos" hidden><h2 class="passo-tit" id="t-pos"><span aria-hidden="true">3</span> Posição do paciente</h2><div class="chips" role="radiogroup" aria-labelledby="t-pos" id="ch-pos"></div></div>
+      <div id="passo-mao" hidden><h2 class="passo-tit" id="t-mao"><span aria-hidden="true">4</span> Mão avaliada</h2><div class="chips" role="radiogroup" aria-labelledby="t-mao" id="ch-mao"></div></div>
       <div id="como-medir" aria-live="polite"></div>
     </div>
     <div class="grade2">
@@ -153,7 +156,8 @@ export async function hub(el, p, q) {
       </div>
       <p class="info-caixa dica-filmar"><b>Como filmar:</b> ${esc(DICA_GERAL)}</p>
     </div>
-    <label class="check"><input type="checkbox" id="desfocar" ${aj.desfocar ? "checked" : ""}><span>Desfocar o rosto nas imagens do laudo</span></label>
+    <label class="check" id="desf-lin"><input type="checkbox" id="desfocar" ${aj.desfocar ? "checked" : ""}><span>Desfocar o rosto nas imagens do laudo</span></label>
+    <p class="info-caixa" id="nota-mao" hidden>Na avaliação da mão, o app segue só a mão (o modelo da mão, com 21 pontos) e não desfoca o rosto: enquadre só a mão e o punho.</p>
     <div id="cons"></div>
     <div class="cartoes" style="margin-top:14px">
       <div class="card"><h3>Câmera ao vivo</h3><p class="meta">Esqueleto, goniômetro e ângulos na tela enquanto filma, com o máximo do movimento. Grave para ver gráficos e amplitudes e guardar no laudo.</p><div class="rod"><button class="prim" id="ir-camera">Abrir a câmera</button></div></div>
@@ -161,7 +165,7 @@ export async function hub(el, p, q) {
         <div class="campo"><label for="arquivo">Arquivo de vídeo</label><input id="arquivo" type="file" accept="video/*"></div>
         <details><summary>Câmera lenta e precisão</summary>
           ${selectHTML("lenta", "O vídeo já está desacelerado?", [["", "Não (velocidade normal ou câmera lenta original)"], ["120", "Sim, gravado a 120 qps"], ["240", "Sim, gravado a 240 qps"]], "", "Para vídeos de câmera lenta exportados mais lentos: os tempos voltam ao tempo real.")}
-          ${selectHTML("precisao", "Modelo", [["normal", "Completo (mais preciso)"], ["rapida", "Leve (mais rápido)"]], aj.precisao || "normal")}
+          <div id="campo-precisao">${selectHTML("precisao", "Modelo", [["normal", "Completo (mais preciso)"], ["rapida", "Leve (mais rápido)"]], aj.precisao || "normal")}</div>
         </details>
         <p class="nota" id="nota-arq">Escolha o paciente para analisar e guardar o vídeo.</p>
         <div class="rod"><button class="prim" id="analisar" disabled>Analisar o vídeo</button></div></div>
@@ -184,8 +188,8 @@ export async function hub(el, p, q) {
     $("#nota-arq", el).hidden = !!x;
     const L = $("#lista", el);
     if (!x) { L.innerHTML = ""; return; }
-    const recs = (await db.avaliacoes(x.id)).filter(r => r.tipo === "livre").reverse();
-    L.innerHTML = recs.length ? `<h2>Avaliações livres de ${esc(x.nome)}</h2><div class="sessao"><ul class="itens">${recs.map(r => `<li><span class="tipo">${ICONE.livre}</span><div class="desc"><a href="#/resultado/${esc(r.id)}">${esc(r.nome)}</a><br><small class="meta">${dataBR(r.data)} · ${horaBR(r.criado)} · ${esc(resumoRec(r))}</small></div></li>`).join("")}</ul></div>` : "";
+    const recs = (await db.avaliacoes(x.id)).filter(r => r.tipo === "livre" || r.tipo === "mao").reverse();
+    L.innerHTML = recs.length ? `<h2>Avaliações livres de ${esc(x.nome)}</h2><div class="sessao"><ul class="itens">${recs.map(r => `<li><span class="tipo">${ICONE[r.tipo] || ICONE.livre}</span><div class="desc"><a href="#/resultado/${esc(r.id)}">${esc(r.nome)}</a><br><small class="meta">${dataBR(r.data)} · ${horaBR(r.criado)} · ${esc(resumoRec(r))}</small></div></li>`).join("")}</ul></div>` : "";
   };
   $("#pac", el).onchange = atualizar;
   arq.onchange = atualizar;
@@ -193,7 +197,11 @@ export async function hub(el, p, q) {
   const pintarCartao = () => {
     const A = LV.ARTICULACOES.find(a => a.id === sel.art), m = LV.MOVIMENTO[sel.mov];
     $("#como-medir", el).innerHTML = m ? comoMedirHTML(m, sel.pos) : (A ? `<p class="nota">Escolha o movimento para ver como posicionar o paciente e a câmera e onde ficam os pontos do goniômetro.</p>` : "");
-    $("#auto", el).hidden = !!m;
+    const mao = !!m?.mao || A?.modelo === "mao";
+    $("#auto", el).hidden = !!m || mao;   // a mão não tem o "reconhecer sozinho": precisa do movimento
+    $("#desf-lin", el).hidden = mao; $("#nota-mao", el).hidden = !mao; $("#campo-precisao", el).hidden = mao;
+    $("#passo-mao", el).hidden = !m?.mao;
+    if (m?.mao) chips($("#ch-mao", el), [{ v: "D", rot: "Direita" }, { v: "E", rot: "Esquerda" }, { v: "", rot: "Detectar sozinho", sub: "pelo vídeo" }], sel.mao, v => { sel.mao = v; });
   };
   const pintarPos = () => {
     const m = LV.MOVIMENTO[sel.mov];
@@ -214,44 +222,56 @@ export async function hub(el, p, q) {
   await atualizar();
   const opcoes = () => {
     const op = { movimento: val("mov") }, m = LV.MOVIMENTO[sel.mov];
+    if (m?.mao) return Object.assign(op, { alvo: m.id }, sel.mao ? { lado: sel.mao } : {});
     if (m) Object.assign(op, { alvo: m.id, vista: m.vista, postura: sel.pos });
     else for (const k of ["vista", "postura"]) if (val(k)) op[k] = val(k);
     return op;
   };
+  // punho e dedos sem o movimento escolhido: pede o movimento
+  const faltaMovMao = () => {
+    if (LV.ARTICULACOES.find(a => a.id === sel.art)?.modelo !== "mao" || LV.MOVIMENTO[sel.mov]) return false;
+    avisar("Escolha o movimento da mão (punho, dedos ou polegar).", "erro");
+    $("#passo-mov", el).scrollIntoView({ behavior: "smooth", block: "center" });
+    return true;
+  };
   $("#ir-camera", el).onclick = () => {
+    if (faltaMovMao()) return;
     const x = paciente();
     const prm = new URLSearchParams({ data: val("data") || hoje(), desfocar: $("#desfocar", el).checked ? "1" : "0" });
     if (x) prm.set("p", x.id);
     for (const [k, v] of Object.entries(opcoes())) if (v) prm.set(k === "movimento" ? "mov" : k, v);
-    location.hash = `#/livre/camera?${prm}`;
+    location.hash = LV.MOVIMENTO[sel.mov]?.mao ? `#/livre/mao?${prm}` : `#/livre/camera?${prm}`;
   };
   let ctrl = null;
   $("#analisar", el).onclick = async () => {
     const x = paciente(), file = arq.files?.[0];
-    if (!x || !file) return;
+    if (!x || !file || faltaMovMao()) return;
     const and = $("#andamento", el);
     ctrl = new AbortController();
     and.innerHTML = `<div class="progresso" role="status"><b id="fase">Preparando…</b><div class="barra"><i id="barra"></i></div><span id="det" class="nota"></span><div><button class="pequeno" id="cancelar">Cancelar</button></div></div>`;
     and.scrollIntoView({ behavior: "smooth", block: "center" });
     $("#cancelar", and).onclick = () => ctrl.abort();
     $("#analisar", el).disabled = true;
-    const fases = { modelo: "Carregando o modelo de pose…", rastreando: "Marcando os pontos do corpo quadro a quadro…", analisando: "Reconhecendo a posição e o movimento e medindo os ângulos…", guardando: "Guardando o vídeo e as imagens…" };
+    const mao = !!LV.MOVIMENTO[sel.mov]?.mao;
+    const fases = mao ? { modelo: "Carregando o modelo da mão…", rastreando: "Marcando os pontos da mão quadro a quadro…", analisando: "Medindo o punho e os dedos…", guardando: "Guardando o vídeo e as imagens…" }
+      : { modelo: "Carregando o modelo de pose…", rastreando: "Marcando os pontos do corpo quadro a quadro…", analisando: "Reconhecendo a posição e o movimento e medindo os ângulos…", guardando: "Guardando o vídeo e as imagens…" };
+    const aoProgresso = pr => {
+      $("#fase", and).textContent = fases[pr.fase] || "";
+      if (pr.n && pr.i !== undefined) {
+        $("#barra", and).style.width = `${(100 * pr.i / pr.n).toFixed(1)}%`;
+        $("#det", and).textContent = pr.fase === "rastreando" ? `${pr.i} de ${pr.n} quadros · ${mao ? "mão" : "corpo"} encontrad${mao ? "a" : "o"} em ${pr.achados}${pr.resta ? ` · cerca de ${Math.ceil(pr.resta)} s restantes` : ""}` : "";
+      }
+    };
     try {
-      const rec = await analisarLivreVideo({ blob: file, op: opcoes(), paciente: x, data: val("data") || hoje(), origem: "arquivo", precisao: val("precisao") || "normal",
-        camLenta: val("lenta") ? Number(val("lenta")) : null, desfocar: $("#desfocar", el).checked, sinal: ctrl.signal, nomeArquivo: file.name,
-        aoProgresso: pr => {
-          $("#fase", and).textContent = fases[pr.fase] || "";
-          if (pr.n && pr.i !== undefined) {
-            $("#barra", and).style.width = `${(100 * pr.i / pr.n).toFixed(1)}%`;
-            $("#det", and).textContent = pr.fase === "rastreando" ? `${pr.i} de ${pr.n} quadros · corpo encontrado em ${pr.achados}${pr.resta ? ` · cerca de ${Math.ceil(pr.resta)} s restantes` : ""}` : "";
-          }
-        } });
+      const comum = { blob: file, op: opcoes(), paciente: x, data: val("data") || hoje(), origem: "arquivo", camLenta: val("lenta") ? Number(val("lenta")) : null, sinal: ctrl.signal, nomeArquivo: file.name, aoProgresso };
+      const rec = mao ? await analisarMaoVideo(comum)
+        : await analisarLivreVideo({ ...comum, precisao: val("precisao") || "normal", desfocar: $("#desfocar", el).checked });
       avisar("Análise pronta.");
       location.hash = `#/resultado/${rec.id}`;
     } catch (e) {
       console.error(e);
       if (e.name === "AbortError") and.innerHTML = `<p class="nota">Análise cancelada.</p>`;
-      else and.innerHTML = `<div class="erro-caixa"><b>Não deu para analisar este vídeo.</b><p>${esc(cap(avisoApp(e.message || String(e))))}</p><p>Confira o enquadramento: corpo inteiro, câmera parada e boa luz.</p></div>`;
+      else and.innerHTML = `<div class="erro-caixa"><b>Não deu para analisar este vídeo.</b><p>${esc(cap(avisoApp(e.message || String(e))))}</p><p>${mao ? "Confira o enquadramento: a mão inteira na imagem, perto da câmera, com boa luz e a câmera parada." : "Confira o enquadramento: corpo inteiro, câmera parada e boa luz."}</p></div>`;
       $("#analisar", el).disabled = false;
     }
   };

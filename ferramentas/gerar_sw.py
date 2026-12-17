@@ -28,7 +28,7 @@ self.addEventListener("fetch", e => {{
   if (r.method !== "GET") return;
   const u = new URL(r.url);
   if (u.origin !== location.origin) return;
-  // modelos de pose e o wasm do MediaPipe: grandes e fixos, ficam guardados depois do primeiro uso
+  // modelos (do corpo e da mão) e o wasm do MediaPipe: grandes e fixos, ficam guardados depois do primeiro uso
   if (/\\/(modelos|vendor\\/mediapipe\\/wasm|exemplos)\\//.test(u.pathname)) {{
     e.respondWith(caches.open(PESADOS).then(async c => {{
       const achado = await c.match(r);

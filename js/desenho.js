@@ -1,5 +1,6 @@
 // Desenho do esqueleto sobre o vídeo (ao vivo, replay e quadros do laudo) e anonimização do rosto.
 import { CONEXOES } from "./motor/pose.js";
+import { CONEXOES_MAO } from "./motor/mao.js";
 
 export const COR_LADO = { D: "#257de0", E: "#EC5A2B", C: "#F4F0E6" };
 const ESQ = new Set([1, 2, 3, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31]);
@@ -34,6 +35,53 @@ export function esqueleto(ctx, pts, { esc = 1, dx = 0, dy = 0, vis = null, espes
     ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
   }
   ctx.restore();
+}
+
+// esqueleto da mão: pts com 42 números (x, y dos 21 pontos) em pixels da imagem de origem. Os ossos dos dedos na cor
+// do lado da mão (como no corpo), a palma em creme; destaque: pontos do dedo escolhido, com os ossos mais grossos
+const PALMA = new Set(["0-1", "0-5", "0-17", "5-9", "9-13", "13-17"]);
+export function esqueletoMao(ctx, pts, { esc = 1, dx = 0, dy = 0, lado = "D", espessura = null, alfa = 1, destaque = null } = {}) {
+  if (!pts || !Number.isFinite(pts[0])) return;
+  const W = ctx.canvas.width;
+  const lw = espessura || Math.max(2, Math.round(W / 320));
+  const P = i => [pts[2 * i] * esc + dx, pts[2 * i + 1] * esc + dy];
+  const dest = destaque ? new Set(destaque) : null;
+  ctx.save();
+  ctx.globalAlpha = alfa;
+  ctx.lineCap = "round";
+  for (const [i, j] of CONEXOES_MAO) {
+    const [x1, y1] = P(i), [x2, y2] = P(j);
+    if (!Number.isFinite(x1) || !Number.isFinite(x2)) continue;
+    const forte = dest && dest.has(i) && dest.has(j), lg = forte ? lw * 1.6 : lw;
+    ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.lineWidth = lg + 2;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.strokeStyle = PALMA.has(`${i}-${j}`) ? COR_LADO.C : (forte ? COR_GONIO : COR_LADO[lado] || COR_LADO.D);
+    ctx.lineWidth = lg;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+  const r = lw * 1.1;
+  for (let i = 0; i < 21; i++) {
+    const [x, y] = P(i);
+    if (!Number.isFinite(x)) continue;
+    ctx.fillStyle = dest && dest.has(i) ? COR_GONIO : (COR_LADO[lado] || COR_LADO.D);
+    ctx.strokeStyle = "#111"; ctx.lineWidth = Math.max(1, lw / 2);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+// goniômetro do punho no formato do goniometro(): eixo no punho, braço fixo na direção do antebraço (o contrário do
+// eixo da mão na posição neutra), a linha do zero tracejada e o braço móvel até o meio das MCF. zero: eixo neutro
+// na imagem (unitário)
+// eixo "flex" ou "dev": o valor no vídeo vai com o sentido ("25° ulnar"), em vez do sinal
+const SENTIDO_PUNHO = { flex: ["flexão", "extensão"], dev: ["radial", "ulnar"] };
+export function gonioPunho(pts, zero, valor, eixo = null) {
+  if (!pts || !zero || !Number.isFinite(pts[0]) || !Number.isFinite(valor)) return null;
+  const E = [pts[0], pts[1]], D = [(pts[10] + pts[18] + pts[26] + pts[34]) / 4, (pts[11] + pts[19] + pts[27] + pts[35]) / 4];
+  const lb = Math.hypot(D[0] - E[0], D[1] - E[1]);
+  if (!(lb > 0)) return null;
+  const g = Math.round(Math.abs(valor)), s = SENTIDO_PUNHO[eixo];
+  const texto = s ? (g === 0 ? "0°" : `${g}° ${valor > 0 ? s[0] : s[1]}`) : null;
+  return { prox: [E[0] - zero[0] * lb, E[1] - zero[1] * lb], eixo: E, dist: D, zero, valor, texto, nomes: ["antebraço", "punho", "mão"] };
 }
 
 // pixels do canvas por pixel da tela (o canvas é mostrado com object-fit: contain)
@@ -151,7 +199,7 @@ export function goniometro(ctx, g, { esc = 1, dx = 0, dy = 0, espelhado = false,
   const am = a0 + da / 2, ocupados = [];
   let ax = Math.cos(am), ay = Math.sin(am), rv = R + fs * 1.5;
   if (Math.abs(da) < 0.45) { ax = Math.sin(am); ay = -Math.cos(am); if (ay > 0) { ax = -ax; ay = -ay; } rv = fs * 2.2; }
-  ocupados.push(pilula(ctx, texto || `${Math.round(g.valor)}°`, E[0] + ax * rv, E[1] + ay * rv, { fs: Math.round(fs * 1.25), fundo: "#283727", espelhado, peso: 700, borda: COR_GONIO }));
+  ocupados.push(pilula(ctx, texto || g.texto || `${Math.round(g.valor)}°`, E[0] + ax * rv, E[1] + ay * rv, { fs: Math.round(fs * 1.25), fundo: "#283727", espelhado, peso: 700, borda: COR_GONIO }));
   // nomes só quando os braços na tela são longos o bastante para eles (na imagem pequena, cobririam os braços)
   const fn = Math.max(11, Math.round(fs * 0.72));
   if (nomes && g.nomes && Math.min(lb, Math.hypot(F[0] - E[0], F[1] - E[1])) >= fn * 6) {
@@ -203,17 +251,27 @@ export function borrarRosto(ctx, pts, { esc = 1, dx = 0, dy = 0 } = {}) {
 
 // quadro do vídeo com o esqueleto, como imagem JPEG (para o laudo)
 // wPts: largura do espaço dos pontos (a imagem processada na análise)
-export async function capturarQuadro(v, pts, { wPts = v.videoWidth, largura = 720, rosto = false, rotulosItens = null, gonio = null } = {}) {
-  const w = v.videoWidth, h = v.videoHeight;
+// mao: {lado, destaque} para desenhar o esqueleto da mão (pts com 42 números) no lugar do corpo
+// v nulo (sem vídeo): só o esqueleto, sobre fundo escuro do tamanho wPts × hPts
+export async function capturarQuadro(v, pts, { wPts = v?.videoWidth, hPts = null, largura = 720, rosto = false, rotulosItens = null, gonio = null, mao = null } = {}) {
+  const w = v ? v.videoWidth : wPts, h = v ? v.videoHeight : (hPts || wPts);
   const e = Math.min(1, largura / Math.max(w, h));
   const c = document.createElement("canvas");
   c.width = Math.round(w * e); c.height = Math.round(h * e);
   const ctx = c.getContext("2d");
-  ctx.drawImage(v, 0, 0, c.width, c.height);
+  if (v) ctx.drawImage(v, 0, 0, c.width, c.height);
+  else {
+    const g = ctx.createLinearGradient(0, 0, 0, c.height);
+    g.addColorStop(0, "#33452f"); g.addColorStop(1, "#1c261b");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
+  }
   const esc = c.width / wPts;
   if (pts) {
-    if (rosto) borrarRosto(ctx, pts, { esc });
-    esqueleto(ctx, pts, { esc, espessura: Math.max(3, Math.round(c.width / 130)) });
+    if (mao) esqueletoMao(ctx, pts, { esc, lado: mao.lado, destaque: mao.destaque, espessura: Math.max(2, Math.round(c.width / 200)) });
+    else {
+      if (rosto) borrarRosto(ctx, pts, { esc });
+      esqueleto(ctx, pts, { esc, espessura: Math.max(3, Math.round(c.width / 130)) });
+    }
     const ocupados = gonio ? goniometro(ctx, gonio, { esc }) : [];
     if (rotulosItens) rotulos(ctx, pts, rotulosItens, { esc, evitar: ocupados });
   }

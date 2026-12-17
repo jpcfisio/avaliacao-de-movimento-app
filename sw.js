@@ -1,6 +1,6 @@
 // Service worker: guarda o app para abrir sem internet. Gerado por gerar_sw.py; a versão muda quando
 // qualquer arquivo do app muda, e então o navegador baixa tudo de novo e apaga o cache antigo.
-const VERSAO = "e625e6f079";
+const VERSAO = "2a42f5e0fa";
 const APP = `app-${VERSAO}`, PESADOS = "modelos-v1";
 const ARQUIVOS = [
 "./",
@@ -25,6 +25,7 @@ const ARQUIVOS = [
 "js/motor/conteudo.js",
 "js/motor/evolucao.js",
 "js/motor/livre.js",
+"js/motor/mao.js",
 "js/motor/np.js",
 "js/motor/pose.js",
 "js/motor/protocolos/ckcuest.js",
@@ -49,6 +50,7 @@ const ARQUIVOS = [
 "js/telas/documentos.js",
 "js/telas/goniometro.js",
 "js/telas/livre.js",
+"js/telas/mao.js",
 "js/telas/medidas.js",
 "js/telas/pacientes.js",
 "js/telas/resultado.js",
@@ -79,7 +81,7 @@ self.addEventListener("fetch", e => {
   if (r.method !== "GET") return;
   const u = new URL(r.url);
   if (u.origin !== location.origin) return;
-  // modelos de pose e o wasm do MediaPipe: grandes e fixos, ficam guardados depois do primeiro uso
+  // modelos (do corpo e da mão) e o wasm do MediaPipe: grandes e fixos, ficam guardados depois do primeiro uso
   if (/\/(modelos|vendor\/mediapipe\/wasm|exemplos)\//.test(u.pathname)) {
     e.respondWith(caches.open(PESADOS).then(async c => {
       const achado = await c.match(r);

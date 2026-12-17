@@ -413,7 +413,7 @@ export const ALVOS = [
 // os movimentos do catálogo (motor/adm.js) têm o sentido e as posições
 export const ALVO = Object.fromEntries([
   ...ALVOS.map(a => [a.id, { ...a, sentido: 0, titulo: a.nome.split(" (")[0] }]),
-  ...MOVIMENTOS.map(m => [m.id, { ...m, curto: m.frase, titulo: m.frase[0].toUpperCase() + m.frase.slice(1) }]),
+  ...MOVIMENTOS.filter(m => !m.mao).map(m => [m.id, { ...m, curto: m.frase, titulo: m.frase[0].toUpperCase() + m.frase.slice(1) }]),
 ]);
 // medida que só vale em certas posições (rotação do quadril: sentado ou de bruços): fora delas, usa a primeira
 export function posturaDoAlvo(postura, alvoId, vista) {

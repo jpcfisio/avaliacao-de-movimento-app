@@ -5,7 +5,8 @@ App para fisioterapeutas avaliarem o movimento com a câmera ou com vídeos. Ele
 devolutiva, evolução e baterias de critérios de retorno, com as referências científicas de cada teste.
 Tem também a **avaliação livre** (qualquer movimento, em qualquer posição: o app reconhece a posição e o
 movimento, desenha o goniômetro na articulação, mede a amplitude e compara com a referência e com o outro
-lado, além dos ângulos de todas as articulações), um **goniômetro** manual e a **comparação de dois vídeos**.
+lado, além dos ângulos de todas as articulações), **punho e dedos** com o modelo da mão de 21 pontos (cada
+articulação de cada dedo e o movimento ativo total), um **goniômetro** manual e a **comparação de dois vídeos**.
 Funciona no navegador do celular, do tablet ou do computador, também sem internet. Cada profissional
 entra com e-mail e senha, depois que o administrador libera o acesso. Os dados ficam no aparelho e na nuvem
 da conta (Supabase, servidor em São Paulo), sincronizados entre os aparelhos do mesmo profissional.
@@ -42,8 +43,9 @@ Configuration* no painel do Supabase.
 - **Android (Chrome):** menu ⋮ → *Instalar app* ou *Adicionar à tela inicial*.
 - **iPhone e iPad (Safari):** botão Compartilhar → *Adicionar à Tela de Início*. Use sempre pelo ícone:
   o Safari pode apagar os dados de sites não instalados que ficam 7 dias sem uso.
-- Depois da primeira visita o app abre sem internet. Os modelos de pose (cerca de 15 MB) são guardados
-  na primeira vez que são usados. Por isso, com internet, abra a câmera e analise um vídeo uma vez.
+- Depois da primeira visita o app abre sem internet. Os modelos de pose (cerca de 15 MB) e o da mão
+  (cerca de 8 MB) são guardados na primeira vez que são usados. Por isso, com internet, abra a câmera e
+  analise um vídeo uma vez, na avaliação do corpo e em *Punho e dedos*.
 
 ## 3. Contas e acesso
 
@@ -83,8 +85,8 @@ Configuration* no painel do Supabase.
 6. **Avaliação livre (menu *Livre*):** para qualquer movimento, sem protocolo, em qualquer posição: em pé,
    na posição sentada, em decúbito dorsal (de barriga para cima), ventral (de bruços) ou lateral (de lado)
    e em quatro apoios.
-   - *Escolha em 3 passos:* **1. Articulação** (ombro, cotovelo, quadril, joelho, tornozelo, pescoço ou
-     tronco; punho e dedos em breve), **2. Movimento** (por exemplo flexão, extensão, abdução, adução,
+   - *Escolha em 3 passos:* **1. Articulação** (ombro, cotovelo, punho e dedos, quadril, joelho,
+     tornozelo, pescoço ou tronco), **2. Movimento** (por exemplo flexão, extensão, abdução, adução,
      rotação externa e interna, dorsiflexão, inclinação lateral) e **3. Posição do paciente** (a
      recomendada vem marcada). O cartão *Como medir* mostra uma figura do paciente na tela do celular, com o
      movimento tracejado, e diz como posicionar o paciente, onde fica a câmera, os pontos do goniômetro
@@ -112,8 +114,23 @@ Configuration* no painel do Supabase.
      ao momento), tabela com mínimo, máximo, amplitude e média de cada lado (toque no valor para ver o
      quadro), *Marcar este momento* (a imagem entra no laudo), *Medir de novo* (outra vista, posição ou
      medida, sem rastrear de novo) e vídeo anotado. O laudo da sessão junta a amplitude de movimento de
-     todas as avaliações livres (direito × esquerdo) e a evolução mostra a amplitude entre as sessões. Os ângulos marcados como estimativa (punho) ou com aviso (lado longe da câmera, pontos pouco
-     visíveis) pedem conferência.
+     todas as avaliações livres (direito × esquerdo) e a evolução mostra a amplitude entre as sessões. Os
+     ângulos marcados como estimativa ou com aviso (lado longe da câmera, pontos pouco visíveis) pedem
+     conferência.
+   - *Punho e dedos:* escolha **Punho e dedos** na articulação. Movimentos: flexão, extensão, desvio
+     radial e desvio ulnar do punho; *Dedos: fechar e abrir a mão* (MCF, IFP e IFD de cada dedo) e
+     *Polegar* (MCF e IF). No passo 4, escolha a mão (direita, esquerda ou *Detectar sozinho*). O app usa o
+     modelo da mão (21 pontos), que só precisa da mão e do punho na imagem, perto da câmera: flexão,
+     extensão e dedos filmados de lado (do lado do dedo mínimo); desvios e polegar com a câmera no alto,
+     olhando para a mão apoiada na mesa. O punho é medido a partir da posição do começo do vídeo (o modelo
+     não vê o antebraço): comece com o punho reto e parado por 1 segundo, ou escolha no replay o quadro da
+     posição neutra (*Usar este quadro como 0°*). No resultado: a amplitude do punho com o goniômetro no
+     vídeo, ou um cartão por dedo com o **movimento ativo total (TAM)** e a faixa de cada articulação;
+     a tabela *Neste quadro* com os valores de cada dedo (toque no dedo para ver os ângulos dele no vídeo e
+     o gráfico dele). Valores em itálico ou com ⚠ são estimados em 3D (o dedo dobrou na direção da câmera).
+     O laudo traz a tabela do TAM da mão direita e da esquerda (referência de 260° por dedo, ASSH, e 130° no
+     polegar) e a evolução mostra o TAM de cada dedo entre as sessões. No goniômetro manual, *Sugerir pelo
+     esqueleto* marca a MCF, a IFP e a IFD de cada dedo.
 7. **Goniômetro:** numa foto, num vídeo do celular ou em *Goniômetro neste quadro* (no resultado de
    qualquer avaliação gravada). Toque em três pontos (ex.: quadril, joelho, tornozelo) ou meça um segmento
    *com a vertical* ou *com a horizontal*. Arraste os pontos para ajustar, com lupa sob o dedo, e use
@@ -155,8 +172,12 @@ Configuration* no painel do Supabase.
 - Na avaliação livre os ângulos são medidos no plano da imagem. As rotações só aparecem nas posições
   próprias (quadril na posição sentada ou de bruços, com o joelho a 90°; ombro com braço e cotovelo a 90°, filmado na
   linha do braço); rotação do tronco, pronação e supinação não aparecem num vídeo 2D. Filme bem de lado ou
-  bem de frente; na diagonal o app avisa, e também quando o segmento sai do plano da câmera. O punho é
-  estimativa, porque o modelo marca poucos pontos da mão.
+  bem de frente; na diagonal o app avisa, e também quando o segmento sai do plano da câmera. No modelo do
+  corpo, o punho é estimativa (poucos pontos da mão): para o punho e os dedos, use *Punho e dedos*.
+- Punho e dedos: o modelo da mão estima os pontos em 2D e em 3D. O ângulo de cada articulação vem da
+  imagem quando ela dobra de frente para a câmera; quando dobra na direção da câmera, é a estimativa 3D do
+  modelo, menos precisa, marcada no app. Abdução dos dedos, oposição do polegar, pronação e supinação não
+  são medidas. Nessas avaliações o rosto não é desfocado: enquadre só a mão e o punho.
 - O laudo é apoio à decisão: quem decide e assina é o profissional, junto com o exame clínico. O app não
   é dispositivo médico certificado.
 - Vídeos do iPhone em HEVC podem não abrir em alguns navegadores. No iPhone, use
@@ -167,8 +188,9 @@ Configuration* no painel do Supabase.
 
 - `js/motor/`: análise dos testes, com a mesma lógica da skill em Python, conferida por testes de paridade.
   `js/motor/livre.js` tem o catálogo de ângulos da avaliação livre (fórmula, sinal e pontos de cada um);
-  `js/motor/adm.js`, os movimentos por articulação (posições, câmera, goniômetro e cuidados); e
-  `js/figuras.js`, as figuras do *Como medir*.
+  `js/motor/adm.js`, os movimentos por articulação (posições, câmera, goniômetro e cuidados);
+  `js/motor/mao.js`, os ângulos do punho e dos dedos com o modelo da mão (e `js/telas/mao.js`, a câmera e
+  o resultado da mão); e `js/figuras.js`, as figuras do *Como medir*.
 - `conteudo/*.json`: textos do método (achados, testes, baterias e referências).
 - `js/telas/`, `css/`: telas e visual. `modelos/` e `vendor/mediapipe/`: modelos e biblioteca de pose.
 - Conta e nuvem: `js/nuvem.js` (login e chamadas ao Supabase; a chave que está ali é pública por natureza),
@@ -177,6 +199,7 @@ Configuration* no painel do Supabase.
   banco num projeto novo).
 - **Depois de alterar qualquer arquivo**, rode `python3 ferramentas/gerar_sw.py .` dentro da pasta. Sem
   isso, os aparelhos continuam com a versão antiga guardada.
-- Licenças: MediaPipe Tasks Vision 1.2.3 e modelos de pose, do Google, sob Apache 2.0
+- Licenças: MediaPipe Tasks Vision 1.2.3 e modelos de pose e da mão (`modelos/hand_landmarker.task`), do
+  Google, sob Apache 2.0
   (`vendor/mediapipe/LICENSE`). O arquivo `vision_bundle.mjs` foi modificado só para desativar o envio de
   métricas. A fonte Archivo está sob SIL Open Font License (`fontes/OFL-Archivo.txt`).

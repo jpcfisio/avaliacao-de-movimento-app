@@ -112,6 +112,9 @@ export function serieTempo(s, fps, reps = [], { altura = 220, aoClicar = null, u
 // linhas: [{lado: "D" | "E" | "G", serie}] (NaN ou null = sem dado); fps; aoClicar(t) leva o vídeo ao momento
 const COR_TRACO = { D: "var(--cor-d)", E: "var(--cor-e)", G: "var(--ink)" };
 const NOME_TRACO = { D: "dir.", E: "esq.", G: "" };
+// cada linha: {lado, serie} e, se quiser, a cor e o nome próprios (como as articulações de um dedo)
+const corDe = l => l.cor || COR_TRACO[l.lado] || COR_TRACO.G;
+const nomeDe = l => l.nome ?? NOME_TRACO[l.lado] ?? "";
 export function seriesLados(linhas, fps, { altura = 190, aoClicar = null, unid = "°", nome = "" } = {}) {
   return w => {
     const n = Math.max(0, ...linhas.map(l => l.serie.length));
@@ -140,13 +143,13 @@ export function seriesLados(linhas, fps, { altura = 190, aoClicar = null, unid =
         if (v === null || !Number.isFinite(v)) { ab = false; continue; }
         d += `${ab ? "L" : "M"}${X(i / fps).toFixed(1)},${Y(v).toFixed(1)}`; ab = true; ult = [i, v];
       }
-      if (d) g += `<path d="${d}" fill="none" stroke="${COR_TRACO[l.lado] || COR_TRACO.G}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-      if (ult && dois) fins.push({ l: l.lado, x: X(ult[0] / fps), y: Y(ult[1]) });
+      if (d) g += `<path d="${d}" fill="none" stroke="${corDe(l)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      if (ult && dois) fins.push({ nome: nomeDe(l), x: X(ult[0] / fps), y: Y(ult[1]) });
     }
     if (dois) {   // nome de cada lado na ponta da linha, sem sobrepor
       fins.sort((a, b) => a.y - b.y);
       for (let k = 1; k < fins.length; k++) if (fins[k].y - fins[k - 1].y < 14) fins[k].y = fins[k - 1].y + 14;
-      for (const p of fins) g += `<text x="${p.x + 6}" y="${p.y + 4}" class="gt gb">${NOME_TRACO[p.l]}</text>`;
+      for (const p of fins) g += `<text x="${p.x + 6}" y="${p.y + 4}" class="gt gb">${esc(p.nome)}</text>`;
     }
     g += `<line class="agora" x1="0" x2="0" y1="${m.t}" y2="${altura - m.b}" stroke="var(--ink)" stroke-opacity=".6" stroke-width="1.5" opacity="0"/>`;
     g += `<line class="mira" x1="0" x2="0" y1="${m.t}" y2="${altura - m.b}" stroke="var(--ink2)" stroke-dasharray="3 3" opacity="0"/>`;
@@ -156,7 +159,7 @@ export function seriesLados(linhas, fps, { altura = 190, aoClicar = null, unid =
       aoMover(x) {
         const i = Math.round(tDe(x) * fps);
         if (i < 0 || i >= n) return null;
-        const itens = linhas.map(l => { const v = l.serie[i]; return v === null || !Number.isFinite(v) ? null : `${l.lado !== "G" ? `<span class="pt" style="--c:${COR_TRACO[l.lado]}"></span>${NOME_TRACO[l.lado]} ` : ""}<b>${esc(f(v, 1))}${un}</b>`; }).filter(Boolean);
+        const itens = linhas.map(l => { const v = l.serie[i]; return v === null || !Number.isFinite(v) ? null : `${nomeDe(l) ? `<span class="pt" style="--c:${corDe(l)}"></span>${esc(nomeDe(l))} ` : ""}<b>${esc(f(v, 1))}${un}</b>`; }).filter(Boolean);
         return { x: X(i / fps), html: `<b>${f(i / fps, 2)} s</b>${itens.length ? `<br>${itens.join(" · ")}` : ""}` };
       },
       aoClicar: aoClicar ? x => { const t = tDe(x); if (t >= 0 && t <= T) aoClicar(t); } : null,

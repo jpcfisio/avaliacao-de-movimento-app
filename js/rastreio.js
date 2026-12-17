@@ -2,8 +2,9 @@
 // Segue as regras do rastreamento da skill (nucleo.rastrear): modo vídeo, até 2 pessoas com confiança 0,5,
 // escolhe no 1º quadro a pessoa mais alta na imagem e depois a mais próxima da anterior; reduz os quadros
 // por segundo pela metade enquanto passar do limite do teste; lado maior até 1280 px (1600 se deitado).
-import { PoseLandmarker } from "../vendor/mediapipe/vision_bundle.mjs";
+import { PoseLandmarker, HandLandmarker } from "../vendor/mediapipe/vision_bundle.mjs";
 import { evento } from "./util.js";
+import { SeletorMao } from "./motor/mao.js";
 
 const RAIZ = new URL("../", import.meta.url);
 const WASM = {
@@ -24,6 +25,21 @@ export async function criarDetector(precisao = "normal", { gpu = true } = {}) {
     catch (e) { console.warn("GPU indisponível para o MediaPipe; usando CPU.", e); }
   }
   return PoseLandmarker.createFromOptions(WASM, op("CPU"));
+}
+
+// mão: modelo de 21 pontos (palma + dedos), até 2 mãos, as mesmas confianças da pose
+export const MODELO_MAO = "modelos/hand_landmarker.task";
+export async function criarDetectorMao({ gpu = true } = {}) {
+  const op = delegate => ({
+    baseOptions: { modelAssetPath: new URL(MODELO_MAO, RAIZ).href, delegate },
+    runningMode: "VIDEO", numHands: 2,
+    minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5,
+  });
+  if (gpu) {
+    try { return await HandLandmarker.createFromOptions(WASM, op("GPU")); }
+    catch (e) { console.warn("GPU indisponível para o MediaPipe; usando CPU.", e); }
+  }
+  return HandLandmarker.createFromOptions(WASM, op("CPU"));
 }
 
 export function dimsProcesso(w, h, ladoMax) {
@@ -182,10 +198,11 @@ export function buscar(v, t, prazo = 10000) {
   });
 }
 
-// Rastreia um arquivo de vídeo quadro a quadro. camLenta: qps em que foi gravado um vídeo já desacelerado
-// (ex.: 240), para os tempos saírem em tempo real.
-export async function rastrearArquivo(fonte, op = {}) {
-  const { precisao = "normal", fpsMax = 60, quadrosMax = 1800, ladoMax = 1280, camLenta = null,
+// Percorre um arquivo de vídeo quadro a quadro e entrega cada quadro ao detector (pose ou mão). camLenta: qps em que
+// foi gravado um vídeo já desacelerado (ex.: 240), para os tempos saírem em tempo real.
+// alvo: {criar() -> detector, novo(n, W, H) -> estado, quadro(estado, i, res) -> achou?, saida(estado) -> campos}
+async function percorrerArquivo(fonte, op, alvo) {
+  const { fpsMax = 60, quadrosMax = 1800, ladoMax = 1280, camLenta = null,
     aoProgresso = () => {}, sinal = null, fpsConhecido = null } = op;
   const V = await abrirVideo(fonte);
   let det = null;
@@ -205,12 +222,11 @@ export async function rastrearArquivo(fonte, op = {}) {
     const [W, H] = dimsProcesso(w, h, lado);
     const n = Math.max(1, Math.floor(dur / passo + 0.5));
     aoProgresso({ fase: "modelo", i: 0, n });
-    det = await criarDetector(precisao);
+    det = await alvo.criar();
     const tela = document.createElement("canvas");
     tela.width = W; tela.height = H;
     const ctx = tela.getContext("2d", { alpha: false });
-    const xy = new Float32Array(n * 66).fill(NaN), z = new Float32Array(n * 33).fill(NaN), vis = new Float32Array(n * 33);
-    const sel = new Seletor(W, H);
+    const E = alvo.novo(n, W, H);
     const dentro = 0.25 / fpsArq;   // cai no meio do quadro, não na borda
     let ultimo = -1, achados = 0, t0 = performance.now();
     for (let i = 0; i < n; i++) {
@@ -220,15 +236,7 @@ export async function rastrearArquivo(fonte, op = {}) {
       let ts = Math.round(i * 1000 / fps);
       if (ts <= ultimo) ts = ultimo + 1;
       ultimo = ts;
-      const res = det.detectForVideo(tela, ts);
-      const e = sel.escolher(res.landmarks);
-      if (e) {
-        achados++;
-        for (let j = 0; j < 33; j++) {
-          xy[(i * 33 + j) * 2] = e.a[2 * j]; xy[(i * 33 + j) * 2 + 1] = e.a[2 * j + 1];
-          z[i * 33 + j] = e.lm[j].z; vis[i * 33 + j] = visDe(e.lm[j]);
-        }
-      }
+      if (alvo.quadro(E, i, det.detectForVideo(tela, ts))) achados++;
       if (i % 4 === 0 || i === n - 1) {
         const dt = (performance.now() - t0) / 1000;
         aoProgresso({ fase: "rastreando", i: i + 1, n, achados, resta: i > 8 ? dt / (i + 1) * (n - i - 1) : null });
@@ -236,7 +244,7 @@ export async function rastrearArquivo(fonte, op = {}) {
       }
     }
     return {
-      n, fps, w: W, h: H, xy, z, vis,
+      n, fps, w: W, h: H, ...alvo.saida(E),
       info: { w, h, fps: fpsArq * fator, dur: durReal, rot: 0, codec: "", trc: "", fonte: "navegador",
         fps_arquivo: fpsArq, camera_lenta: fator > 1 ? camLenta : null, fps_estimado: medido || fpsPadrao, fps_padrao: fpsPadrao },
       passoArquivo: passo, durArquivo: dur,
@@ -247,6 +255,40 @@ export async function rastrearArquivo(fonte, op = {}) {
   }
 }
 
+// pose (33 pontos): {n, fps, w, h, xy (n*66), z (n*33), vis (n*33), info, passoArquivo, durArquivo}
+export function rastrearArquivo(fonte, op = {}) {
+  return percorrerArquivo(fonte, op, {
+    criar: () => criarDetector(op.precisao || "normal"),
+    novo: (n, W, H) => ({ xy: new Float32Array(n * 66).fill(NaN), z: new Float32Array(n * 33).fill(NaN), vis: new Float32Array(n * 33), sel: new Seletor(W, H) }),
+    quadro: (E, i, res) => {
+      const e = E.sel.escolher(res.landmarks);
+      if (!e) return false;
+      for (let j = 0; j < 33; j++) {
+        E.xy[(i * 33 + j) * 2] = e.a[2 * j]; E.xy[(i * 33 + j) * 2 + 1] = e.a[2 * j + 1];
+        E.z[i * 33 + j] = e.lm[j].z; E.vis[i * 33 + j] = visDe(e.lm[j]);
+      }
+      return true;
+    },
+    saida: E => ({ xy: E.xy, z: E.z, vis: E.vis }),
+  });
+}
+
+// mão (21 pontos): {n, fps, w, h, xy (n*42, pixels), wl (n*63, metros), rot (n: +1 direita, −1 esquerda, como aparece
+// na imagem), sc (n: confiança do lado), info, passoArquivo, durArquivo}. lado: a mão preferida ("D" | "E")
+export function rastrearMaoArquivo(fonte, op = {}) {
+  return percorrerArquivo(fonte, op, {
+    criar: () => criarDetectorMao(),
+    novo: (n, W, H) => ({ xy: new Float32Array(n * 42).fill(NaN), wl: new Float32Array(n * 63).fill(NaN), rot: new Int8Array(n), sc: new Float32Array(n), sel: new SeletorMao(W, H, op.lado) }),
+    quadro: (E, i, res) => {
+      const e = E.sel.escolher(res);
+      if (!e) return false;
+      E.xy.set(e.xy, i * 42); E.wl.set(e.wl, i * 63); E.rot[i] = e.rot; E.sc[i] = e.sc;
+      return true;
+    },
+    saida: E => ({ xy: E.xy, wl: E.wl, rot: E.rot, sc: E.sc }),
+  });
+}
+
 // ------------------------------------------------------------------ câmera ao vivo
 // Roda o modelo em cada quadro novo da câmera; enquanto grava, guarda os pontos com o tempo de cada quadro.
 export class RastreioAoVivo {
@@ -255,8 +297,9 @@ export class RastreioAoVivo {
     this.rodando = false; this.gravando = false; this.amostras = []; this.ultimoTs = 0; this.sel = null;
     this.qps = 0; this._marcas = [];
   }
+  _criar() { return criarDetector(this.precisao); }
   async iniciar() {
-    this.det = await criarDetector(this.precisao);
+    this.det = await this._criar();
     this.rodando = true;
     const passo = () => {
       if (!this.rodando) return;
@@ -285,6 +328,9 @@ export class RastreioAoVivo {
       a.z = Float64Array.from(e.lm, p => p.z);
       a.vis = Float64Array.from(e.lm, visDe);
     }
+    this._fim(agora, a);
+  }
+  _fim(agora, a) {
     this._marcas.push(agora);
     while (this._marcas.length && agora - this._marcas[0] > 1000) this._marcas.shift();
     this.qps = this._marcas.length;
@@ -296,9 +342,26 @@ export class RastreioAoVivo {
   parar() { this.rodando = false; this.gravando = false; try { this.det?.close(); } catch { /* nada */ } this.det = null; }
 }
 
+// a mão ao vivo: cada amostra {t, xy (42, pixels), wl (63, metros), rot, sc, w, h} (xy null sem mão)
+export class RastreioMaoAoVivo extends RastreioAoVivo {
+  constructor(video, { aoQuadro = () => {}, lado = null } = {}) { super(video, { aoQuadro }); this.lado = lado; }
+  _criar() { return criarDetectorMao(); }
+  _quadro() {
+    const v = this.video;
+    if (v.readyState < 2 || !v.videoWidth) return;
+    if (!this.sel || this.sel.w !== v.videoWidth || this.sel.h !== v.videoHeight) this.sel = new SeletorMao(v.videoWidth, v.videoHeight, this.lado);
+    const agora = performance.now();
+    let ts = Math.round(agora);
+    if (ts <= this.ultimoTs) ts = this.ultimoTs + 1;
+    this.ultimoTs = ts;
+    const e = this.sel.escolher(this.det.detectForVideo(v, ts));
+    this._fim(agora, { t: agora / 1000, xy: e?.xy || null, wl: e?.wl || null, rot: e?.rot || 0, sc: e?.sc ?? 0, w: v.videoWidth, h: v.videoHeight });
+  }
+}
+
 // Amostras da câmera (tempos irregulares) -> quadros com tempo fixo, no formato da análise.
-// Interpola entre dois quadros com pessoa encontrada; lacunas maiores ficam vazias (NaN).
-export function reamostrar(amostras, t0, t1, { fpsMax = 60, quadrosMax = 1800, ladoMax = 1280 } = {}) {
+// Interpola entre dois quadros com pessoa (ou mão) encontrada; lacunas maiores ficam vazias (NaN).
+function grade(amostras, t0, t1, { fpsMax = 60, quadrosMax = 1800, ladoMax = 1280 } = {}) {
   const ok = amostras.filter(a => a.t >= t0 - 0.2 && a.t <= t1 + 0.2).sort((a, b) => a.t - b.t);
   if (ok.length < 2) throw new Error("a gravação ficou curta demais para analisar.");
   const dts = [];
@@ -311,33 +374,57 @@ export function reamostrar(amostras, t0, t1, { fpsMax = 60, quadrosMax = 1800, l
   const w0 = ok[0].w, h0 = ok[0].h;
   const lado = w0 > h0 ? Math.max(ladoMax, 1600) : ladoMax;
   const [W, H] = dimsProcesso(w0, h0, lado);
-  const ex = W / w0, ey = H / h0;
   const n = Math.max(1, Math.floor(T * fps));
-  const xy = new Float32Array(n * 66).fill(NaN), z = new Float32Array(n * 33).fill(NaN), vis = new Float32Array(n * 33);
+  // de onde vem cada quadro: {a, b, peso} (entre a e b; a === b: o quadro mais perto) ou null
+  const fontes = new Array(n).fill(null);
   let j = 0;
   for (let k = 0; k < n; k++) {
     const tau = t0 + k / fps;
     while (j < ok.length - 2 && ok[j + 1].t <= tau) j++;
     const a = ok[j], b = ok[j + 1];
-    let fonte = null, peso = 0;
-    if (a.xy && b.xy && b.t - a.t < 0.25 && tau >= a.t && tau <= b.t) { fonte = "interp"; peso = (tau - a.t) / Math.max(1e-6, b.t - a.t); }
+    if (a.xy && b.xy && b.t - a.t < 0.25 && tau >= a.t && tau <= b.t) fontes[k] = { a, b, peso: (tau - a.t) / Math.max(1e-6, b.t - a.t) };
     else {
       const perto = Math.abs(tau - a.t) <= Math.abs(b.t - tau) ? a : b;
-      if (perto.xy && Math.abs(perto.t - tau) <= 1.5 / fps) fonte = perto;
-    }
-    if (!fonte) continue;
-    for (let q = 0; q < 33; q++) {
-      if (fonte === "interp") {
-        xy[(k * 33 + q) * 2] = (a.xy[2 * q] + (b.xy[2 * q] - a.xy[2 * q]) * peso) * ex;
-        xy[(k * 33 + q) * 2 + 1] = (a.xy[2 * q + 1] + (b.xy[2 * q + 1] - a.xy[2 * q + 1]) * peso) * ey;
-        z[k * 33 + q] = a.z[q] + (b.z[q] - a.z[q]) * peso;
-        vis[k * 33 + q] = Math.min(a.vis[q], b.vis[q]);
-      } else {
-        xy[(k * 33 + q) * 2] = fonte.xy[2 * q] * ex; xy[(k * 33 + q) * 2 + 1] = fonte.xy[2 * q + 1] * ey;
-        z[k * 33 + q] = fonte.z[q]; vis[k * 33 + q] = fonte.vis[q];
-      }
+      if (perto.xy && Math.abs(perto.t - tau) <= 1.5 / fps) fontes[k] = { a: perto, b: perto, peso: 0 };
     }
   }
-  return { n, fps, w: W, h: H, xy, z, vis,
+  return { n, fps, W, H, ex: W / w0, ey: H / h0, fontes,
     info: { w: w0, h: h0, fps: 1 / med, dur: T, rot: 0, codec: "", trc: "", fonte: "camera" }, passoArquivo: 1 / fps, durArquivo: T };
+}
+const mix = (a, b, p) => a + (b - a) * p;
+
+export function reamostrar(amostras, t0, t1, op = {}) {
+  const { n, fps, W, H, ex, ey, fontes, info, passoArquivo, durArquivo } = grade(amostras, t0, t1, op);
+  const xy = new Float32Array(n * 66).fill(NaN), z = new Float32Array(n * 33).fill(NaN), vis = new Float32Array(n * 33);
+  for (let k = 0; k < n; k++) {
+    const f = fontes[k];
+    if (!f) continue;
+    const { a, b, peso } = f;
+    for (let q = 0; q < 33; q++) {
+      xy[(k * 33 + q) * 2] = mix(a.xy[2 * q], b.xy[2 * q], peso) * ex;
+      xy[(k * 33 + q) * 2 + 1] = mix(a.xy[2 * q + 1], b.xy[2 * q + 1], peso) * ey;
+      z[k * 33 + q] = mix(a.z[q], b.z[q], peso);
+      vis[k * 33 + q] = Math.min(a.vis[q], b.vis[q]);
+    }
+  }
+  return { n, fps, w: W, h: H, xy, z, vis, info, passoArquivo, durArquivo };
+}
+
+// o mesmo para a mão: {n, fps, w, h, xy (n*42), wl (n*63), rot, sc, info, passoArquivo, durArquivo}
+export function reamostrarMao(amostras, t0, t1, op = {}) {
+  const { n, fps, W, H, ex, ey, fontes, info, passoArquivo, durArquivo } = grade(amostras, t0, t1, op);
+  const xy = new Float32Array(n * 42).fill(NaN), wl = new Float32Array(n * 63).fill(NaN), rot = new Int8Array(n), sc = new Float32Array(n);
+  for (let k = 0; k < n; k++) {
+    const f = fontes[k];
+    if (!f) continue;
+    const { a, b, peso } = f;
+    for (let q = 0; q < 21; q++) {
+      xy[k * 42 + 2 * q] = mix(a.xy[2 * q], b.xy[2 * q], peso) * ex;
+      xy[k * 42 + 2 * q + 1] = mix(a.xy[2 * q + 1], b.xy[2 * q + 1], peso) * ey;
+    }
+    for (let q = 0; q < 63; q++) wl[k * 63 + q] = mix(a.wl[q], b.wl[q], peso);
+    const p = peso < 0.5 ? a : b;
+    rot[k] = p.rot; sc[k] = p.sc;
+  }
+  return { n, fps, w: W, h: H, xy, wl, rot, sc, info, passoArquivo, durArquivo };
 }

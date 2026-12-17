@@ -4,6 +4,7 @@ import * as db from "../db.js";
 import * as C from "../motor/conteudo.js";
 import { CALCULO, video } from "../catalogo.js";
 import { fraseMovimento, amplitudeMov, comparaReferencia, POSTURAS } from "../motor/livre.js";
+import { resumoMao } from "../motor/mao.js";
 
 export const ICONE = {
   video: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg>`,
@@ -11,6 +12,7 @@ export const ICONE = {
   calculo: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21H3z"/><path d="m7 13 2 2m1-5 2 2m1-5 2 2"/></svg>`,
   bateria: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>`,
   livre: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h16"/><path d="M4 20 15 6"/><path d="M10 20a6 6 0 0 0-2.2-4.6"/></svg>`,
+  mao: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5V4.5a1.5 1.5 0 0 1 3 0V12"/><path d="M14 12V6a1.5 1.5 0 0 1 3 0v7"/><path d="M17 10a1.5 1.5 0 0 1 3 0v4.5a7.5 7.5 0 0 1-7.5 7.5H12a6 6 0 0 1-4.6-2.2l-3.6-4.4a1.6 1.6 0 0 1 2.4-2.1L8 15"/></svg>`,
 };
 export const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#EC5A2B"/><g fill="none" stroke="#F4F0E6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="33" cy="13" r="4.5" fill="#F4F0E6" stroke="none"/><path d="M33 21 31 36l-9 7-3 10M31 36l8 7 1 11M21 27l12-6 11 7"/></g></svg>`;
 
@@ -40,6 +42,12 @@ export function resumoRec(r) {
     return `${ms.length} medida${ms.length !== 1 ? "s" : ""}${alt ? ` · ${alt} alterada${alt > 1 ? "s" : ""}` : ""}${at ? ` · ${at} em atenção` : ""}`;
   }
   if (r.tipo === "bateria") return `${d.decisao?.rotulo || ""}`;
+  if (r.tipo === "mao") {
+    const partes = [resumoMao(d)];
+    const g = (r.goniometria || []).reduce((n, x) => n + (x.medidas || []).length, 0);
+    if (g) partes.push(`${g} medida${g > 1 ? "s" : ""} no goniômetro`);
+    return partes.join(" · ");
+  }
   if (r.tipo === "livre") {
     const partes = [], mv = (d.movimentos || [])[0];
     if (mv) {
@@ -55,7 +63,7 @@ export function resumoRec(r) {
 }
 export function stRec(r) {
   const d = r.resultado || {};
-  if (r.tipo === "livre") return "info";
+  if (r.tipo === "livre" || r.tipo === "mao") return "info";
   if (r.tipo === "bateria") return d.decisao?.cor || "info";
   if (r.tipo === "calculo") return (d.medidas || []).some(m => m.status === "alterado") ? "alterado" : ((d.medidas || []).some(m => m.status === "atencao") ? "atencao" : "ok");
   const ach = Object.values(d.resumo?.lados || {}).flatMap(s => s.achados || []);
