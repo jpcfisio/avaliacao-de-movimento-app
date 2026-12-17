@@ -1,0 +1,920 @@
+{
+ "_sobre": "Base única de conteúdo dos achados. Cada critério dos testes aponta para uma família daqui (conteudo/testes.json, campo 'mapa'). O vídeo didático, a devolutiva, a aula, o caso clínico e o raciocínio clínico usam estes textos. Linguagem: 'paciente', 'por_que', 'positivo' e 'legenda' sem jargão; 'aluno' técnico; hipóteses sempre como sugestão, nunca diagnóstico.",
+ "_fases": {
+  "Controle": "Aprender o padrão com pouca carga, devagar e com feedback (espelho, vídeo, toque).",
+  "Força": "Fortalecer o que sustenta o padrão, com carga progressiva.",
+  "Integração": "Usar o padrão em movimentos funcionais com mais carga, amplitude ou velocidade.",
+  "Esporte": "Levar o padrão para saltos, corrida, mudanças de direção e gestos do esporte."
+ },
+ "valgo": {
+  "nome": "Valgo dinâmico do joelho",
+  "simples": "Joelho para dentro",
+  "legenda": "Joelho entrando para dentro",
+  "paciente": "Durante o movimento, o joelho foi para dentro em vez de seguir a linha do pé.",
+  "por_que": "Quando o joelho entra, a carga se concentra na frente e na parte de dentro do joelho. Repetido muitas vezes, isso pode sobrecarregar a articulação, principalmente em saltos e mudanças de direção.",
+  "positivo": "O joelho seguiu a linha do pé durante o movimento.",
+  "treinador": "Observe se o joelho entra nas aterrissagens, nas mudanças de direção e no fim do treino, quando a fadiga aparece.",
+  "aluno": "Valgo dinâmico é a soma de adução e rotação interna do quadril com abdução do joelho e, muitas vezes, eversão do pé. No vídeo 2D é estimado pelo FPPA (ângulo entre coxa e perna no plano frontal); por ser uma projeção, exige câmera de frente, reta e na altura do quadril. O erro de medida é de cerca de 3° e a mudança mínima detectável de cerca de 8° (Munro 2012). O padrão está associado à dor patelofemoral e é um dos mecanismos de lesão do LCA na aterrissagem.",
+  "hipoteses": [
+   "Déficit de força ou de controle dos abdutores e rotadores externos do quadril",
+   "Dorsiflexão do tornozelo limitada, levando o joelho para dentro como compensação",
+   "Pronação aumentada ou colapso do arco do pé",
+   "Padrão motor aprendido, que piora com fadiga, velocidade ou degrau mais alto"
+  ],
+  "complementares": [
+   "Lunge test (dorsiflexão)",
+   "Força de abdutores e rotadores externos do quadril (dinamômetro)",
+   "Observação do pé (queda do navicular)",
+   "Repetir o teste após fadiga"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Agachamento unipodal parcial no espelho", "como": "Descer até 30-45° de flexão do joelho mantendo o joelho na direção do 2º dedo do pé, olhando o espelho ou o celular.", "dose": "3 × 8-10, 3 s na descida"},
+   {"fase": "Força", "nome": "Abdução do quadril com elástico", "como": "Começar de lado (deitado) e progredir para em pé com elástico no tornozelo ou caminhada lateral com elástico acima dos joelhos.", "dose": "3 × 12-15, 2-3 vezes por semana"},
+   {"fase": "Integração", "nome": "Step down excêntrico", "como": "Descer do degrau em 3-4 s com o joelho alinhado. Aumentar a altura quando todas as repetições saírem alinhadas.", "dose": "3 × 8 por perna"},
+   {"fase": "Esporte", "nome": "Aterrissagem com pausa (hop and stick)", "como": "Saltar e congelar o pouso por 2-3 s com joelho e quadril dobrados e alinhados. Progredir de duas pernas para uma e depois para mudanças de direção.", "dose": "3 × 5 por perna"}
+  ],
+  "meta": "Joelho alinhado (menos de 10°) em pelo menos 4 de 5 repetições, filmado nas mesmas condições."
+ },
+ "aducao_quadril": {
+  "nome": "Adução do quadril e do fêmur",
+  "simples": "Coxa indo para dentro",
+  "legenda": "Coxa fechando para dentro",
+  "paciente": "Enquanto a perna carregava o peso, a coxa foi para dentro, em direção à linha do meio do corpo.",
+  "por_que": "Esse movimento aumenta a tensão na lateral do quadril e do joelho e costuma vir junto com o joelho para dentro e o quadril caindo.",
+  "positivo": "A coxa ficou bem alinhada embaixo do quadril.",
+  "treinador": "Repare se a coxa fecha para dentro na corrida ou no apoio numa perna só, principalmente com o cansaço.",
+  "aluno": "Adução do quadril é a coxa em relação à pelve no plano frontal; adução do fêmur é a coxa em relação à vertical. Maior adução do quadril no apoio da corrida se associa à síndrome da banda iliotibial e à dor patelofemoral, sobretudo em mulheres. Em 2D é sensível à rotação do corpo em relação à câmera.",
+  "hipoteses": [
+   "Fraqueza ou atraso de ativação do glúteo médio e do glúteo mínimo",
+   "Controle lombopélvico insuficiente",
+   "Base de apoio estreita (passada cruzada)",
+   "Fadiga"
+  ],
+  "complementares": [
+   "Força de abdutores do quadril (dinamômetro)",
+   "Prancha lateral (tempo de sustentação)",
+   "Vídeo de costas na corrida (base do passo)"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Apoio unipodal com quadril nivelado", "como": "Em frente ao espelho, ficar numa perna com a pelve nivelada e a coxa alinhada. Progredir para superfície instável.", "dose": "3 × 30-45 s"},
+   {"fase": "Força", "nome": "Prancha lateral com abdução", "como": "Prancha lateral apoiada no cotovelo; elevar a perna de cima mantendo o corpo alinhado.", "dose": "3 × 8-12 por lado"},
+   {"fase": "Integração", "nome": "Step up lateral", "como": "Subir no degrau de lado sem deixar a coxa fechar nem o quadril cair.", "dose": "3 × 10 por perna"},
+   {"fase": "Esporte", "nome": "Corrida com os pés afastados da linha", "como": "Correr imaginando uma linha no chão, com cada pé tocando do seu lado, sem cruzar.", "dose": "4-6 trechos de 30 s"}
+  ],
+  "meta": "Adução dentro do limite em pelo menos 4 de 5 apoios ou repetições."
+ },
+ "pelve": {
+  "nome": "Queda contralateral da pelve",
+  "simples": "Quadril caindo para o lado",
+  "legenda": "Quadril caindo do outro lado",
+  "paciente": "Quando você ficou apoiado numa perna, o quadril do outro lado caiu.",
+  "por_que": "Os músculos da lateral do quadril (glúteos) seguram a pelve nivelada. Quando ela cai, quadril e joelho trabalham desalinhados e a carga aumenta.",
+  "positivo": "A pelve ficou nivelada no apoio.",
+  "treinador": "Observe o quadril do lado livre caindo no apoio numa perna, nas aterrissagens e na corrida.",
+  "aluno": "A queda contralateral da pelve (Trendelenburg dinâmico) reflete o controle dos abdutores do quadril de apoio. Na corrida, maior queda pélvica se associa a lesões comuns, como dor patelofemoral, banda iliotibial e tendinopatias (Bramah 2018). É medida pela inclinação da linha entre os quadris em relação à posição em pé e exige vista frontal ou posterior reta.",
+  "hipoteses": [
+   "Fraqueza ou baixa resistência do glúteo médio do lado de apoio",
+   "Controle lombopélvico insuficiente",
+   "Dor no quadril de apoio (inibição muscular)",
+   "Fadiga"
+  ],
+  "complementares": [
+   "Força de abdução do quadril (dinamômetro)",
+   "Prancha lateral (tempo de sustentação)",
+   "Teste de Trendelenburg",
+   "Repetir o teste após fadiga"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Elevação da pelve em pé (hip hike)", "como": "Em pé num degrau com uma perna, deixar a pelve do lado livre descer e subir usando o quadril de apoio.", "dose": "3 × 12-15"},
+   {"fase": "Força", "nome": "Abdução do quadril deitado de lado", "como": "Perna de cima levemente para trás, sem rodar o tronco. Progredir com caneleira ou elástico.", "dose": "3 × 10-15"},
+   {"fase": "Integração", "nome": "Step down com pelve nivelada", "como": "Descer do degrau mantendo a pelve nivelada, com um bastão apoiado nos quadris ou olhando o espelho.", "dose": "3 × 8-10"},
+   {"fase": "Esporte", "nome": "Saltitos numa perna", "como": "Pequenos saltos numa perna com a pelve nivelada. Progredir para saltos laterais.", "dose": "3 × 20 s"}
+  ],
+  "meta": "Pelve nivelada (menos de 5°) em pelo menos 4 de 5 repetições."
+ },
+ "tronco_lateral": {
+  "nome": "Inclinação lateral do tronco",
+  "simples": "Tronco inclinando para o lado",
+  "legenda": "Tronco inclinando para o lado",
+  "paciente": "O tronco inclinou para o lado durante o movimento.",
+  "por_que": "Inclinar o tronco é uma compensação: o corpo joga o peso sobre a perna de apoio para poupar o quadril. Funciona, mas muda a carga no joelho e na coluna.",
+  "positivo": "O tronco ficou estável e alto.",
+  "treinador": "Observe o tronco balançando para o lado no apoio numa perna e nas aterrissagens.",
+  "aluno": "A inclinação do tronco para o lado do apoio desloca o centro de massa sobre o pé e reduz o momento abdutor exigido do quadril; é compensação comum de fraqueza do glúteo médio ou de dor. No pouso do salto, a inclinação lateral do tronco aumenta o momento abdutor do joelho, ligado à lesão do LCA. Medida pela linha pelve→ombros em relação à posição em pé.",
+  "hipoteses": [
+   "Compensação de fraqueza dos abdutores do quadril",
+   "Controle de tronco insuficiente",
+   "Estratégia de proteção por dor no quadril ou no joelho",
+   "Perda de equilíbrio"
+  ],
+  "complementares": [
+   "Força de abdutores do quadril",
+   "Prancha lateral (tempo de sustentação)",
+   "Comparar com a pelve: queda da pelve e inclinação do tronco juntas apontam para o quadril"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Apoio unipodal com bastão nos ombros", "como": "Manter o tronco vertical, com o bastão nivelado, no apoio numa perna. Progredir de olhos fechados.", "dose": "3 × 30 s"},
+   {"fase": "Força", "nome": "Prancha lateral", "como": "Começar com os joelhos apoiados, passar para os pés e depois elevar a perna de cima.", "dose": "3 × 20-40 s"},
+   {"fase": "Integração", "nome": "Agachamento unipodal com carga do lado oposto", "como": "Segurar um halter na mão do lado da perna livre e descer sem deixar o tronco inclinar.", "dose": "3 × 8"},
+   {"fase": "Esporte", "nome": "Aterrissagem numa perna com tronco alto", "como": "Saltar para frente e pousar numa perna com o tronco vertical, segurando 2 s.", "dose": "3 × 5"}
+  ],
+  "meta": "Tronco estável (menos de 5°) em pelo menos 4 de 5 repetições."
+ },
+ "instabilidade": {
+  "nome": "Oscilação do joelho (instabilidade)",
+  "simples": "Joelho tremendo",
+  "legenda": "Joelho oscilando na descida",
+  "paciente": "O joelho balançou de um lado para o outro durante a descida.",
+  "por_que": "A oscilação mostra que os músculos ainda estão procurando o controle. Com treino, esse tremido diminui.",
+  "positivo": "O joelho desceu firme, sem oscilar.",
+  "treinador": "Observe tremor ou zigue-zague do joelho no apoio numa perna feito devagar.",
+  "aluno": "A oscilação mediolateral do joelho (resíduo após média móvel de 0,5 s, em % da perna) indica controle neuromuscular insuficiente na fase excêntrica. Faz parte da escala de Piva (instabilidade = 1 ponto) e aumenta com dor, fadiga ou degrau alto.",
+  "hipoteses": [
+   "Déficit de controle neuromuscular e de propriocepção",
+   "Fraqueza excêntrica do quadríceps",
+   "Dor (inibição muscular)",
+   "Fadiga"
+  ],
+  "complementares": [
+   "Y-Balance (controle dinâmico)",
+   "Força do quadríceps (LSI)",
+   "Repetir em degrau mais baixo"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Isometria em apoio unipodal", "como": "Parar no meio da descida (30-45° de joelho) e segurar firme, sem tremer.", "dose": "5 × 20-30 s"},
+   {"fase": "Força", "nome": "Leg press unilateral lento", "como": "Fase de descida em 3-4 s.", "dose": "3 × 8-12"},
+   {"fase": "Integração", "nome": "Step down com pausas", "como": "Descer em três paradas, segurando 2 s em cada uma.", "dose": "3 × 6"},
+   {"fase": "Esporte", "nome": "Apoio unipodal com perturbação", "como": "Manter o apoio enquanto o fisioterapeuta ou um elástico puxa o corpo em direções diferentes.", "dose": "3 × 30 s"}
+  ],
+  "meta": "Descida firme, sem oscilação visível, em todas as repetições."
+ },
+ "equilibrio": {
+  "nome": "Perda de equilíbrio",
+  "simples": "Precisou de ajuda para equilibrar",
+  "legenda": "Usou braços ou o outro pé",
+  "paciente": "Para não perder o equilíbrio, você usou os braços ou encostou o outro pé no chão.",
+  "por_que": "Usar os braços ou o outro pé é uma estratégia de segurança. Mostra que o controle numa perna só ainda não está completo.",
+  "positivo": "Manteve o equilíbrio sem os braços e sem o outro pé.",
+  "treinador": "Observe braços abrindo ou o pé livre tocando o chão nos exercícios numa perna.",
+  "aluno": "Estratégias de recuperação (braços, toque do pé livre) indicam déficit de controle postural dinâmico. No step down, a saída das mãos da cintura soma 1 ponto na escala de Piva; nos hop tests e no Y-Balance, o toque do pé livre invalida a tentativa.",
+  "hipoteses": [
+   "Déficit de controle postural e de propriocepção (comum após entorse e cirurgia)",
+   "Fraqueza de quadril ou de tornozelo",
+   "Medo ou falta de confiança no membro",
+   "Fadiga"
+  ],
+  "complementares": [
+   "Y-Balance",
+   "Apoio unipodal de olhos fechados (tempo)",
+   "Força de quadril e de tornozelo"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Apoio unipodal progressivo", "como": "Olhos abertos, depois fechados, depois em superfície instável, sem usar os braços.", "dose": "3 × 30 s"},
+   {"fase": "Força", "nome": "Elevação do calcanhar numa perna", "como": "O tornozelo forte é a base do equilíbrio.", "dose": "3 × 15-20"},
+   {"fase": "Integração", "nome": "Alcances em estrela", "como": "Alcançar com o pé livre em várias direções sem apoiá-lo no chão.", "dose": "3 voltas"},
+   {"fase": "Esporte", "nome": "Hop and stick", "como": "Saltar e congelar o pouso sem usar os braços.", "dose": "3 × 5"}
+  ],
+  "meta": "Completar todas as repetições sem usar os braços nem tocar o pé livre."
+ },
+ "controle_excentrico": {
+  "nome": "Controle excêntrico",
+  "simples": "Descida rápida",
+  "legenda": "Desceu rápido demais",
+  "paciente": "A descida foi rápida. Descer devagar mostra que o músculo controla o movimento enquanto alonga.",
+  "por_que": "Saber frear o movimento protege as articulações em descidas, aterrissagens e mudanças de direção.",
+  "positivo": "A descida foi lenta e controlada.",
+  "treinador": "Observe se o atleta despenca nas descidas e aterrissagens em vez de frear.",
+  "aluno": "Descer rápido reduz o tempo sob controle excêntrico e pode esconder déficit de força: o paciente cai para dentro do movimento. No step down, descida em menos de 0,6 s é marcada como alterada. Na elevação dos braços, descida em menos de 1 s sugere controle excêntrico escapulotorácico insuficiente.",
+  "hipoteses": [
+   "Fraqueza excêntrica (quadríceps no step down; serrátil anterior e trapézio na descida dos braços)",
+   "Estratégia para evitar dor",
+   "Falta de familiarização com o teste"
+  ],
+  "complementares": [
+   "Repetir o teste com metrônomo (2-3 s de descida)",
+   "Força excêntrica (isocinético ou dinamômetro)"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Movimento com metrônomo", "como": "Descer em 3 s e subir em 1 s, contando com metrônomo.", "dose": "3 × 8"},
+   {"fase": "Força", "nome": "Excêntrico lento", "como": "Leg press unilateral ou extensora com descida de 4 s (joelho); descida lenta do braço com halter (ombro).", "dose": "3 × 8-10"},
+   {"fase": "Integração", "nome": "Step down em degrau mais alto", "como": "Manter a descida de 3 s aumentando a altura do degrau.", "dose": "3 × 8"},
+   {"fase": "Esporte", "nome": "Desaceleração", "como": "Corrida curta com frenagem em 2-3 passos, controlando a descida do corpo.", "dose": "4 × 4"}
+  ],
+  "meta": "Descida em cerca de 2 s em todas as repetições."
+ },
+ "tronco_frente": {
+  "nome": "Flexão do tronco à frente",
+  "simples": "Tronco inclinado para frente",
+  "legenda": "Tronco muito à frente",
+  "paciente": "O tronco foi bastante para frente durante o movimento.",
+  "por_que": "Levar o tronco à frente tira carga do joelho e passa para o quadril e a coluna. Pode ser uma boa estratégia ou uma forma de fugir do esforço do joelho.",
+  "positivo": "O tronco ficou numa inclinação adequada.",
+  "treinador": "Observe o tronco caindo para frente em agachamentos, aterrissagens e na corrida.",
+  "aluno": "Inclinar o tronco à frente desloca o centro de massa anteriormente, reduz o momento extensor do joelho e aumenta o do quadril. Após LCA e na dor patelofemoral pode ser estratégia de descarga do quadríceps. Na corrida, pequenas mudanças de inclinação redistribuem a carga entre joelho e quadril (Teng e Powers 2014). No Y-Balance faz parte da estratégia de alcance e é informativo.",
+  "hipoteses": [
+   "Estratégia de descarga do quadríceps (fraqueza ou dor no joelho)",
+   "Dorsiflexão limitada",
+   "Controle de tronco insuficiente",
+   "Hábito ou técnica"
+  ],
+  "complementares": [
+   "Força do quadríceps (LSI)",
+   "Lunge test",
+   "Comparar o lado acometido com o outro"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Agachamento com tronco mais vertical", "como": "Agachamento de costas para a parede ou com bastão nas costas, mantendo o tronco mais vertical.", "dose": "3 × 10"},
+   {"fase": "Força", "nome": "Fortalecimento do quadríceps", "como": "Extensora, leg press unilateral, agachamento búlgaro.", "dose": "3 × 8-12"},
+   {"fase": "Integração", "nome": "Step down com tronco alto", "como": "Descer sem deixar o tronco ir à frente, com espelho ao lado.", "dose": "3 × 8"},
+   {"fase": "Esporte", "nome": "Educativos de postura na corrida", "como": "Correr alto, com leve inclinação do corpo todo a partir dos tornozelos, sem dobrar na cintura.", "dose": "4 × 30 s"}
+  ],
+  "meta": "Tronco dentro do limite em pelo menos 4 de 5 repetições, comparado com o outro lado."
+ },
+ "pouso_rigido": {
+  "nome": "Aterrissagem rígida",
+  "simples": "Aterrissagem dura",
+  "legenda": "Pouso com joelho duro",
+  "paciente": "Ao aterrissar, o joelho e o quadril dobraram pouco. O impacto foi absorvido de forma rígida.",
+  "por_que": "Dobrar joelhos e quadris na aterrissagem funciona como um amortecedor. Com pouco amortecimento, a carga no joelho fica maior.",
+  "positivo": "Aterrissou macio, dobrando joelhos e quadris.",
+  "treinador": "Escute e observe as aterrissagens: barulho alto e joelhos retos indicam pouso rígido.",
+  "aluno": "Pouca flexão do joelho no contato (20-30° ou menos), pouca excursão do joelho (30-45° ou menos) e tronco ereto no pouso formam o padrão rígido do LESS, associado a maiores forças de reação e momentos no joelho e à lesão do LCA (Padua 2009). Medido na vista lateral, de preferência em câmera lenta.",
+  "hipoteses": [
+   "Déficit de força excêntrica do quadríceps",
+   "Técnica de aterrissagem não treinada",
+   "Medo de colocar carga no membro acometido",
+   "Fadiga"
+  ],
+  "complementares": [
+   "Força do quadríceps (LSI)",
+   "Comparar com o lado não acometido",
+   "Drop jump filmado em câmera lenta"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Aterrissagem macia de baixa altura", "como": "Saltar de um step baixo e aterrissar em silêncio, dobrando joelhos e quadris.", "dose": "3 × 6"},
+   {"fase": "Força", "nome": "Agachamento excêntrico", "como": "Descer em 3-4 s, progredindo a carga.", "dose": "3 × 6-8"},
+   {"fase": "Integração", "nome": "Drop landing progressivo", "como": "Aumentar a altura da caixa mantendo o pouso macio e alinhado.", "dose": "3 × 5"},
+   {"fase": "Esporte", "nome": "Saltos com mudança de direção", "como": "Saltos e cortes com feedback sobre a absorção.", "dose": "3 × 5 por lado"}
+  ],
+  "meta": "Joelho com mais de 30° no contato e mais de 45° de absorção em todos os saltos."
+ },
+ "estabilizacao": {
+  "nome": "Estabilização do pouso",
+  "simples": "Demora para firmar o pouso",
+  "legenda": "Não firmou o pouso",
+  "paciente": "Depois de aterrissar, você precisou de mais tempo ou de ajustes para ficar firme.",
+  "por_que": "Firmar rápido o pouso mostra controle. No esporte, isso faz diferença nas aterrissagens e nas paradas bruscas.",
+  "positivo": "Firmou o pouso rapidamente.",
+  "treinador": "Observe pulinhos extras, braços abrindo ou o pé deslizando depois da aterrissagem.",
+  "aluno": "O tempo para estabilizar e o pouso mantido por 2-3 s (hop-and-stick) avaliam o controle postural dinâmico. Erros contados: pé que desloca, outro pé que toca, valgo visível e tronco excessivo. O déficit persiste após entorse de tornozelo e reconstrução do LCA mesmo quando a distância já é simétrica.",
+  "hipoteses": [
+   "Déficit de controle neuromuscular do tornozelo e do quadril",
+   "Força excêntrica insuficiente",
+   "Confiança reduzida no membro"
+  ],
+  "complementares": [
+   "Y-Balance",
+   "Apoio unipodal de olhos fechados",
+   "Força de panturrilha e de quadríceps"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Hop and stick curto", "como": "Saltar uma distância curta e congelar o pouso por 3 s.", "dose": "3 × 5"},
+   {"fase": "Força", "nome": "Elevação do calcanhar e agachamento numa perna", "como": "Base de força para o pouso.", "dose": "3 × 12-15"},
+   {"fase": "Integração", "nome": "Saltos em várias direções com parada", "como": "Frente, lado e diagonal, segurando 2 s em cada pouso.", "dose": "3 × 6"},
+   {"fase": "Esporte", "nome": "Sequência de saltos com parada final", "como": "Dois ou três saltos seguidos e um pouso final firme.", "dose": "3 × 4"}
+  ],
+  "meta": "Pouso firme, sem ajustes, em todas as tentativas, com tempo para estabilizar parecido entre os lados."
+ },
+ "assimetria_pouso": {
+  "nome": "Assimetria no pouso",
+  "simples": "Um pé chega antes do outro",
+  "legenda": "Pés chegando separados",
+  "paciente": "Na aterrissagem, um pé tocou o chão antes do outro.",
+  "por_que": "Isso costuma significar que o corpo está protegendo uma perna e jogando mais peso na outra.",
+  "positivo": "Os dois pés chegaram juntos ao chão.",
+  "treinador": "Observe se o atleta poupa uma perna nas aterrissagens com os dois pés.",
+  "aluno": "Diferença de 30 ms ou mais entre os contatos no pouso bipodal sugere descarga assimétrica, comum após LCA (o membro acometido recebe menos carga). A câmera lenta melhora muito essa medida.",
+  "hipoteses": [
+   "Proteção do membro acometido (força, dor ou medo)",
+   "Déficit de força do quadríceps do lado acometido"
+  ],
+  "complementares": [
+   "Força do quadríceps (LSI)",
+   "Hop tests (LSI)",
+   "ACL-RSI (prontidão psicológica)"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Agachamento sobre duas balanças", "como": "Agachar olhando as duas balanças e buscando o mesmo peso em cada perna.", "dose": "3 × 10"},
+   {"fase": "Força", "nome": "Exercícios unilaterais para o lado acometido", "como": "Leg press, extensora e agachamento búlgaro com ênfase no lado acometido.", "dose": "3 × 8-12"},
+   {"fase": "Integração", "nome": "Aterrissagem simétrica no espelho", "como": "Saltos baixos com pouso simultâneo dos dois pés.", "dose": "3 × 6"},
+   {"fase": "Esporte", "nome": "Saltos bipodais reativos", "como": "Saltos contínuos com foco em pousos simultâneos.", "dose": "3 × 8"}
+  ],
+  "meta": "Pés tocando juntos (diferença menor que 15 ms) em todos os saltos."
+ },
+ "assimetria_marcha": {
+  "nome": "Assimetria temporal da marcha",
+  "simples": "Passos desiguais",
+  "legenda": "Passo desigual entre os lados",
+  "paciente": "Ao caminhar, você fica mais tempo apoiado numa perna do que na outra.",
+  "por_que": "Passos desiguais mostram que o corpo protege um lado, o que sobrecarrega o outro com o tempo.",
+  "positivo": "Os passos estão simétricos.",
+  "treinador": "Observe se o atleta manca ou encurta o passo de um lado.",
+  "aluno": "Tempo de apoio fora de 57-66% do ciclo ou diferença entre os lados de 10% ou mais indica marcha antálgica ou compensação. Eventos pelo método de Zeni (calcanhar e ponta do pé em relação à pelve).",
+  "hipoteses": [
+   "Dor no apoio (marcha antálgica)",
+   "Fraqueza ou amplitude limitada do lado acometido",
+   "Medo de colocar carga"
+  ],
+  "complementares": [
+   "Avaliação da dor",
+   "Amplitude de joelho e tornozelo",
+   "Força dos membros inferiores"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Transferência de peso", "como": "Em pé, passar o peso de uma perna para a outra até apoiar igual nos dois lados.", "dose": "3 × 10"},
+   {"fase": "Força", "nome": "Exercícios unilaterais", "como": "Step up, ponte unilateral e elevação do calcanhar no lado acometido.", "dose": "3 × 10-12"},
+   {"fase": "Integração", "nome": "Marcha com metrônomo", "como": "Caminhar no ritmo do metrônomo com passos do mesmo tamanho.", "dose": "5-10 min"}
+  ],
+  "meta": "Diferença de tempo de apoio entre os lados menor que 5%."
+ },
+ "sobrepasso": {
+  "nome": "Sobrepasso (overstriding)",
+  "simples": "Pé tocando muito à frente",
+  "legenda": "Pé tocando à frente do corpo",
+  "paciente": "Na corrida, o pé toca o chão bem à frente do corpo, com a canela inclinada.",
+  "por_que": "Tocar muito à frente funciona como um freio a cada passo e aumenta a carga no joelho e na canela.",
+  "positivo": "O pé toca o chão perto do corpo.",
+  "treinador": "Observe o calcanhar tocando longe, à frente do quadril, com a perna esticada.",
+  "aluno": "Sobrepasso é o pé à frente do centro de massa no contato, com a tíbia inclinada à frente (15° ou mais é alterado no sistema). Associa-se a maior força de frenagem e taxa de carga. Aumentar a cadência em 5-10% reduz o sobrepasso e as cargas no joelho e no quadril (Heiderscheit 2011).",
+  "hipoteses": [
+   "Cadência baixa",
+   "Passada longa por hábito ou fadiga",
+   "Velocidade e calçado"
+  ],
+  "complementares": [
+   "Cadência (passos por minuto)",
+   "Filmar em velocidades diferentes",
+   "Comparar com e sem fadiga"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Cadência com metrônomo", "como": "Subir 5-10% a cadência atual com um app de metrônomo, mantendo a mesma velocidade.", "dose": "Trechos de 2-5 min no treino"},
+   {"fase": "Força", "nome": "Quadril e panturrilha", "como": "Elevação do calcanhar, step up e ponte.", "dose": "2-3 × 12-15"},
+   {"fase": "Integração", "nome": "Educativos de pés rápidos", "como": "Skipping baixo e passos curtos e rápidos, tocando o chão embaixo do quadril.", "dose": "4 × 20 m"},
+   {"fase": "Esporte", "nome": "Corrida com feedback em vídeo", "como": "Filmar trechos curtos e comparar onde o pé toca.", "dose": "No treino"}
+  ],
+  "meta": "Canela perto da vertical (menos de 8-10°) no contato, na mesma velocidade de esteira."
+ },
+ "joelho_contato_corrida": {
+  "nome": "Joelho estendido no contato",
+  "simples": "Joelho esticado ao tocar o chão",
+  "legenda": "Joelho esticado no contato",
+  "paciente": "Quando o pé toca o chão na corrida, o joelho está quase reto.",
+  "por_que": "Um joelho levemente dobrado amortece o impacto. Esticado, o impacto sobe mais direto para o joelho e o quadril.",
+  "positivo": "O joelho chega levemente dobrado ao chão.",
+  "treinador": "Observe a perna esticada tocando o chão à frente do corpo.",
+  "aluno": "Flexão do joelho de 6° ou menos no contato inicial costuma acompanhar o sobrepasso e se associa a maior taxa de carga. São referências clínicas para vídeo 2D (Souza 2016), não pontos de corte validados.",
+  "hipoteses": [
+   "Sobrepasso",
+   "Cadência baixa",
+   "Pisada de calcanhar com passada longa"
+  ],
+  "complementares": [
+   "Cadência",
+   "Canela no contato"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Cadência com metrônomo", "como": "Aumentar a cadência em 5-10% mantendo a velocidade.", "dose": "Trechos de 2-5 min"},
+   {"fase": "Integração", "nome": "Educativos de pés rápidos", "como": "Contato do pé embaixo do quadril com o joelho levemente dobrado.", "dose": "4 × 20 m"}
+  ],
+  "meta": "Joelho com mais de 12° de flexão no contato."
+ },
+ "base_cruzada": {
+  "nome": "Passada cruzada (base estreita)",
+  "simples": "Pés cruzando a linha do meio",
+  "legenda": "Pé cruzando a linha do meio",
+  "paciente": "Na corrida, um pé cai na frente do outro, quase cruzando a linha do meio do corpo.",
+  "por_que": "Uma base muito estreita aumenta o fechamento da coxa e a carga na lateral da perna e na canela.",
+  "positivo": "Os pés tocam o chão afastados, sem cruzar.",
+  "treinador": "Observe por trás se os pés caem em cima de uma linha só.",
+  "aluno": "Base do passo negativa (pé além da linha média) se associa a maior adução do quadril e a lesões como banda iliotibial e estresse tibial (Meardon e Derrick 2014). Medida de costas, como fração da largura da pelve.",
+  "hipoteses": [
+   "Padrão de corrida (hábito)",
+   "Controle insuficiente dos abdutores do quadril",
+   "Velocidade e fadiga"
+  ],
+  "complementares": [
+   "Adução do quadril e queda da pelve na mesma filmagem",
+   "Força de abdutores"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Corrida sobre uma linha", "como": "Correr com cada pé tocando do seu lado de uma linha no chão.", "dose": "4-6 trechos de 30 s"},
+   {"fase": "Força", "nome": "Abdução do quadril e prancha lateral", "como": "Fortalecer os glúteos laterais.", "dose": "3 × 12-15"},
+   {"fase": "Esporte", "nome": "Corrida com feedback em vídeo", "como": "Filmar de costas e comparar a base do passo.", "dose": "No treino"}
+  ],
+  "meta": "Pés sem cruzar a linha média em todos os apoios."
+ },
+ "bracos_corrida": {
+  "nome": "Braço cruzando a linha média",
+  "simples": "Braços cruzando à frente",
+  "legenda": "Braço cruzando o corpo",
+  "paciente": "Seus braços cruzam a frente do corpo enquanto você corre.",
+  "por_que": "Os braços equilibram a rotação do tronco. Cruzar demais pode refletir rotação exagerada do tronco ou da pelve.",
+  "positivo": "Os braços balançam para frente e para trás.",
+  "treinador": "Observe por trás se os braços cruzam a linha do meio.",
+  "aluno": "Achado informativo: o balanço dos braços contrabalança a rotação da pelve. O cruzamento excessivo pode acompanhar base cruzada ou rotação aumentada do tronco.",
+  "hipoteses": [
+   "Compensação de rotação da pelve e do tronco",
+   "Técnica"
+  ],
+  "complementares": [
+   "Base do passo e rotação do tronco na mesma filmagem"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Balanço dos braços no espelho", "como": "Parado, balançar os braços para frente e para trás com os cotovelos a 90°.", "dose": "3 × 30 s"},
+   {"fase": "Integração", "nome": "Educativo de braços na corrida", "como": "Trechos curtos com foco nos braços paralelos.", "dose": "4 × 20 m"}
+  ],
+  "meta": "Braços sem cruzar a linha média na maior parte dos apoios."
+ },
+ "oscilacao_vertical": {
+  "nome": "Oscilação vertical",
+  "simples": "Corrida saltitada",
+  "legenda": "Corpo subindo e descendo muito",
+  "paciente": "Seu corpo sobe e desce bastante a cada passo.",
+  "por_que": "Subir muito gasta energia e aumenta o impacto na aterrissagem.",
+  "positivo": "O corpo se mantém num nível estável durante a corrida.",
+  "treinador": "Observe a cabeça subindo e descendo muito durante a corrida.",
+  "aluno": "A oscilação vertical da pelve cresce com passada longa, cadência baixa e maior tempo de voo; costuma cair quando a cadência aumenta. É informativa.",
+  "hipoteses": [
+   "Cadência baixa",
+   "Passada longa",
+   "Estilo de corrida"
+  ],
+  "complementares": [
+   "Cadência",
+   "Tempos de voo e de contato"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Cadência com metrônomo", "como": "Aumentar a cadência em 5-10% mantendo a velocidade.", "dose": "Trechos de 2-5 min"}
+  ],
+  "meta": "Oscilação menor com cadência maior, na mesma velocidade."
+ },
+ "pisada": {
+  "nome": "Padrão de pisada",
+  "simples": "Tipo de pisada",
+  "legenda": "Tipo de pisada",
+  "informativo": true,
+  "paciente": "Mostra qual parte do pé toca primeiro o chão na corrida.",
+  "por_que": "Nenhum tipo de pisada é certo ou errado sozinho. Ele muda onde a carga fica: no calcanhar e no joelho, ou no antepé, no tendão de Aquiles e na panturrilha.",
+  "positivo": "",
+  "treinador": "",
+  "aluno": "Classificação pelo ângulo do pé no contato: mais de 8° = retropé; de -1,6 a 8° = médio-pé; menos de -1,6° = antepé (Altman e Davis 2012). Mudar a pisada transfere carga do joelho para o tornozelo e o Aquiles e deve ser decisão individual.",
+  "hipoteses": [],
+  "complementares": [],
+  "exercicios": [],
+  "meta": ""
+ },
+ "dorsiflexao": {
+  "nome": "Dorsiflexão do tornozelo",
+  "simples": "Tornozelo com pouco movimento",
+  "legenda": "Tornozelo dobrando pouco",
+  "paciente": "O tornozelo dobra pouco quando o joelho vai para frente.",
+  "por_que": "Quando o tornozelo não dobra o suficiente, o corpo compensa no joelho, no quadril ou no pé, e isso aumenta a carga nessas regiões.",
+  "positivo": "O tornozelo tem boa amplitude.",
+  "treinador": "Observe se o calcanhar sobe cedo nos agachamentos e nas aterrissagens.",
+  "aluno": "A dorsiflexão em cadeia fechada é medida pelo lunge test (joelho na parede): ângulo da tíbia (referência 50 ± 8°) ou distância hálux-parede (14 ± 4 cm; assimetria acima de 2 cm; mudança mínima de cerca de 2 cm e 5°). A limitação se associa a maior valgo dinâmico e a pouso rígido e é comum após entorse de tornozelo.",
+  "hipoteses": [
+   "Rigidez da panturrilha (gastrocnêmio ou sóleo)",
+   "Restrição articular talocrural (deslizamento posterior do tálus)",
+   "Sequela de entorse ou de imobilização"
+  ],
+  "complementares": [
+   "Lunge test com fita nos dois lados",
+   "Comparar joelho estendido e flexionado (gastrocnêmio x sóleo)",
+   "Avaliação articular do tornozelo"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Mobilidade ativa no lunge", "como": "Levar o joelho à parede repetidamente com o calcanhar no chão.", "dose": "3 × 15"},
+   {"fase": "Força", "nome": "Elevação do calcanhar em amplitude total", "como": "Na borda do degrau: descer o calcanhar abaixo do degrau e subir.", "dose": "3 × 12-15"},
+   {"fase": "Integração", "nome": "Mobilização com elástico", "como": "Elástico na frente do tornozelo puxando para trás enquanto o joelho vai à frente.", "dose": "3 × 10"},
+   {"fase": "Esporte", "nome": "Agachamento profundo e aterrissagens", "como": "Usar a nova amplitude em agachamentos e saltos.", "dose": "3 × 8"}
+  ],
+  "meta": "Diferença hálux-parede de até 2 cm entre os lados, ou ganho maior que a mudança mínima (2 cm ou 5°)."
+ },
+ "validade": {
+  "nome": "Validade da tentativa",
+  "simples": "Tentativa a repetir",
+  "legenda": "Tentativa inválida: repetir",
+  "paciente": "Em algumas tentativas, o calcanhar saiu do chão ou o pé se mexeu, e elas precisam ser repetidas.",
+  "por_que": "Para o número ser confiável, o teste precisa ser feito sempre do mesmo jeito.",
+  "positivo": "Todas as tentativas foram válidas.",
+  "treinador": "",
+  "aluno": "Calcanhar que sobe (mais de 1,5% do comprimento da perna) ou pé que desliza invalidam a tentativa no lunge test e no Y-Balance. Repita até ter 3 tentativas válidas. Tentativas inválidas repetidas também informam: podem indicar limitação de mobilidade (calcanhar sobe) ou de controle (pé desliza).",
+  "hipoteses": [
+   "Instrução insuficiente",
+   "Dorsiflexão limitada (calcanhar sobe)",
+   "Déficit de controle (pé desliza)"
+  ],
+  "complementares": [
+   "Repetir com demonstração e marcação no chão"
+  ],
+  "exercicios": [],
+  "meta": "3 tentativas válidas por lado."
+ },
+ "extensao_quadril": {
+  "nome": "Extensão do quadril no fim do apoio",
+  "simples": "Quadril estendendo pouco",
+  "legenda": "Coxa indo pouco para trás",
+  "paciente": "No fim do passo, a coxa vai pouco para trás.",
+  "por_que": "Empurrar o chão com o quadril estendido gera impulso com os glúteos. Quando isso falta, o corpo compensa com a coluna ou encurtando o passo.",
+  "positivo": "A coxa vai bem para trás no fim do passo.",
+  "treinador": "Observe passos curtos e pouco empurrão para trás.",
+  "aluno": "Extensão do quadril menor que 5-10° no fim do apoio da marcha sugere encurtamento dos flexores do quadril, fraqueza do glúteo máximo ou estratégia de proteção. Na corrida é informativa e depende da velocidade.",
+  "hipoteses": [
+   "Encurtamento dos flexores do quadril",
+   "Fraqueza do glúteo máximo",
+   "Dor ou rigidez no quadril",
+   "Passo curto por proteção"
+  ],
+  "complementares": [
+   "Teste de Thomas",
+   "Força dos extensores do quadril (ponte unilateral)"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Alongamento dos flexores do quadril", "como": "Em afundo, com a pelve encaixada, levar o quadril de trás à frente.", "dose": "3 × 30 s"},
+   {"fase": "Força", "nome": "Ponte unilateral", "como": "Subir a pelve com uma perna, sem arquear a coluna.", "dose": "3 × 10-12"},
+   {"fase": "Integração", "nome": "Passada com ênfase em empurrar", "como": "Caminhar ou correr pensando em empurrar o chão para trás.", "dose": "4 × 20 m"},
+   {"fase": "Esporte", "nome": "Corrida em subida curta", "como": "Subidas de 10-20 s com empurrão forte do quadril.", "dose": "4-6 repetições"}
+  ],
+  "meta": "Extensão do quadril de 10° ou mais no fim do apoio."
+ },
+ "joelho_marcha": {
+  "nome": "Movimento do joelho na marcha",
+  "simples": "Joelho fora do padrão ao andar",
+  "legenda": "Joelho fora do padrão",
+  "paciente": "O joelho não dobra ou não estica como o esperado durante a caminhada.",
+  "por_que": "O joelho precisa dobrar para a perna passar e esticar para receber o peso. Quando isso muda, a marcha gasta mais energia e sobrecarrega outras regiões.",
+  "positivo": "O joelho dobra e estica no padrão esperado.",
+  "treinador": "Observe a perna rígida no balanço ou o joelho travando para trás no apoio.",
+  "aluno": "Pico de flexão no balanço abaixo de 45° caracteriza marcha rígida (stiff-knee); no apoio, hiperextensão (menos de -7°) ou flexo (mais de 25°) fogem do padrão. É comum após cirurgia do joelho (déficit de extensão, inibição do quadríceps) e na fraqueza do quadríceps.",
+  "hipoteses": [
+   "Déficit de amplitude do joelho (flexo ou rigidez)",
+   "Inibição ou fraqueza do quadríceps",
+   "Dor ou derrame articular",
+   "Hiperextensão por fraqueza ou hábito"
+  ],
+  "complementares": [
+   "Goniometria do joelho",
+   "Força do quadríceps",
+   "Derrame articular"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Ganho de amplitude", "como": "Extensão passiva com o calcanhar apoiado e deslizamento do calcanhar para dobrar.", "dose": "3 × 10-15"},
+   {"fase": "Força", "nome": "Isometria e extensora do quadríceps", "como": "Contração do quadríceps com o joelho esticado, progredindo para extensora.", "dose": "3 × 10"},
+   {"fase": "Integração", "nome": "Marcha com foco no joelho", "como": "Caminhar dobrando o joelho para a perna passar e esticando ao apoiar.", "dose": "5 min"}
+  ],
+  "meta": "Flexão no balanço maior que 55° e extensão no apoio entre -3° e 15°."
+ },
+ "contato_pe": {
+  "nome": "Contato inicial pelo calcanhar",
+  "simples": "Pé chegando chapado",
+  "legenda": "Pé chegando sem o calcanhar",
+  "paciente": "Ao caminhar, o pé chega ao chão com a sola toda de uma vez, sem tocar primeiro o calcanhar.",
+  "por_que": "Tocar o chão pelo calcanhar ajuda o pé a rolar e a absorver o impacto da caminhada.",
+  "positivo": "O pé chega ao chão pelo calcanhar.",
+  "treinador": "",
+  "aluno": "Na marcha, contato com o pé plano ou pelo antepé (ponta do pé abaixo de 0° no contato) pode indicar fraqueza dos dorsiflexores, rigidez da panturrilha, dor no calcanhar ou estratégia antálgica.",
+  "hipoteses": [
+   "Fraqueza dos dorsiflexores",
+   "Rigidez da panturrilha",
+   "Dor no calcanhar",
+   "Passo curto por proteção"
+  ],
+  "complementares": [
+   "Força do tibial anterior",
+   "Lunge test"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Marcha calcanhar-ponta", "como": "Caminhar exagerando o toque do calcanhar e o rolar do pé.", "dose": "4 × 10 m"},
+   {"fase": "Força", "nome": "Dorsiflexão com elástico", "como": "Puxar a ponta do pé para cima contra o elástico.", "dose": "3 × 15"},
+   {"fase": "Integração", "nome": "Marcha com passos mais longos", "como": "Caminhar com passos um pouco mais longos, chegando pelo calcanhar.", "dose": "5 min"}
+  ],
+  "meta": "Contato pelo calcanhar (5° ou mais) na maioria dos passos."
+ },
+ "panturrilha": {
+  "nome": "Resistência da panturrilha",
+  "simples": "Panturrilha cansando cedo",
+  "legenda": "Panturrilha cansando",
+  "paciente": "Na elevação do calcanhar, a altura caiu ou você precisou compensar antes do esperado.",
+  "por_que": "A panturrilha absorve muito impacto na corrida e nos saltos. Pouca resistência sobrecarrega o tendão de Aquiles e a canela.",
+  "positivo": "A panturrilha manteve a altura e o ritmo até o fim.",
+  "treinador": "Observe queda de desempenho em sprints e saltos no fim do treino.",
+  "aluno": "Repetições válidas até a falha (referência de cerca de 25), mantendo 80% ou mais da altura inicial, a 60 bpm. Compensações (joelho dobrando, corpo inclinando) e queda de altura antecipam a falha. Compare os lados (LSI ≥ 90%). Útil na tendinopatia de Aquiles, após entorse e no retorno à corrida.",
+  "hipoteses": [
+   "Déficit de resistência e de força do tríceps sural",
+   "Dor no tendão (estratégia de proteção)",
+   "Amplitude de flexão plantar limitada"
+  ],
+  "complementares": [
+   "Comparar com o outro lado (LSI)",
+   "Força de flexores plantares (dinamômetro)"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Elevação bipodal lenta", "como": "3 s subindo e 3 s descendo, com o peso igual nos dois pés.", "dose": "3 × 15"},
+   {"fase": "Força", "nome": "Elevação numa perna com carga", "como": "Com o joelho esticado e depois dobrado, progredindo com halter ou mochila.", "dose": "3 × 8-12"},
+   {"fase": "Integração", "nome": "Elevação numa perna até a falha", "como": "No ritmo do metrônomo, como no teste.", "dose": "2-3 séries"},
+   {"fase": "Esporte", "nome": "Saltitos (pogo) e pular corda", "como": "Saltos curtos e rápidos usando o tornozelo.", "dose": "3 × 20-30 s"}
+  ],
+  "meta": "25 ou mais repetições válidas e LSI de 90% ou mais."
+ },
+ "discinesia": {
+  "nome": "Sinais de discinesia escapular",
+  "simples": "Ombro subindo fora do ritmo",
+  "legenda": "Ombro subindo fora do ritmo",
+  "paciente": "Ao levantar os braços, um ombro subiu mais ou atrasou em relação ao outro.",
+  "por_que": "A escápula precisa acompanhar o braço. Quando ela perde o ritmo, os tendões do ombro podem ficar apertados e sobrecarregados.",
+  "positivo": "Os dois ombros subiram juntos e no mesmo ritmo.",
+  "treinador": "Observe o ombro encolhendo ou a escápula saltando ao levantar os braços.",
+  "aluno": "O sistema mostra sinais indiretos: diferença na subida dos ombros (encolhimento) e atraso entre os braços. A classificação (normal, sutil ou evidente) é feita olhando a escápula; é evidente quando aparece em 3 ou mais de 5 repetições (McClure 2009). A discinesia é comum em atletas de arremesso e se relaciona com dor no ombro, mas também aparece em pessoas sem dor.",
+  "hipoteses": [
+   "Fraqueza ou atraso do serrátil anterior e do trapézio inferior",
+   "Encurtamento do peitoral menor",
+   "Dor no ombro (inibição muscular)",
+   "Fadiga"
+  ],
+  "complementares": [
+   "Teste de assistência escapular",
+   "Teste de retração escapular",
+   "Força dos rotadores externos e do serrátil",
+   "Comprimento do peitoral menor"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Wall slide", "como": "Deslizar os antebraços na parede para cima, sentindo a escápula girar e encostar no tórax.", "dose": "3 × 10"},
+   {"fase": "Força", "nome": "Push-up plus e elevação em Y", "como": "Serrátil (empurrar o chão no fim da flexão) e trapézio inferior (Y deitado de bruços).", "dose": "3 × 10-12"},
+   {"fase": "Integração", "nome": "Elevação com halter e descida lenta", "como": "Subir e descer o braço em 3 s com a escápula acompanhando.", "dose": "3 × 8"},
+   {"fase": "Esporte", "nome": "Arremessos progressivos", "como": "Arremessos leves com foco no controle do ombro.", "dose": "Conforme o esporte"}
+  ],
+  "meta": "Sem sinais evidentes em 5 elevações (no máximo 2 com sinal leve)."
+ },
+ "amplitude_ombro": {
+  "nome": "Amplitude de elevação do ombro",
+  "simples": "Um braço sobe menos",
+  "legenda": "Um braço sobe menos",
+  "paciente": "Um braço subiu menos que o outro.",
+  "por_que": "Falta de amplitude muda a mecânica do ombro, e o corpo compensa com o tronco ou com a escápula.",
+  "positivo": "Os dois braços sobem bem e por igual.",
+  "treinador": "Observe compensações com o tronco ao levantar os braços acima da cabeça.",
+  "aluno": "Diferença de elevação entre os lados de 20° ou mais, ou elevação menor que 140°, pode refletir restrição capsular, dor, fraqueza ou rigidez torácica.",
+  "hipoteses": [
+   "Restrição de mobilidade glenoumeral ou torácica",
+   "Dor",
+   "Fraqueza do manguito rotador"
+  ],
+  "complementares": [
+   "Goniometria de flexão e abdução",
+   "Mobilidade torácica",
+   "Força do manguito"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Elevação assistida com bastão", "como": "O braço bom ajuda o outro a subir pelo bastão.", "dose": "3 × 10"},
+   {"fase": "Força", "nome": "Rotação externa com elástico", "como": "Cotovelo junto ao corpo, girar o braço para fora.", "dose": "3 × 12-15"},
+   {"fase": "Integração", "nome": "Wall slide até a amplitude total", "como": "Deslizar na parede até onde conseguir sem compensar.", "dose": "3 × 10"}
+  ],
+  "meta": "Diferença entre os lados menor que 10°."
+ },
+ "compensacao_ombro": {
+  "nome": "Compensações na elevação dos braços",
+  "simples": "Compensando para subir o braço",
+  "legenda": "Compensando com tronco ou cotovelo",
+  "paciente": "Para levantar os braços, você dobrou o cotovelo ou inclinou o tronco.",
+  "por_que": "Essas compensações ajudam a completar o movimento quando falta força ou amplitude no ombro.",
+  "positivo": "Elevou os braços sem compensar.",
+  "treinador": "Observe o tronco arqueando para trás ao levantar os braços.",
+  "aluno": "Flexão do cotovelo e inclinação ou extensão do tronco durante a elevação com halter reduzem o braço de alavanca ou ganham amplitude. Confira a carga (1,5 kg abaixo de 68 kg; 2,5 kg a partir de 68 kg) e a amplitude passiva.",
+  "hipoteses": [
+   "Fraqueza do deltoide e do manguito rotador",
+   "Amplitude limitada",
+   "Carga alta para o paciente"
+  ],
+  "complementares": [
+   "Repetir sem carga",
+   "Amplitude passiva",
+   "Força isométrica do ombro"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Elevação sem carga no espelho", "como": "Subir os braços mantendo cotovelos esticados e tronco parado.", "dose": "3 × 10"},
+   {"fase": "Força", "nome": "Elevação no plano da escápula", "como": "Braços a 30° à frente do corpo, com carga leve.", "dose": "3 × 10-12"},
+   {"fase": "Integração", "nome": "Elevação com halter e tronco neutro", "como": "Mesmo movimento do teste, com a carga do teste.", "dose": "3 × 8"}
+  ],
+  "meta": "Elevação sem compensação com a carga do teste."
+ },
+ "ckcuest": {
+  "nome": "Estabilidade e resistência do membro superior em cadeia fechada",
+  "simples": "Toques abaixo do esperado",
+  "legenda": "Poucos toques em 15 s",
+  "paciente": "O número de toques em 15 segundos ficou abaixo da referência.",
+  "por_que": "Esse teste mede a capacidade de estabilizar os ombros com o peso do corpo em velocidade. Valores baixos se associam a mais lesões em atletas.",
+  "positivo": "O número de toques está dentro da referência.",
+  "treinador": "Observe perda de qualidade em exercícios de apoio, como flexões, quedas e bloqueios.",
+  "aluno": "CKCUEST: toques em 15 s com as mãos a 91,4 cm. Menos de 21 toques se associou a cerca de 18 vezes mais chance de lesão no ombro em jogadores universitários de futebol americano (Pontillo 2014, citado na apostila). Mudança mínima de 3-4 toques. Normalizar pela estatura e calcular a potência ajuda a comparar atletas.",
+  "hipoteses": [
+   "Déficit de resistência e de força do complexo do ombro",
+   "Controle escapular insuficiente",
+   "Dor"
+  ],
+  "complementares": [
+   "YBT-UQ",
+   "Força dos rotadores (dinamômetro)",
+   "Discinesia escapular"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Prancha com toque no ombro", "como": "Em prancha alta, tocar o ombro oposto sem deixar a pelve girar.", "dose": "3 × 10 por lado"},
+   {"fase": "Força", "nome": "Push-up plus e flexões", "como": "Flexão com empurrão final das escápulas.", "dose": "3 × 8-12"},
+   {"fase": "Integração", "nome": "Deslocamento lateral em prancha", "como": "Caminhar de lado com as mãos em prancha alta.", "dose": "3 × 20 s"},
+   {"fase": "Esporte", "nome": "CKCUEST como treino intervalado", "como": "Séries de 15 s com 45 s de pausa.", "dose": "4-6 séries"}
+  ],
+  "meta": "21 ou mais toques, ou ganho maior que 4 toques."
+ },
+ "estabilidade_ombros": {
+  "nome": "Estabilidade de tronco e ombros em apoio",
+  "simples": "Ombros balançando no apoio",
+  "legenda": "Ombros oscilando",
+  "paciente": "Durante os toques, os ombros e o tronco balançaram bastante.",
+  "por_que": "Balançar muito mostra que o corpo perde estabilidade enquanto faz força com os braços.",
+  "positivo": "Os ombros ficaram estáveis durante os toques.",
+  "treinador": "",
+  "aluno": "Oscilação dos ombros no CKCUEST sugere controle escapulotorácico e de tronco insuficiente e pode alterar o número de toques.",
+  "hipoteses": [
+   "Controle escapular e de tronco insuficiente",
+   "Fadiga"
+  ],
+  "complementares": [
+   "Discinesia escapular",
+   "Prancha (tempo)"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Prancha com ombros estáveis", "como": "Prancha alta mantendo os ombros sobre as mãos, sem balançar.", "dose": "3 × 30 s"},
+   {"fase": "Força", "nome": "Push-up plus", "como": "Flexão com empurrão final das escápulas.", "dose": "3 × 10"},
+   {"fase": "Integração", "nome": "Toques alternados lentos", "como": "Em prancha, tocar a mão oposta devagar, sem deixar o tronco balançar.", "dose": "3 × 10"}
+  ],
+  "meta": "Ombros estáveis durante os 15 s."
+ },
+ "potencia": {
+  "nome": "Potência e força reativa",
+  "simples": "Salto baixo ou lento",
+  "legenda": "Impulso abaixo do esperado",
+  "paciente": "A altura do salto ou a rapidez do impulso ficaram abaixo do esperado.",
+  "por_que": "Saltar alto e rápido depende de força e do efeito mola dos tendões, que é muito usado no esporte.",
+  "positivo": "Bom impulso no salto.",
+  "treinador": "Acompanhe a altura e a rapidez dos saltos ao longo da temporada.",
+  "aluno": "Altura pelo tempo de voo (h = g·t²/8; Balsalobre-Fernández 2015); RSI do drop jump = altura ÷ contato; RSI modificado = altura ÷ tempo até decolar. No retorno ao esporte, compare com o lado não acometido (salto unipodal) e com o próprio atleta antes da lesão.",
+  "hipoteses": [
+   "Déficit de força máxima ou de potência",
+   "Pouca reatividade (contato longo)",
+   "Técnica do contramovimento",
+   "Medo de colocar carga no membro"
+  ],
+  "complementares": [
+   "Salto unipodal (LSI)",
+   "Força de quadríceps e de panturrilha"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Técnica do contramovimento", "como": "Descer rápido até a profundidade confortável e saltar sem pausa.", "dose": "3 × 5"},
+   {"fase": "Força", "nome": "Agachamento e elevação do calcanhar com carga", "como": "Força máxima como base da potência.", "dose": "3-4 × 4-6"},
+   {"fase": "Integração", "nome": "Salto na caixa", "como": "Saltar para cima da caixa e descer caminhando.", "dose": "3 × 5"},
+   {"fase": "Esporte", "nome": "Pliometria progressiva", "como": "Pogo, saltos contínuos e depois drop jump, com contato curto.", "dose": "2-3 × 6-8"}
+  ],
+  "meta": "Altura e RSI acima da avaliação anterior; no salto numa perna, LSI de 90% ou mais."
+ },
+ "desempenho_salto": {
+  "nome": "Desempenho no salto horizontal",
+  "simples": "Salto pior numa perna",
+  "legenda": "Salto mais curto",
+  "paciente": "A distância ou o tempo do salto ficaram piores numa perna.",
+  "por_que": "Saltar igual com as duas pernas é um dos sinais de que a perna está pronta para o esporte.",
+  "positivo": "Os saltos foram parecidos entre as pernas.",
+  "treinador": "Acompanhe a diferença entre as pernas nos saltos ao longo da reabilitação.",
+  "aluno": "Os hop tests (single, triple, crossover e 6 m cronometrado) com LSI de 90% ou mais fazem parte dos critérios de retorno após LCA (Noyes 1991; Grindem 2016). A distância oficial é a da fita; o vídeo avalia validade e qualidade do pouso. O LSI pode superestimar a função quando o lado não acometido também perdeu desempenho.",
+  "hipoteses": [
+   "Déficit de força e de potência do membro",
+   "Controle de pouso insuficiente",
+   "Medo ou falta de confiança"
+  ],
+  "complementares": [
+   "Força do quadríceps (LSI)",
+   "Qualidade do pouso no vídeo",
+   "ACL-RSI"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Hop and stick", "como": "Saltar e congelar o pouso por 2-3 s.", "dose": "3 × 5"},
+   {"fase": "Força", "nome": "Exercícios unilaterais com carga", "como": "Agachamento búlgaro, leg press unilateral, step up com carga.", "dose": "3-4 × 6-10"},
+   {"fase": "Integração", "nome": "Saltos horizontais progressivos", "como": "Aumentar distância e número de saltos seguidos.", "dose": "3 × 5"},
+   {"fase": "Esporte", "nome": "Saltos com mudança de direção", "como": "Crossover e saltos laterais em velocidade.", "dose": "3 × 5"}
+  ],
+  "meta": "LSI de 90% ou mais em todos os hop tests."
+ },
+ "alcance_ybt": {
+  "nome": "Controle dinâmico no Y-Balance",
+  "simples": "Alcance menor de um lado",
+  "legenda": "Alcance reduzido",
+  "paciente": "Numa ou mais direções, você alcançou menos longe com um lado.",
+  "por_que": "O Y-Balance mostra como você controla o corpo numa perna só enquanto alcança longe. Em alguns estudos, diferenças grandes entre os lados apareceram mais em quem se lesionou depois.",
+  "positivo": "Os alcances estão simétricos e dentro da referência.",
+  "treinador": "",
+  "aluno": "Alcances normalizados pelo comprimento do membro (EIAS ao maléolo medial). Assimetria anterior acima de 4 cm se associou a cerca de 2,5 vezes mais lesão, e composto abaixo de 94% a mais lesão em atletas de basquete do ensino médio (Plisky 2006). Mudança mínima (apostila): anterior 6,4 cm; posteromedial 7,1 cm; posterolateral 8,8 cm.",
+  "hipoteses": [
+   "Dorsiflexão limitada (alcance anterior)",
+   "Força e controle de quadril (alcances posteriores)",
+   "Déficit proprioceptivo após entorse"
+  ],
+  "complementares": [
+   "Lunge test",
+   "Força de quadril",
+   "Qualidade do alcance no vídeo (valgo, pelve, tronco)"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Alcances do Y-Balance como treino", "como": "Repetir os alcances devagar, com o joelho de apoio alinhado.", "dose": "3 voltas"},
+   {"fase": "Força", "nome": "Agachamento numa perna e ponte unilateral", "como": "Base de força para o apoio.", "dose": "3 × 10"},
+   {"fase": "Integração", "nome": "Alcances com carga ou em superfície instável", "como": "Segurar um peso leve ou apoiar numa almofada.", "dose": "3 voltas"},
+   {"fase": "Esporte", "nome": "Saltos nas direções do Y", "como": "Saltar e pousar numa perna nas três direções.", "dose": "3 × 3 por direção"}
+  ],
+  "meta": "Assimetria anterior menor que 4 cm e composto de 94% ou mais."
+ },
+ "deficit_forca": {
+  "nome": "Déficit de força",
+  "simples": "Músculo mais fraco de um lado",
+  "legenda": "Força menor de um lado",
+  "paciente": "O músculo testado está mais fraco no lado acometido.",
+  "por_que": "Força parecida entre os lados é um dos critérios mais importantes para voltar ao esporte com segurança.",
+  "positivo": "A força está parecida entre os lados.",
+  "treinador": "Acompanhe a evolução da força; até chegar à meta, prefira progressões graduais de carga.",
+  "aluno": "LSI de força do quadríceps de 90% ou mais (isocinético a 60°/s ou dinamômetro) é critério central de retorno após LCA: no estudo Delaware-Oslo, quadríceps mais simétrico se associou a menos novas lesões (Grindem 2016). Razão isquiotibiais:quadríceps baixa se associou a ruptura do enxerto (Kyritsis 2016). O lado não acometido também pode ter perdido força, e aí o LSI engana.",
+  "hipoteses": [
+   "Atrofia e inibição muscular após lesão ou cirurgia",
+   "Dose de treino de força insuficiente",
+   "Dor"
+  ],
+  "complementares": [
+   "Repetir com o mesmo aparelho e posição",
+   "Comparar com valores pré-lesão ou normativos"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Isometria de ativação", "como": "Contrações máximas sustentadas sem dor.", "dose": "5 × 5-10 s"},
+   {"fase": "Força", "nome": "Fortalecimento com carga alta", "como": "70-85% de 1RM, com progressão semanal.", "dose": "3-4 × 6-10, 2-3 vezes por semana"},
+   {"fase": "Integração", "nome": "Exercícios unilaterais funcionais", "como": "Agachamento búlgaro, step up e leg press unilateral.", "dose": "3 × 8"},
+   {"fase": "Esporte", "nome": "Potência", "como": "Saltos e sprints depois de força suficiente.", "dose": "2-3 × 5"}
+  ],
+  "meta": "LSI de 90% ou mais (e razão I:Q no alvo definido)."
+ },
+ "gird": {
+  "nome": "GIRD e déficit de rotação total",
+  "simples": "Ombro rodando menos para dentro",
+  "legenda": "Rotação interna reduzida",
+  "paciente": "O ombro do braço de arremesso roda menos para dentro que o outro.",
+  "por_que": "Perder rotação interna é comum em quem arremessa e, quando é grande, pode se associar a dor e lesão no ombro e no cotovelo.",
+  "positivo": "A rotação do ombro está equilibrada.",
+  "treinador": "Acompanhe o volume de arremessos; aumentos bruscos pioram o déficit.",
+  "aluno": "GIRD de 20° ou mais (perda de rotação interna do lado dominante) e déficit de rotação total acima de 5° se associam a lesão em arremessadores (Wilk 2011; apostila). Medir em decúbito dorsal com a escápula estabilizada.",
+  "hipoteses": [
+   "Rigidez da cápsula posterior",
+   "Encurtamento do manguito posterior",
+   "Adaptação óssea (retroversão umeral), que não muda com exercício"
+  ],
+  "complementares": [
+   "Rotação total dos dois lados",
+   "Força dos rotadores",
+   "Volume de arremessos"
+  ],
+  "exercicios": [
+   {"fase": "Controle", "nome": "Sleeper stretch e alongamento cruzado", "como": "Alongamentos suaves da parte de trás do ombro, sem dor.", "dose": "3 × 30 s"},
+   {"fase": "Força", "nome": "Rotação externa excêntrica", "como": "Descer devagar a rotação externa com elástico ou halter.", "dose": "3 × 10-12"},
+   {"fase": "Esporte", "nome": "Programa progressivo de arremessos", "como": "Aumentar distância e volume aos poucos.", "dose": "Conforme o esporte"}
+  ],
+  "meta": "GIRD menor que 20° e déficit de rotação total de até 5°."
+ },
+ "desempenho_ombro": {
+  "nome": "Força e potência do membro superior",
+  "simples": "Braço com menos força ou potência",
+  "legenda": "Menos força ou potência",
+  "paciente": "Os testes de força e de arremesso mostram um lado mais fraco ou abaixo da referência.",
+  "por_que": "Força e potência do ombro são a base para arremessar, nadar e sustentar o corpo com os braços.",
+  "positivo": "Força e potência do ombro estão adequadas.",
+  "treinador": "Acompanhe a evolução antes de aumentar o volume de arremessos ou de contatos.",
+  "aluno": "ASH (força isométrica em I, Y e T, normalizada pela massa), SSPT e SMBT (potência de arremesso sentado) e YBT-UQ (estabilidade em cadeia fechada). Compare com o outro lado (LSI) e com a avaliação anterior; o lado dominante costuma render mais.",
+  "hipoteses": [
+   "Déficit de força do manguito rotador e dos estabilizadores da escápula",
+   "Déficit de potência",
+   "Dor"
+  ],
+  "complementares": [
+   "Discinesia escapular",
+   "Rotação externa e interna (dinamômetro)",
+   "CKCUEST"
+  ],
+  "exercicios": [
+   {"fase": "Força", "nome": "Elevações em I, Y e T", "como": "Deitado de bruços ou inclinado, com carga leve.", "dose": "3 × 10-12"},
+   {"fase": "Integração", "nome": "Arremesso de medicine ball", "como": "Arremessos contra a parede, de duas mãos para uma.", "dose": "3 × 8"},
+   {"fase": "Esporte", "nome": "Programa intervalado de arremessos", "como": "Progressão de distância e intensidade.", "dose": "Conforme o esporte"}
+  ],
+  "meta": "LSI de 90% ou mais e melhora acima da mudança mínima."
+ }
+}

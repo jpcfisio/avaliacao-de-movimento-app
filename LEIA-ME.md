@@ -1,0 +1,94 @@
+# Avaliação de movimento — app
+
+App para fisioterapeutas avaliarem o movimento com a câmera ou com vídeos. Ele mostra o esqueleto e os
+ângulos em tempo real, registra os testes medidos (fita, cronômetro, dinamômetro) e gera laudo,
+devolutiva, evolução e baterias de critérios de retorno, com as referências científicas de cada teste.
+Funciona no navegador do celular, do tablet ou do computador e também sem internet. Os dados ficam só no
+aparelho de quem usa.
+
+## 1. Como colocar no ar
+
+O navegador só libera a câmera em página segura (https) ou no próprio computador (localhost). Por isso,
+abrir o `index.html` com dois cliques **não funciona**. Escolha uma das opções:
+
+**A. Netlify Drop (a mais simples, grátis)**
+1. Descompacte o zip.
+2. Abra https://app.netlify.com/drop e arraste a pasta `app-avaliacao-de-movimento` inteira.
+3. Em menos de um minuto sai um endereço https (algo como `https://nome.netlify.app`). Entre com uma
+   conta grátis para o site ficar permanente e para trocar o nome.
+
+**B. GitHub Pages (grátis, bom para atualizar depois)**
+1. Crie um repositório no GitHub. No plano grátis ele precisa ser público, mas só o código fica lá:
+   nenhum dado de paciente vai para o GitHub.
+2. Use *Add file → Upload files* e arraste **o conteúdo** da pasta (o `index.html` precisa ficar na raiz).
+3. Em *Settings → Pages*, escolha *Deploy from a branch*, depois `main` e `/ (root)`, e salve.
+4. Em cerca de 1 minuto o app abre em `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`.
+
+**C. Só no computador, sem publicar**
+Com o Python 3 instalado, abra o terminal dentro da pasta do app e rode:
+`python3 -m http.server 8000` (no Windows: `py -m http.server 8000`).
+Depois abra http://localhost:8000. A câmera funciona nesse computador. Para usar no celular, use A ou B.
+
+## 2. Instalar no celular ou tablet
+
+- **Android (Chrome):** menu ⋮ → *Instalar app* ou *Adicionar à tela inicial*.
+- **iPhone e iPad (Safari):** botão Compartilhar → *Adicionar à Tela de Início*. Use sempre pelo ícone:
+  o Safari pode apagar os dados de sites não instalados que ficam 7 dias sem uso.
+- Depois da primeira visita o app abre sem internet. Os modelos de pose (cerca de 15 MB) são guardados
+  na primeira vez que são usados. Por isso, com internet, abra a câmera e analise um vídeo uma vez.
+
+## 3. Primeiros passos
+
+1. **Ajustes:** preencha nome, registro profissional, clínica e nome do método. Esses dados aparecem
+   na assinatura e na faixa dos documentos.
+2. **Pacientes → "Ver um exemplo pronto":** cria a *Paciente exemplo*, com dados sintéticos de
+   pós-operatório de LCA. São duas sessões, com step down, drop jump, hop tests, Y-Balance, força e a
+   bateria de retorno ao esporte. É o jeito mais rápido de conhecer o laudo, a devolutiva, a evolução e a
+   bateria. Pode apagar depois.
+3. **Cadastrar paciente:** registre o consentimento para vídeo e imagens.
+4. **Avaliar:** escolha o teste. Depois, *Abrir a câmera* (esqueleto, ângulos e contagem de
+   repetições ao vivo; grava e analisa) ou envie um vídeo e toque em *Analisar o vídeo*.
+   - Testes em vídeo: step down / agachamento unipodal, saltos verticais (CMJ, squat jump, drop jump,
+     unipodal), hop tests, Y-Balance, lunge test, elevação do calcanhar, corrida, marcha, elevação dos
+     braços (discinesia escapular) e CKCUEST.
+   - Testes medidos: hop tests, Y-Balance (membros inferiores e superiores), lunge, elevação do
+     calcanhar, CKCUEST, arremessos (SSPT/SMBT), ASH, GIRD e força com dinamômetro ou isocinético.
+5. **Resultado:** replay quadro a quadro com o esqueleto, variáveis por repetição, imagens da pior e da
+   melhor repetição e vídeo anotado para baixar.
+6. **Documentos (na página do paciente):** laudo para o profissional, devolutiva para paciente, atleta ou
+   treinador, evolução em gráficos e baterias por objetivo (LCA, corredor, tornozelo, ombro overhead,
+   triagem de pré-temporada). Use *Imprimir ou salvar PDF*.
+
+## 4. Dados e privacidade (LGPD)
+
+- Pacientes, vídeos e laudos ficam **só no aparelho**, no armazenamento do navegador. O app não tem
+  servidor e bloqueia qualquer conexão com outros sites. O envio de métricas de uso da biblioteca de
+  pose do Google (MediaPipe) foi desativado.
+- Cada aparelho tem os próprios dados, sem sincronizar. Para levar para outro aparelho, use
+  *Ajustes → Baixar backup* e depois *Restaurar*.
+- Limpar os dados do navegador ou desinstalar o app **apaga tudo**. Faça backup com frequência.
+- O backup é um arquivo com dados de saúde: guarde em local protegido e não envie por canais abertos.
+- O rosto pode ser desfocado nas imagens dos documentos e no vídeo anotado (opção em Ajustes).
+
+## 5. Limites
+
+- As medidas são estimativas 2D feitas por um modelo de pose. A qualidade depende de câmera parada e
+  perpendicular ao movimento, boa luz, corpo inteiro no quadro e roupa que mostre as articulações.
+- Na câmera ao vivo os números são uma leitura aproximada (modelo leve). Os números do laudo saem da
+  análise completa feita depois de gravar.
+- O laudo é apoio à decisão: quem decide e assina é o profissional, junto com o exame clínico. O app não
+  é dispositivo médico certificado.
+- Vídeos do iPhone em HEVC podem não abrir em alguns navegadores. No iPhone, use
+  *Ajustes → Câmera → Formatos → Mais compatível*. Para vídeo em câmera lenta já desacelerado, informe
+  a taxa (120 ou 240 qps) no envio.
+
+## 6. Para quem for mexer nos arquivos
+
+- `js/motor/`: análise dos testes, com a mesma lógica da skill em Python, conferida por testes de paridade.
+- `conteudo/*.json`: textos do método (achados, testes, baterias e referências).
+- `js/telas/`, `css/`: telas e visual. `modelos/` e `vendor/mediapipe/`: modelos e biblioteca de pose.
+- **Depois de alterar qualquer arquivo**, rode `python3 ferramentas/gerar_sw.py .` dentro da pasta. Sem
+  isso, os aparelhos continuam com a versão antiga guardada.
+- Licenças: MediaPipe Tasks Vision 1.2.3 e modelos de pose, do Google, sob Apache 2.0
+  (`vendor/mediapipe/LICENSE`). O arquivo `vision_bundle.mjs` foi modificado só para desativar o envio de
+  métricas. A fonte Archivo está sob SIL Open Font License (`fontes/OFL-Archivo.txt`).

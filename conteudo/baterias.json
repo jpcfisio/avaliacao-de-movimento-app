@@ -1,0 +1,767 @@
+{
+ "_sobre": "Baterias por objetivo. 'testes' é o roteiro da sessão (vídeo e calculadora). 'dados' são perguntas rápidas que entram por --dados. 'criterios': fonte = dado:<chave> | medida:<id ou curinga>[|min|max|acometido] | metrica:<teste>:<critério ou curinga>:<media|max|min>:<lado> | piva:<lado> | frac_ok:<teste>:<critério>:<lado> | resumo:<teste>:<chave>. lado = acometido | pior | D | E | G. op: >=, <=, <, >, ==, info. 'perto' = margem para amarelo. 'critico' = precisa estar ok para liberar. Os limites são sugestões apoiadas na literatura citada; ajuste ao seu serviço. Em 'testes', 'campos' (opcional) escolhe quais linhas do formulário da calculadora aparecem no roteiro, pelo começo do rótulo.",
+ "lca_retorno": {
+  "nome": "Joelho e LCA: retorno ao esporte",
+  "tipo": "retorno",
+  "objetivo": "Decidir, com critérios objetivos, se o atleta está pronto para voltar ao esporte após reconstrução do LCA ou lesão importante do joelho.",
+  "quando": "A partir de cerca de 6 meses de pós-operatório e a cada 4-6 semanas até atingir os critérios. Retorno a esportes de pivô não antes de 9 meses.",
+  "testes": [
+   {
+    "teste": "step_down",
+    "modo": "video",
+    "como": "De frente, 3-5 repetições de cada perna."
+   },
+   {
+    "teste": "salto_vertical",
+    "modo": "video",
+    "variante": "drop",
+    "como": "Drop jump de caixa de 30-40 cm, 3 saltos, de frente e de lado, câmera lenta."
+   },
+   {
+    "teste": "saltos_horizontais",
+    "modo": "video",
+    "como": "Single, triple, crossover e 6 m: de lado para validade e de frente para o pouso."
+   },
+   {
+    "teste": "saltos",
+    "modo": "calculadora",
+    "como": "Distâncias com fita (melhor de 3 válidas) e 6 m em segundos, cada perna."
+   },
+   {
+    "teste": "y_balance",
+    "modo": "calculadora",
+    "como": "Comprimento do membro e as 3 direções, cada perna."
+   },
+   {
+    "teste": "forca",
+    "modo": "calculadora",
+    "como": "Quadríceps e isquiotibiais (isocinético a 60°/s ou dinamômetro), cada perna.",
+    "campos": [
+     "Quadríceps",
+     "Isquiotibiais",
+     "Unidade"
+    ]
+   }
+  ],
+  "dados": {
+   "acometido": "lado operado (direita ou esquerda)",
+   "meses_cirurgia": "meses desde a cirurgia",
+   "dor": "maior dor durante os testes (0-10)",
+   "derrame": "derrame articular (sim ou não)",
+   "acl_rsi": "ACL-RSI (0-100), se aplicado"
+  },
+  "criterios": [
+   {
+    "id": "tempo",
+    "nome": "Tempo desde a cirurgia",
+    "fonte": "dado:meses_cirurgia",
+    "op": ">=",
+    "meta": 9,
+    "unid": "meses",
+    "critico": true,
+    "perto": 1,
+    "ref": "Grindem 2016: retorno antes de 9 meses aumentou o risco de nova lesão."
+   },
+   {
+    "id": "dor",
+    "nome": "Dor durante os testes",
+    "fonte": "dado:dor",
+    "op": "<=",
+    "meta": 2,
+    "unid": "/10",
+    "critico": true,
+    "perto": 1
+   },
+   {
+    "id": "derrame",
+    "nome": "Sem derrame articular",
+    "fonte": "dado:derrame",
+    "op": "==",
+    "meta": "não",
+    "critico": true
+   },
+   {
+    "id": "quad",
+    "nome": "Força do quadríceps (LSI)",
+    "fonte": "medida:lsi_forca_quadr*",
+    "op": ">=",
+    "meta": 90,
+    "unid": "%",
+    "critico": true,
+    "perto": 5,
+    "ref": "Grindem 2016; Kyritsis 2016"
+   },
+   {
+    "id": "iq",
+    "nome": "Razão isquiotibiais:quadríceps (lado operado)",
+    "fonte": "medida:razao_iq_*|acometido",
+    "op": "info",
+    "unid": "",
+    "ref": "Razão I:Q baixa se associou a ruptura do enxerto (Kyritsis 2016)."
+   },
+   {
+    "id": "single",
+    "nome": "Single hop (LSI)",
+    "fonte": "medida:lsi_single",
+    "op": ">=",
+    "meta": 90,
+    "unid": "%",
+    "critico": true,
+    "perto": 5,
+    "ref": "Noyes 1991; Grindem 2016"
+   },
+   {
+    "id": "triple",
+    "nome": "Triple hop (LSI)",
+    "fonte": "medida:lsi_triple",
+    "op": ">=",
+    "meta": 90,
+    "unid": "%",
+    "critico": true,
+    "perto": 5
+   },
+   {
+    "id": "crossover",
+    "nome": "Crossover hop (LSI)",
+    "fonte": "medida:lsi_crossover",
+    "op": ">=",
+    "meta": 90,
+    "unid": "%",
+    "critico": true,
+    "perto": 5
+   },
+   {
+    "id": "6m",
+    "nome": "6 m cronometrado (LSI)",
+    "fonte": "medida:lsi_6m",
+    "op": ">=",
+    "meta": 90,
+    "unid": "%",
+    "critico": true,
+    "perto": 5
+   },
+   {
+    "id": "valgo_pouso",
+    "nome": "Valgo no pouso do drop jump (pior joelho)",
+    "fonte": "metrica:salto_vertical:valgo_*:max:pior",
+    "op": "<",
+    "meta": 10,
+    "unid": "°",
+    "critico": false,
+    "perto": 5,
+    "ref": "Padua 2009 (LESS)"
+   },
+   {
+    "id": "absorcao",
+    "nome": "Absorção no pouso (excursão do joelho)",
+    "fonte": "metrica:salto_vertical:joelho_excursao:media:pior",
+    "op": ">",
+    "meta": 45,
+    "unid": "°",
+    "critico": false,
+    "perto": 15,
+    "ref": "Padua 2009 (LESS)"
+   },
+   {
+    "id": "pouso_hop",
+    "nome": "Joelho alinhado no pouso dos hop tests",
+    "fonte": "frac_ok:saltos_horizontais:valgo:acometido",
+    "op": ">=",
+    "meta": 80,
+    "unid": "% das tentativas",
+    "critico": false,
+    "perto": 20
+   },
+   {
+    "id": "step_down",
+    "nome": "Qualidade do step down (Piva, lado operado)",
+    "fonte": "piva:acometido",
+    "op": "<=",
+    "meta": 1,
+    "unid": "/6",
+    "critico": false,
+    "perto": 2,
+    "ref": "Piva 2006"
+   },
+   {
+    "id": "ybt",
+    "nome": "Y-Balance: diferença no alcance anterior",
+    "fonte": "medida:ybt_assimetria_anterior",
+    "op": "<",
+    "meta": 4,
+    "unid": "cm",
+    "critico": false,
+    "perto": 2,
+    "ref": "Plisky 2006"
+   },
+   {
+    "id": "acl_rsi",
+    "nome": "Prontidão psicológica (ACL-RSI)",
+    "fonte": "dado:acl_rsi",
+    "op": ">=",
+    "meta": 65,
+    "unid": "pontos",
+    "critico": false,
+    "perto": 9,
+    "ref": "Webster e Feller: 65 ou mais aos 6 meses indicou boa recuperação; os pontos de corte publicados variam de cerca de 56 a 65."
+   }
+  ],
+  "referencias": [
+   "Grindem H et al. Simple decision rules can reduce reinjury risk by 84% after ACL reconstruction: the Delaware-Oslo ACL cohort study. Br J Sports Med. 2016;50(13):804-8.",
+   "Kyritsis P et al. Likelihood of ACL graft rupture: not meeting six clinical discharge criteria before return to sport is associated with a four times greater risk of rupture. Br J Sports Med. 2016;50(15):946-51.",
+   "Noyes FR et al. Abnormal lower limb symmetry determined by function hop tests after anterior cruciate ligament rupture. Am J Sports Med. 1991;19(5):513-8.",
+   "Padua DA et al. The Landing Error Scoring System (LESS) is a valid and reliable clinical assessment tool of jump-landing biomechanics. Am J Sports Med. 2009;37(10):1996-2002.",
+   "Plisky PJ et al. Star Excursion Balance Test as a predictor of lower extremity injury in high school basketball players. J Orthop Sports Phys Ther. 2006;36(12):911-9.",
+   "Webster KE, Feller JA. ACL-RSI: pontos de corte para prontidão psicológica (ver estudos dos autores)."
+  ]
+ },
+ "corredor": {
+  "nome": "Corredor: avaliação e retorno à corrida",
+  "tipo": "retorno",
+  "objetivo": "Encontrar o que pode estar sobrecarregando o corredor e decidir a progressão do retorno à corrida.",
+  "quando": "Na primeira consulta, antes de progredir volume ou intensidade e a cada 4-6 semanas.",
+  "testes": [
+   {
+    "teste": "corrida",
+    "modo": "video",
+    "como": "Esteira na velocidade habitual: de lado (os dois lados) e de costas, câmera lenta se possível."
+   },
+   {
+    "teste": "step_down",
+    "modo": "video",
+    "como": "De frente, 3-5 repetições de cada perna."
+   },
+   {
+    "teste": "elevacao_calcanhar",
+    "modo": "video",
+    "como": "De lado, até a falha, metrônomo a 60 bpm, cada perna."
+   },
+   {
+    "teste": "calcanhar",
+    "modo": "calculadora",
+    "como": "Repetições válidas de cada perna."
+   },
+   {
+    "teste": "lunge",
+    "modo": "calculadora",
+    "como": "Distância hálux-parede com fita, cada perna."
+   },
+   {
+    "teste": "saltos",
+    "modo": "calculadora",
+    "como": "Single hop com fita (opcional, para retorno após lesão)."
+   }
+  ],
+  "dados": {
+   "acometido": "lado da lesão, se houver (direita ou esquerda)",
+   "dor": "maior dor na corrida ou nos testes (0-10)",
+   "velocidade_kmh": "velocidade da esteira"
+  },
+  "criterios": [
+   {
+    "id": "dor",
+    "nome": "Dor durante a corrida e os testes",
+    "fonte": "dado:dor",
+    "op": "<=",
+    "meta": 2,
+    "unid": "/10",
+    "critico": true,
+    "perto": 1
+   },
+   {
+    "id": "panturrilha",
+    "nome": "Elevação do calcanhar (pior perna)",
+    "fonte": "medida:calcanhar_reps_*|min",
+    "op": ">=",
+    "meta": 25,
+    "unid": "repetições",
+    "critico": true,
+    "perto": 5,
+    "ref": "Referência ≈ 25 repetições (apostila; Sleeswijk Visser 2025)"
+   },
+   {
+    "id": "panturrilha_lsi",
+    "nome": "Elevação do calcanhar (LSI)",
+    "fonte": "medida:lsi_calcanhar",
+    "op": ">=",
+    "meta": 90,
+    "unid": "%",
+    "critico": false,
+    "perto": 5
+   },
+   {
+    "id": "step_down",
+    "nome": "Qualidade do step down (pior perna, Piva)",
+    "fonte": "piva:pior",
+    "op": "<=",
+    "meta": 1,
+    "unid": "/6",
+    "critico": false,
+    "perto": 2
+   },
+   {
+    "id": "sobrepasso",
+    "nome": "Canela no contato (pior lado)",
+    "fonte": "metrica:corrida:tibia_contato:media:pior",
+    "op": "<",
+    "meta": 8,
+    "unid": "°",
+    "critico": false,
+    "perto": 7,
+    "ref": "Souza 2016; Heiderscheit 2011"
+   },
+   {
+    "id": "pelve",
+    "nome": "Queda da pelve na corrida (pior lado)",
+    "fonte": "metrica:corrida:cpd:media:pior",
+    "op": "<",
+    "meta": 5,
+    "unid": "°",
+    "critico": false,
+    "perto": 3,
+    "ref": "Bramah 2018"
+   },
+   {
+    "id": "cadencia",
+    "nome": "Cadência",
+    "fonte": "resumo:corrida:cadencia",
+    "op": "info",
+    "unid": "passos/min",
+    "ref": "Aumentar 5-10% reduz carga no joelho e no quadril (Heiderscheit 2011)."
+   },
+   {
+    "id": "lunge",
+    "nome": "Lunge test: diferença entre os lados",
+    "fonte": "medida:lunge_assimetria",
+    "op": "<=",
+    "meta": 2,
+    "unid": "cm",
+    "critico": false,
+    "perto": 1
+   },
+   {
+    "id": "single",
+    "nome": "Single hop (LSI)",
+    "fonte": "medida:lsi_single",
+    "op": ">=",
+    "meta": 90,
+    "unid": "%",
+    "critico": false,
+    "perto": 5
+   }
+  ],
+  "referencias": [
+   "Souza RB. An evidence-based videotaped running biomechanics analysis. Phys Med Rehabil Clin N Am. 2016;27(1):217-36.",
+   "Heiderscheit BC et al. Effects of step rate manipulation on joint mechanics during running. Med Sci Sports Exerc. 2011;43(2):296-302.",
+   "Bramah C et al. Is there a pathological gait associated with common soft tissue running injuries? Am J Sports Med. 2018;46(12):3023-31."
+  ]
+ },
+ "tornozelo": {
+  "nome": "Tornozelo: entorse e instabilidade",
+  "tipo": "retorno",
+  "objetivo": "Acompanhar a recuperação após entorse de tornozelo e decidir o retorno ao esporte.",
+  "quando": "Depois da fase aguda, a cada 2-4 semanas até atingir os critérios.",
+  "testes": [
+   {
+    "teste": "lunge_test",
+    "modo": "video",
+    "como": "De lado, 3 tentativas por perna."
+   },
+   {
+    "teste": "lunge",
+    "modo": "calculadora",
+    "como": "Distância hálux-parede com fita, cada perna."
+   },
+   {
+    "teste": "y_balance",
+    "modo": "calculadora",
+    "como": "Comprimento do membro e as 3 direções, cada perna."
+   },
+   {
+    "teste": "elevacao_calcanhar",
+    "modo": "video",
+    "como": "De lado, até a falha, cada perna."
+   },
+   {
+    "teste": "calcanhar",
+    "modo": "calculadora",
+    "como": "Repetições válidas de cada perna."
+   },
+   {
+    "teste": "saltos_horizontais",
+    "modo": "video",
+    "como": "Single e crossover: de frente para o pouso."
+   },
+   {
+    "teste": "saltos",
+    "modo": "calculadora",
+    "como": "Single e crossover com fita, cada perna."
+   }
+  ],
+  "dados": {
+   "acometido": "lado da entorse (direita ou esquerda)",
+   "dor": "maior dor durante os testes (0-10)"
+  },
+  "criterios": [
+   {
+    "id": "dor",
+    "nome": "Dor durante os testes",
+    "fonte": "dado:dor",
+    "op": "<=",
+    "meta": 2,
+    "unid": "/10",
+    "critico": true,
+    "perto": 1
+   },
+   {
+    "id": "lunge",
+    "nome": "Lunge test: diferença entre os lados",
+    "fonte": "medida:lunge_assimetria",
+    "op": "<=",
+    "meta": 2,
+    "unid": "cm",
+    "critico": false,
+    "perto": 1,
+    "ref": "Apostila: assimetria > 2 cm; mudança mínima 2 cm"
+   },
+   {
+    "id": "ybt",
+    "nome": "Y-Balance: diferença no alcance anterior",
+    "fonte": "medida:ybt_assimetria_anterior",
+    "op": "<",
+    "meta": 4,
+    "unid": "cm",
+    "critico": false,
+    "perto": 2,
+    "ref": "Plisky 2006"
+   },
+   {
+    "id": "ybt_composto",
+    "nome": "Y-Balance: composto (pior perna)",
+    "fonte": "medida:ybt_composto_*|min",
+    "op": ">=",
+    "meta": 94,
+    "unid": "%",
+    "critico": false,
+    "perto": 4,
+    "ref": "Plisky 2006"
+   },
+   {
+    "id": "panturrilha",
+    "nome": "Elevação do calcanhar (LSI)",
+    "fonte": "medida:lsi_calcanhar",
+    "op": ">=",
+    "meta": 90,
+    "unid": "%",
+    "critico": true,
+    "perto": 5
+   },
+   {
+    "id": "single",
+    "nome": "Single hop (LSI)",
+    "fonte": "medida:lsi_single",
+    "op": ">=",
+    "meta": 90,
+    "unid": "%",
+    "critico": true,
+    "perto": 5
+   },
+   {
+    "id": "crossover",
+    "nome": "Crossover hop (LSI)",
+    "fonte": "medida:lsi_crossover",
+    "op": ">=",
+    "meta": 90,
+    "unid": "%",
+    "critico": true,
+    "perto": 5
+   },
+   {
+    "id": "pouso",
+    "nome": "Pouso mantido nos hop tests (lado acometido)",
+    "fonte": "frac_ok:saltos_horizontais:estavel:acometido",
+    "op": ">=",
+    "meta": 80,
+    "unid": "% das tentativas",
+    "critico": false,
+    "perto": 20
+   }
+  ],
+  "referencias": [
+   "Plisky PJ et al. J Orthop Sports Phys Ther. 2006;36(12):911-9.",
+   "Apostila Moving Academy - Avaliação Funcional Ortopédica (lunge test, elevação do calcanhar)."
+  ]
+ },
+ "ombro": {
+  "nome": "Ombro do atleta overhead",
+  "tipo": "retorno",
+  "objetivo": "Avaliar mobilidade, controle escapular, força e estabilidade do ombro em atletas de arremesso, raquete, natação e contato.",
+  "quando": "Na pré-temporada, após lesão do ombro e antes de liberar volume de arremessos.",
+  "testes": [
+   {
+    "teste": "ombro_elevacao",
+    "modo": "video",
+    "como": "De costas, 5 flexões e 5 abduções com halter."
+   },
+   {
+    "teste": "ckcuest",
+    "modo": "video",
+    "como": "3 tentativas de 15 s, celular no chão à frente."
+   },
+   {
+    "teste": "ckcuest",
+    "modo": "calculadora",
+    "como": "Toques de cada tentativa, altura e massa."
+   },
+   {
+    "teste": "gird",
+    "modo": "calculadora",
+    "como": "Rotação interna e externa dos dois ombros (goniômetro)."
+   },
+   {
+    "teste": "ash",
+    "modo": "calculadora",
+    "como": "Força em I, Y e T, cada lado, e massa corporal."
+   },
+   {
+    "teste": "forca",
+    "modo": "calculadora",
+    "como": "Rotação externa e interna (dinamômetro), cada lado.",
+    "campos": [
+     "Rotação externa",
+     "Unidade"
+    ]
+   },
+   {
+    "teste": "ybt_uq",
+    "modo": "calculadora",
+    "como": "Comprimento do braço e as 3 direções (opcional)."
+   },
+   {
+    "teste": "sspt",
+    "modo": "calculadora",
+    "como": "Arremesso sentado, cada braço (opcional)."
+   }
+  ],
+  "dados": {
+   "acometido": "lado acometido ou dominante (direita ou esquerda)",
+   "dor": "maior dor durante os testes (0-10)"
+  },
+  "criterios": [
+   {
+    "id": "dor",
+    "nome": "Dor durante os testes",
+    "fonte": "dado:dor",
+    "op": "<=",
+    "meta": 2,
+    "unid": "/10",
+    "critico": true,
+    "perto": 1
+   },
+   {
+    "id": "discinesia",
+    "nome": "Sem discinesia evidente (repetições sem sinal)",
+    "fonte": "frac_ok:ombro_elevacao:encolhe_dif:pior",
+    "op": ">=",
+    "meta": 60,
+    "unid": "% das repetições",
+    "critico": false,
+    "perto": 20,
+    "ref": "McClure 2009: evidente se 3 ou mais de 5"
+   },
+   {
+    "id": "ckcuest",
+    "nome": "CKCUEST (toques em 15 s)",
+    "fonte": "medida:ckcuest_toques",
+    "op": ">=",
+    "meta": 21,
+    "unid": "toques",
+    "critico": false,
+    "perto": 3,
+    "ref": "Apostila; Pontillo 2014"
+   },
+   {
+    "id": "gird",
+    "nome": "GIRD",
+    "fonte": "medida:gird",
+    "op": "<",
+    "meta": 20,
+    "unid": "°",
+    "critico": false,
+    "perto": 5,
+    "ref": "Wilk 2011; apostila"
+   },
+   {
+    "id": "rot_total",
+    "nome": "Déficit de rotação total",
+    "fonte": "medida:deficit_rotacao_total",
+    "op": "<=",
+    "meta": 5,
+    "unid": "°",
+    "critico": false,
+    "perto": 3,
+    "ref": "Wilk 2011; apostila"
+   },
+   {
+    "id": "re_ri",
+    "nome": "Razão rotação externa:interna (pior lado)",
+    "fonte": "medida:razao_re_ri_*|min",
+    "op": ">=",
+    "meta": 66,
+    "unid": "%",
+    "critico": false,
+    "perto": 6,
+    "ref": "Razão RE:RI de cerca de 66-75% é a referência mais usada em atletas overhead."
+   },
+   {
+    "id": "ash",
+    "nome": "ASH (LSI, pior posição)",
+    "fonte": "medida:lsi_ash_*|min",
+    "op": ">=",
+    "meta": 90,
+    "unid": "%",
+    "critico": false,
+    "perto": 5
+   },
+   {
+    "id": "ybt_uq",
+    "nome": "YBT-UQ composto (pior lado)",
+    "fonte": "medida:ybtuq_composto_*|min",
+    "op": "info",
+    "unid": "% braço",
+    "ref": "≈ 81-82% (apostila)"
+   }
+  ],
+  "referencias": [
+   "McClure P et al. A clinical method for identifying scapular dyskinesis, part 1: reliability. J Athl Train. 2009;44(2):160-4.",
+   "Tucci HT et al. Closed Kinetic Chain Upper Extremity Stability test (CKCUES test): a reliability study in persons with and without shoulder impingement syndrome. BMC Musculoskelet Disord. 2014;15:1.",
+   "Pontillo M et al. Prediction of in-season shoulder injury from preseason testing in division I collegiate football players. Sports Health. 2014;6(6):497-503.",
+   "Wilk KE et al. Correlation of glenohumeral internal rotation deficit and total rotational motion to shoulder injuries in professional baseball pitchers. Am J Sports Med. 2011;39(2):329-35.",
+   "Apostila Moving Academy - Avaliação Funcional Ortopédica (CKCUEST, ASH, GIRD, YBT-UQ, SSPT)."
+  ]
+ },
+ "triagem_mmii": {
+  "nome": "Triagem de membro inferior (pré-temporada)",
+  "tipo": "triagem",
+  "objetivo": "Encontrar sinais de risco de lesão de membro inferior em atletas sem lesão e definir prioridades de treino preventivo.",
+  "quando": "Na pré-temporada e no meio da temporada.",
+  "testes": [
+   {
+    "teste": "step_down",
+    "modo": "video",
+    "como": "De frente, 3-5 repetições de cada perna."
+   },
+   {
+    "teste": "salto_vertical",
+    "modo": "video",
+    "variante": "drop",
+    "como": "Drop jump de caixa de 30-40 cm, de frente e de lado."
+   },
+   {
+    "teste": "y_balance",
+    "modo": "calculadora",
+    "como": "Comprimento do membro e as 3 direções, cada perna."
+   },
+   {
+    "teste": "saltos",
+    "modo": "calculadora",
+    "como": "Single hop com fita, cada perna."
+   },
+   {
+    "teste": "lunge",
+    "modo": "calculadora",
+    "como": "Distância hálux-parede com fita, cada perna."
+   },
+   {
+    "teste": "calcanhar",
+    "modo": "calculadora",
+    "como": "Repetições válidas de cada perna."
+   }
+  ],
+  "dados": {},
+  "criterios": [
+   {
+    "id": "step_down",
+    "nome": "Qualidade do step down (pior perna, Piva)",
+    "fonte": "piva:pior",
+    "op": "<=",
+    "meta": 1,
+    "unid": "/6",
+    "perto": 2,
+    "ref": "Piva 2006"
+   },
+   {
+    "id": "valgo_pouso",
+    "nome": "Valgo no pouso do drop jump (pior joelho)",
+    "fonte": "metrica:salto_vertical:valgo_*:max:pior",
+    "op": "<",
+    "meta": 10,
+    "unid": "°",
+    "perto": 5,
+    "ref": "Padua 2009"
+   },
+   {
+    "id": "absorcao",
+    "nome": "Absorção no pouso (excursão do joelho)",
+    "fonte": "metrica:salto_vertical:joelho_excursao:media:pior",
+    "op": ">",
+    "meta": 45,
+    "unid": "°",
+    "perto": 15,
+    "ref": "Padua 2009"
+   },
+   {
+    "id": "ybt",
+    "nome": "Y-Balance: diferença no alcance anterior",
+    "fonte": "medida:ybt_assimetria_anterior",
+    "op": "<",
+    "meta": 4,
+    "unid": "cm",
+    "perto": 2,
+    "ref": "Plisky 2006"
+   },
+   {
+    "id": "ybt_composto",
+    "nome": "Y-Balance: composto (pior perna)",
+    "fonte": "medida:ybt_composto_*|min",
+    "op": ">=",
+    "meta": 94,
+    "unid": "%",
+    "perto": 4,
+    "ref": "Plisky 2006"
+   },
+   {
+    "id": "single",
+    "nome": "Single hop: simetria",
+    "fonte": "medida:lsi_single",
+    "op": ">=",
+    "meta": 90,
+    "unid": "%",
+    "perto": 5
+   },
+   {
+    "id": "lunge",
+    "nome": "Lunge test: diferença entre os lados",
+    "fonte": "medida:lunge_assimetria",
+    "op": "<=",
+    "meta": 2,
+    "unid": "cm",
+    "perto": 1
+   },
+   {
+    "id": "panturrilha",
+    "nome": "Elevação do calcanhar (pior perna)",
+    "fonte": "medida:calcanhar_reps_*|min",
+    "op": ">=",
+    "meta": 25,
+    "unid": "repetições",
+    "perto": 5
+   }
+  ],
+  "referencias": [
+   "Plisky PJ et al. J Orthop Sports Phys Ther. 2006;36(12):911-9.",
+   "Padua DA et al. Am J Sports Med. 2009;37(10):1996-2002.",
+   "Piva SR et al. BMC Musculoskelet Disord. 2006;7:33."
+  ]
+ }
+}

@@ -1,0 +1,80 @@
+// Do vídeo ao resultado guardado: rastreia (ou usa os pontos da câmera), roda o protocolo, guarda o vídeo,
+// os pontos para o replay e as imagens da pior e da melhor repetição.
+import { analisarPose, achar, seriesReplay } from "./motor/analisar.js";
+import { NOME_LADO } from "./motor/pose.js";
+import { UNID_REP } from "./motor/conteudo.js";
+import { rastrearArquivo, abrirVideo, buscar } from "./rastreio.js";
+import { capturarQuadro } from "./desenho.js";
+import * as db from "./db.js";
+import { cap } from "./util.js";
+
+// pontos suavizados em Int16 (décimos de pixel); ausente = -32768
+export function compactar(xy) {
+  const out = new Int16Array(xy.length);
+  for (let i = 0; i < xy.length; i++) out[i] = Number.isFinite(xy[i]) ? Math.max(-32767, Math.min(32767, Math.round(xy[i] * 10))) : -32768;
+  return out;
+}
+export function pontosNoQuadro(replay, i) {
+  if (!replay?.xy || i < 0 || i >= replay.n) return null;
+  const a = new Float64Array(66);
+  let ok = false;
+  for (let k = 0; k < 66; k++) { const v = replay.xy[i * 66 + k]; a[k] = v === -32768 ? NaN : v / 10; if (v !== -32768) ok = true; }
+  return ok ? a : null;
+}
+export const quadroNoTempo = (replay, t) => Math.max(0, Math.min(replay.n - 1, Math.round((t - (replay.desloc || 0)) / replay.passo)));
+export const tempoDoQuadro = (replay, i) => i * replay.passo + (replay.desloc || 0);
+
+// pior e melhor repetição pela nota (ordem estável, como na skill)
+export function repsChave(R) {
+  const ordem = (R.reps || []).filter(r => r.nota !== null && r.nota !== undefined).map((r, i) => [r, i]).sort((a, b) => a[0].nota - b[0].nota || a[1] - b[1]).map(x => x[0]);
+  // com todas as notas iguais não há pior nem melhor: guarda as duas imagens sem esse rótulo
+  const empate = ordem.length > 1 && ordem[0].nota === ordem[ordem.length - 1].nota;
+  const out = ordem.length ? [[ordem[0], "pior", empate ? "" : "pior"]] : [];
+  if (ordem.length > 1) out.push([ordem[ordem.length - 1], "melhor", empate ? "" : "melhor"]);
+  return out;
+}
+export const legendaRep = (R, r, rotulo) => `${cap((UNID_REP[R.unidade_rep] || ["repetição"])[0])} ${r.n}${rotulo ? ` (${rotulo})` : ""} · nota ${r.nota} · ${NOME_LADO[r.lado] || ""}`.replace(/ · $/, "");
+
+// op: {vista, perna, altura, massa, variante, teste_pedido, velocidade_esteira, ...}
+export async function analisarVideo({ blob, cod, op = {}, paciente, data, origem = "arquivo", dadosPose = null, precisao = "normal",
+  camLenta = null, aoProgresso = () => {}, sinal = null, desfocar = true, nomeArquivo = null }) {
+  const mod = achar(cod);
+  if (!mod) throw new Error(`teste desconhecido: ${cod}`);
+  let dados = dadosPose;
+  if (!dados) dados = await rastrearArquivo(blob, { precisao, fpsMax: mod.FPS_MAX ?? 60, quadrosMax: mod.QUADROS_MAX ?? 1800, camLenta, aoProgresso, sinal });
+  aoProgresso({ fase: "analisando" });
+  await new Promise(r => setTimeout(r, 0));
+  const opc = { ...op, paciente: paciente.nome, data };
+  if (precisao) opc.precisao = precisao;
+  if (camLenta) opc.camera_lenta = camLenta;
+  opc.desfocar_rosto = !!desfocar;
+  const { resultado, R, P } = analisarPose(dados, cod, opc);
+  const desloc = dados.info?.fps_arquivo ? 0.25 / dados.info.fps_arquivo : 0;
+  const replay = { fps: P.fps, passo: dados.passoArquivo || 1 / P.fps, desloc, n: P.n, w: P.w, h: P.h,
+    xy: compactar(P.xy), series: seriesReplay(R), info: dados.info };
+  aoProgresso({ fase: "guardando" });
+  const videoId = blob ? await db.guardarArquivo(blob, blob.type || "video/mp4") : null;
+  // imagens: pior e melhor repetição (como na skill)
+  const quadros = {}, legendas = {};
+  const escolhidas = repsChave(R);
+  if (blob && escolhidas.length) {
+    let V = null;
+    try {
+      V = await abrirVideo(blob);
+      for (const [r, tipo, rotulo] of escolhidas) {
+        const i = Math.max(0, Math.min(P.n - 1, r.quadro_chave ?? r.fundo ?? r.ini));
+        await buscar(V.v, Math.min(tempoDoQuadro(replay, i), Math.max(0, V.dur - 0.001)));
+        const pts = pontosNoQuadro(replay, i);
+        const img = await capturarQuadro(V.v, pts, { wPts: P.w, rosto: desfocar });
+        if (img) {
+          quadros[tipo] = await db.guardarArquivo(img, "image/jpeg");
+          legendas[tipo] = legendaRep(R, r, rotulo);
+        }
+      }
+    } catch (e) { console.warn("não consegui capturar os quadros-chave", e); }
+    finally { V?.fechar(); }
+  }
+  const rec = await db.salvarAvaliacao({ paciente: paciente.id, data, tipo: "video", teste: R.teste, nome: R.nome, origem,
+    resultado, video: videoId, videoNome: nomeArquivo, replay, quadros, legendas, quadrosDesfocados: !!desfocar });
+  return rec;
+}

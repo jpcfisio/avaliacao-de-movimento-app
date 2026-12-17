@@ -1,0 +1,1333 @@
+{
+ "_sobre": "Conteúdo por teste: aula (alunos e fisioterapeutas), textos para paciente e treinador e o mapa critério → achado (conteudo/achados.json). 'mapa' vale para os critérios do vídeo (id do check; termine com * para prefixo). 'mapa_medidas' vale para as medidas da calculadora (id da medida, com * como curinga). 'calculadora' lista os testes da calculadora ligados a este teste. Ao mudar LIMITES num protocolo, atualize 'medidas' aqui e referencias/criterios.md.",
+ "step_down": {
+  "nome": "Step down",
+  "simples": "Descida do degrau numa perna",
+  "objetivo": "Avaliar o controle do quadril, do joelho e do tronco numa descida lenta em apoio unipodal.",
+  "paciente": "Neste teste você desce de um degrau apoiado numa perna só. Ele mostra como quadril, joelho e tronco controlam o corpo quando o músculo trabalha freando o movimento.",
+  "treinador": "Mostra o controle do joelho e do quadril numa perna só, a base das aterrissagens e mudanças de direção.",
+  "avalia": [
+   "Controle neuromuscular do quadril e do joelho em apoio unipodal",
+   "Força excêntrica do quadríceps",
+   "Estabilidade da pelve e do tronco"
+  ],
+  "indicacoes": [
+   "Dor anterior no joelho (patelofemoral)",
+   "Pós-operatório de LCA e lesões de joelho",
+   "Triagem de corredores e de atletas de salto e de mudança de direção"
+  ],
+  "execucao": [
+   "Degrau de 15-20 cm (ou cerca de 10% da altura do paciente).",
+   "Mãos na cintura e olhar para frente.",
+   "A perna testada fica no degrau; a outra desce até o calcanhar tocar o chão, sem apoiar o peso, e volta.",
+   "3 a 5 repetições lentas (cerca de 2 s para descer), depois a outra perna.",
+   "Agachamento unipodal: igual, mas no chão, com a perna livre à frente sem tocar o chão."
+  ],
+  "biomecanica": "Na descida, o quadríceps trabalha de forma excêntrica para controlar a flexão do joelho, enquanto o glúteo médio e os rotadores externos do quadril seguram a pelve nivelada e impedem que a coxa rode e feche para dentro. Quando o quadril não controla, aparecem juntos a queda da pelve, a adução do quadril e o valgo do joelho; o tronco inclina para o lado do apoio para compensar. A dorsiflexão do tornozelo também entra: se ela falta, o joelho tende a ir para dentro para avançar sobre o pé.",
+  "medidas": [
+   {
+    "criterio": "Joelho alinhado (valgo)",
+    "como": "FPPA: ângulo entre coxa (quadril→joelho) e perna (joelho→tornozelo) na imagem; positivo = joelho para dentro. Maior valor perto do fundo.",
+    "limites": "ok < 10° · atenção 10-15° · alterado ≥ 15°",
+    "peso": 30
+   },
+   {
+    "criterio": "Pelve nivelada",
+    "como": "Inclinação da linha entre os quadris em relação à posição em pé; positivo = lado livre cai.",
+    "limites": "ok < 5° · atenção 5-8° · alterado ≥ 8°",
+    "peso": 20
+   },
+   {
+    "criterio": "Tronco estável",
+    "como": "Inclinação lateral da linha pelve→ombros em relação à posição em pé.",
+    "limites": "ok < 5° · atenção 5-10° · alterado ≥ 10°",
+    "peso": 15
+   },
+   {
+    "criterio": "Joelho sobre o pé",
+    "como": "Joelho para dentro do 2º dedo do pé.",
+    "limites": "ok < 1 cm · atenção 1-3,5 cm · alterado ≥ 3,5 cm (sem altura: % da perna)",
+    "peso": 15
+   },
+   {
+    "criterio": "Joelho estável",
+    "como": "Oscilação lateral do joelho (resíduo após média móvel de 0,5 s), em % da perna.",
+    "limites": "ok < 2% · atenção 2-4% · alterado ≥ 4%",
+    "peso": 10
+   },
+   {
+    "criterio": "Mãos na cintura",
+    "como": "Punhos se afastam do quadril.",
+    "limites": "na cintura · afastaram · saíram",
+    "peso": 5
+   },
+   {
+    "criterio": "Descida controlada",
+    "como": "Tempo do início da descida até o fundo.",
+    "limites": "ok > 1,0 s · atenção 0,6-1,0 s · alterado < 0,6 s",
+    "peso": 5
+   },
+   {
+    "criterio": "Vista lateral (informativos)",
+    "como": "Flexão máxima do joelho, tronco à frente, joelho à frente da ponta do pé e tempo de descida.",
+    "limites": "tronco à frente: ok < 30° · alterado ≥ 45°",
+    "peso": 0
+   }
+  ],
+  "armadilhas": [
+   "Câmera em diagonal ou de cima mistura planos e aumenta o valgo aparente.",
+   "Degrau alto demais faz quase todo mundo compensar; use sempre a mesma altura entre sessões.",
+   "Uma única repetição ruim não define o padrão: olhe quantas repetições repetem o achado.",
+   "Mudança menor que cerca de 8° no valgo entre sessões pode ser erro de medida.",
+   "A pontuação de Piva é estimada automaticamente; confirme olhando o vídeo."
+  ],
+  "perguntas": [
+   {
+    "p": "Por que a queda da pelve e o valgo do joelho costumam aparecer juntos no step down?",
+    "r": "Os dois refletem o controle do quadril de apoio. Se os abdutores e rotadores externos não seguram, a pelve cai do lado livre e a coxa aduz e roda para dentro, levando o joelho para dentro."
+   },
+   {
+    "p": "Um paciente melhorou o valgo de 16° para 11° em 4 semanas. Houve mudança real?",
+    "r": "Não dá para afirmar: a diferença de 5° é menor que a mudança mínima detectável do FPPA 2D (cerca de 8°). Repita a filmagem nas mesmas condições e olhe as outras variáveis."
+   },
+   {
+    "p": "O tronco inclina para o lado do apoio. Que compensação é essa?",
+    "r": "Deslocar o tronco sobre o pé de apoio reduz o momento abdutor exigido do quadril; é compensação típica de fraqueza do glúteo médio ou de dor."
+   },
+   {
+    "p": "Que teste complementar você faria diante de valgo com o calcanhar subindo cedo?",
+    "r": "O lunge test, para verificar se a dorsiflexão limitada contribui para o valgo."
+   }
+  ],
+  "mapa": {
+   "valgo": "valgo",
+   "joelho_pe": "valgo",
+   "aducao_quadril": "aducao_quadril",
+   "aducao_femoral": "aducao_quadril",
+   "pelve": "pelve",
+   "tronco": "tronco_lateral",
+   "oscilacao": "instabilidade",
+   "bracos": "equilibrio",
+   "descida": "controle_excentrico",
+   "tronco_flexao": "tronco_frente",
+   "tibia": "dorsiflexao",
+   "joelho_frente": "dorsiflexao"
+  }
+ },
+ "marcha": {
+  "nome": "Marcha",
+  "simples": "Caminhada",
+  "objetivo": "Descrever os tempos e os ângulos da caminhada e a simetria entre os lados.",
+  "paciente": "Filmamos você caminhando para ver como cada perna recebe o peso, empurra o chão e passa à frente.",
+  "treinador": "Mostra se o atleta ainda protege um lado ao caminhar, primeiro passo antes de voltar a correr.",
+  "avalia": [
+   "Eventos e tempos do ciclo (apoio, balanço, cadência)",
+   "Ângulos de joelho, quadril, tornozelo e tronco no plano sagital",
+   "Pelve, tronco e joelho no plano frontal",
+   "Simetria entre os lados"
+  ],
+  "indicacoes": [
+   "Pós-operatório de membro inferior",
+   "Dor no joelho, quadril ou tornozelo ao caminhar",
+   "Idosos e reabilitação neurológica (com cautela na interpretação)"
+  ],
+  "execucao": [
+   "Esteira: 1 minuto de adaptação e 20-30 s de filmagem; anote a velocidade.",
+   "Corredor: 3 a 4 passagens com pelo menos 4 passos inteiros no quadro.",
+   "Filme os dois lados (o lado perto da câmera é o mais preciso) e, se possível, de frente ou de costas."
+  ],
+  "biomecanica": "No contato inicial o calcanhar toca o chão com o joelho quase estendido; na resposta à carga o joelho flexiona um pouco para absorver o impacto. No apoio médio o glúteo médio mantém a pelve nivelada; no fim do apoio o quadril estende e o tornozelo faz flexão plantar para empurrar. No balanço, o joelho precisa flexionar cerca de 60° para o pé passar. Alterações nesse ciclo mostram dor, perda de amplitude, fraqueza ou proteção.",
+  "medidas": [
+   {
+    "criterio": "Flexão do joelho no balanço",
+    "como": "Pico de flexão no balanço (vista lateral).",
+    "limites": "ok > 55° · atenção 45-55° · alterado < 45°",
+    "peso": 20
+   },
+   {
+    "criterio": "Extensão do joelho no apoio",
+    "como": "Menor flexão no apoio.",
+    "limites": "ok -3° a 15° · alterado < -7° ou > 25°",
+    "peso": 20
+   },
+   {
+    "criterio": "Extensão do quadril no fim do apoio",
+    "como": "Coxa atrás da vertical.",
+    "limites": "ok ≥ 10° · atenção 5-10° · alterado < 5°",
+    "peso": 15
+   },
+   {
+    "criterio": "Contato pelo calcanhar",
+    "como": "Ponta do pé para cima no contato.",
+    "limites": "ok ≥ 5° · atenção 0-5° · alterado < 0°",
+    "peso": 15
+   },
+   {
+    "criterio": "Tempo de apoio",
+    "como": "% do ciclo.",
+    "limites": "ok 57-66% · atenção ± 4%",
+    "peso": 10
+   },
+   {
+    "criterio": "Tronco alinhado",
+    "como": "Inclinação do tronco à frente.",
+    "limites": "ok < 10° · atenção 10-20° · alterado ≥ 20°",
+    "peso": 10
+   },
+   {
+    "criterio": "Vista frontal",
+    "como": "Queda da pelve, tronco para o lado do apoio e valgo no apoio.",
+    "limites": "pelve e tronco: ok < 5° · alterado ≥ 8°; valgo: ok < 8° · alterado ≥ 12°",
+    "peso": 0
+   }
+  ],
+  "armadilhas": [
+   "Na vista lateral, o lado longe da câmera é estimado: filme os dois lados.",
+   "A esteira muda um pouco a marcha; compare sempre na mesma condição.",
+   "Calçado e velocidade alteram tempos e ângulos."
+  ],
+  "perguntas": [
+   {
+    "p": "Por que a flexão do joelho no balanço é importante?",
+    "r": "Ela encurta a perna para o pé passar sem tocar o chão. Abaixo de 45° a marcha fica rígida e o paciente compensa com o quadril (circundução) ou elevando a pelve."
+   },
+   {
+    "p": "O paciente tem tempo de apoio de 68% de um lado e 58% do outro. O que isso sugere?",
+    "r": "Uma assimetria compatível com proteção ou dor: ele passa menos tempo sobre o lado com 58%."
+   },
+   {
+    "p": "Qual lado é confiável numa filmagem lateral?",
+    "r": "O lado mais perto da câmera; o outro é parcialmente escondido e estimado."
+   }
+  ],
+  "mapa": {
+   "valgo": "valgo",
+   "aducao_quadril": "aducao_quadril",
+   "aducao_femoral": "aducao_quadril",
+   "cpd": "pelve",
+   "tronco_lateral": "tronco_lateral",
+   "tronco_flexao": "tronco_frente",
+   "largura": "base_cruzada",
+   "joelho_balanco": "joelho_marcha",
+   "joelho_apoio": "joelho_marcha",
+   "joelho_resposta": "joelho_marcha",
+   "joelho_contato": "joelho_marcha",
+   "coxa_extensao": "extensao_quadril",
+   "pe_contato": "contato_pe",
+   "tornozelo_df": "dorsiflexao",
+   "apoio_pct": "assimetria_marcha",
+   "balanco_pct": "assimetria_marcha"
+  }
+ },
+ "corrida": {
+  "nome": "Corrida",
+  "simples": "Análise da corrida",
+  "objetivo": "Identificar padrões de corrida ligados a sobrecarga: sobrepasso, cadência, queda da pelve, adução do quadril e base cruzada.",
+  "paciente": "Filmamos você correndo de lado e de costas para ver onde o pé toca o chão, como o joelho recebe o impacto e como o quadril se comporta a cada passo.",
+  "treinador": "Mostra o padrão de corrida e o que pode estar sobrecarregando o atleta, com metas simples como cadência.",
+  "avalia": [
+   "Cadência, tempos de contato e de voo, oscilação vertical",
+   "Contato: onde o pé toca, joelho e canela no contato (sobrepasso)",
+   "Plano frontal: queda da pelve, adução do quadril, valgo, base do passo, tronco"
+  ],
+  "indicacoes": [
+   "Lesões de corrida: dor patelofemoral, banda iliotibial, canelite e tendinopatias",
+   "Retorno à corrida após lesão",
+   "Corredores que querem prevenir lesão"
+  ],
+  "execucao": [
+   "Aquecer 5 min no ritmo habitual e gravar sem mudar a velocidade; anote a velocidade da esteira.",
+   "De lado: celular na altura do quadril, perpendicular à esteira, a 2-3 m, pés sempre visíveis; filmar os dois lados.",
+   "De costas: celular atrás da esteira, centralizado, pernas inteiras.",
+   "Usar câmera lenta (120-240 qps) se tiver, 20-30 s de cada vista."
+  ],
+  "biomecanica": "A cada passo o corpo recebe de 2 a 3 vezes o peso. O ponto de contato do pé em relação ao corpo define a frenagem: pé muito à frente, com joelho esticado e canela inclinada, freia e aumenta a carga. Aumentar a cadência encurta a passada e aproxima o contato do corpo. No plano frontal, os abdutores do quadril controlam a queda da pelve e a adução da coxa; base cruzada e queda da pelve aumentam a carga lateral do joelho e da perna.",
+  "medidas": [
+   {
+    "criterio": "Joelho flexionado no contato",
+    "como": "Flexão do joelho no contato inicial (lateral).",
+    "limites": "ok > 12° · alterado ≤ 6°",
+    "peso": 50
+   },
+   {
+    "criterio": "Canela no contato (sobrepasso)",
+    "como": "Tornozelo à frente do joelho.",
+    "limites": "ok < 8° · alterado ≥ 15°",
+    "peso": 50
+   },
+   {
+    "criterio": "Pelve nivelada (costas)",
+    "como": "Queda contralateral da pelve no apoio.",
+    "limites": "ok < 5° · alterado ≥ 8°",
+    "peso": 30
+   },
+   {
+    "criterio": "Adução do quadril e do fêmur (costas)",
+    "como": "Coxa em relação à pelve e à vertical.",
+    "limites": "quadril ok < 12° · alterado ≥ 16°; fêmur ok < 8° · alterado ≥ 12°",
+    "peso": 30
+   },
+   {
+    "criterio": "Valgo (costas)",
+    "como": "FPPA no apoio.",
+    "limites": "ok < 8° · alterado ≥ 12°",
+    "peso": 15
+   },
+   {
+    "criterio": "Base do passo (costas)",
+    "como": "Pé em relação à linha média, % da largura da pelve.",
+    "limites": "ok > 10% · alterado < 0% (passada cruzada)",
+    "peso": 15
+   },
+   {
+    "criterio": "Informativos",
+    "como": "Padrão de pisada, calcanhar à frente da pelve, tronco, extensão do quadril, tempos, oscilação, braços.",
+    "limites": "—",
+    "peso": 0
+   }
+  ],
+  "armadilhas": [
+   "A 30 qps o erro do tempo de contato é de cerca de 33 ms; use câmera lenta.",
+   "Os alvos de joelho e canela são referências clínicas para vídeo 2D, não pontos de corte validados.",
+   "A eversão do retropé não é medida: olhe o calcanhar em câmera lenta.",
+   "Mudar a pisada transfere carga; não é uma correção automática."
+  ],
+  "perguntas": [
+   {
+    "p": "Qual intervenção simples reduz o sobrepasso e a carga no joelho?",
+    "r": "Aumentar a cadência em 5-10% mantendo a velocidade (Heiderscheit 2011)."
+   },
+   {
+    "p": "Queda da pelve, adução do quadril e base cruzada aparecem juntas. Que hipótese é mais provável?",
+    "r": "Controle insuficiente dos abdutores do quadril; confirme com força de abdução e prancha lateral."
+   },
+   {
+    "p": "Um corredor tem pisada de antepé. Isso é um problema?",
+    "r": "Não necessariamente: a pisada de antepé desloca carga para o tornozelo, o Aquiles e a panturrilha. Interprete com os sintomas e a capacidade da panturrilha."
+   }
+  ],
+  "mapa": {
+   "valgo": "valgo",
+   "aducao_quadril": "aducao_quadril",
+   "aducao_femoral": "aducao_quadril",
+   "cpd": "pelve",
+   "tronco_lateral": "tronco_lateral",
+   "tronco": "tronco_frente",
+   "cruzamento": "base_cruzada",
+   "braco": "bracos_corrida",
+   "sobrepasso": "sobrepasso",
+   "tibia_contato": "sobrepasso",
+   "joelho_contato": "joelho_contato_corrida",
+   "pe_contato": "pisada",
+   "oscilacao": "oscilacao_vertical",
+   "extensao_quadril": "extensao_quadril",
+   "tornozelo_contato": "dorsiflexao"
+  }
+ },
+ "lunge_test": {
+  "nome": "Lunge test",
+  "simples": "Joelho na parede",
+  "objetivo": "Medir a dorsiflexão do tornozelo com carga (cadeia fechada) e comparar os lados.",
+  "paciente": "Você leva o joelho até a parede com o calcanhar no chão. O teste mede quanto o tornozelo dobra.",
+  "treinador": "Tornozelo com pouco movimento costuma levar a compensações no joelho e piores aterrissagens.",
+  "avalia": [
+   "Amplitude de dorsiflexão com carga",
+   "Assimetria entre os lados",
+   "Alinhamento do joelho sobre o pé durante o avanço"
+  ],
+  "indicacoes": [
+   "Após entorse de tornozelo",
+   "Valgo dinâmico, dor no joelho e tendinopatia de Aquiles",
+   "Triagem de atletas"
+  ],
+  "execucao": [
+   "Pé da frente apontado para a parede, calcanhar no chão.",
+   "Levar o joelho à parede; afastar o pé até o máximo em que o joelho ainda toca sem o calcanhar subir.",
+   "3 tentativas por lado; medir a distância hálux-parede com fita.",
+   "Filmar de lado, baixo (altura do joelho), a 2 m."
+  ],
+  "biomecanica": "Na dorsiflexão com carga a tíbia avança sobre o tálus, que desliza para trás na pinça do tornozelo. Limitações vêm da panturrilha (gastrocnêmio e sóleo) ou da própria articulação. Sem dorsiflexão suficiente, o corpo compensa pronando o pé, levando o joelho para dentro ou subindo o calcanhar cedo.",
+  "medidas": [
+   {
+    "criterio": "Inclinação da tíbia (dorsiflexão)",
+    "como": "Ângulo da tíbia em relação à vertical.",
+    "limites": "ok ≥ 42° · atenção 34-42° · alterado < 34° (referência 50 ± 8°)",
+    "peso": 50
+   },
+   {
+    "criterio": "Calcanhar no chão",
+    "como": "Calcanhar subindo mais de 1,5% da perna invalida a tentativa.",
+    "limites": "válida · inválida",
+    "peso": 30
+   },
+   {
+    "criterio": "Pé parado",
+    "como": "Deslizamento do pé, % da perna.",
+    "limites": "ok < 3% · alterado ≥ 6%",
+    "peso": 20
+   },
+   {
+    "criterio": "Joelho sobre o 2º dedo (frente)",
+    "como": "Joelho medial ao 2º dedo.",
+    "limites": "ok < 1 cm · alterado ≥ 3,5 cm",
+    "peso": 60
+   },
+   {
+    "criterio": "Distância hálux-parede (fita)",
+    "como": "Melhor de 3 tentativas.",
+    "limites": "referência 14 ± 4 cm; assimetria > 2 cm; mudança mínima 2 cm e 5°",
+    "peso": 0
+   }
+  ],
+  "armadilhas": [
+   "A medida oficial é a fita; o vídeo confere a validade (calcanhar e pé parados).",
+   "Câmera alta ou em diagonal altera o ângulo da tíbia.",
+   "Compare sempre o mesmo pé descalço ou o mesmo calçado."
+  ],
+  "perguntas": [
+   {
+    "p": "O paciente tem 8 cm à direita e 12 cm à esquerda. Há assimetria relevante?",
+    "r": "Sim: a diferença de 4 cm passa do limite de 2 cm e da mudança mínima."
+   },
+   {
+    "p": "Por que a dorsiflexão limitada pode causar valgo?",
+    "r": "Para avançar o joelho sobre o pé sem dorsiflexão suficiente, o pé prona e a tíbia roda internamente, levando o joelho para dentro."
+   }
+  ],
+  "calculadora": [
+   "lunge"
+  ],
+  "mapa": {
+   "tibia": "dorsiflexao",
+   "joelho_frente": "dorsiflexao",
+   "calcanhar": "validade",
+   "pe": "validade",
+   "valgo": "valgo",
+   "joelho_pe": "valgo"
+  },
+  "mapa_medidas": {
+   "lunge_*": "dorsiflexao"
+  },
+  "registro": [
+   "Distância hálux-parede (cm) de cada lado, nas 3 tentativas",
+   "Ângulo da tíbia (°), se medir com inclinômetro"
+  ]
+ },
+ "elevacao_calcanhar": {
+  "nome": "Elevação unipodal do calcanhar",
+  "simples": "Elevação do calcanhar numa perna",
+  "objetivo": "Medir a resistência da panturrilha: repetições válidas até a falha, com altura e ritmo controlados.",
+  "paciente": "Você sobe na ponta do pé numa perna só, no ritmo do metrônomo, até cansar. O teste mostra a resistência da panturrilha.",
+  "treinador": "A panturrilha é a base da corrida e dos saltos; pouca resistência aumenta o risco de lesão no tendão de Aquiles e na canela.",
+  "avalia": [
+   "Resistência e força do tríceps sural",
+   "Compensações (joelho, corpo) e queda de altura com a fadiga",
+   "Simetria entre os lados"
+  ],
+  "indicacoes": [
+   "Tendinopatia de Aquiles e lesões da panturrilha",
+   "Após entorse e fratura de tornozelo",
+   "Critério de retorno à corrida"
+  ],
+  "execucao": [
+   "Pé descalço no chão plano (ou na borda do degrau, sempre igual entre sessões).",
+   "Joelho estendido, dedos na parede só para equilíbrio.",
+   "Metrônomo a 60 bpm (1 s subindo, 1 s descendo), até a falha.",
+   "Filmar de lado, na altura do tornozelo ou do joelho, a 2 m."
+  ],
+  "biomecanica": "O tríceps sural (gastrocnêmio e sóleo) faz a flexão plantar e absorve grande parte do impacto na corrida. Com a fadiga, a altura cai e aparecem compensações: flexionar o joelho (usar mais o sóleo e o quadríceps) ou inclinar o corpo para frente.",
+  "medidas": [
+   {
+    "criterio": "Altura do calcanhar",
+    "como": "Altura de cada repetição em % da inicial.",
+    "limites": "válida ≥ 80%; falha com 2 repetições seguidas abaixo de 80%",
+    "peso": 40
+   },
+   {
+    "criterio": "Ritmo",
+    "como": "Tempo de cada repetição (60 bpm).",
+    "limites": "ok 1,6-2,4 s",
+    "peso": 20
+   },
+   {
+    "criterio": "Joelho estendido",
+    "como": "Flexão do joelho durante a subida.",
+    "limites": "ok < 8° · alterado ≥ 15°",
+    "peso": 25
+   },
+   {
+    "criterio": "Corpo alinhado",
+    "como": "Inclinação do corpo.",
+    "limites": "ok < 5° · alterado ≥ 10°",
+    "peso": 15
+   },
+   {
+    "criterio": "Medidas",
+    "como": "Repetições válidas, altura máxima, deslocamento, trabalho e índice de fadiga.",
+    "limites": "referência ≈ 25 repetições",
+    "peso": 0
+   }
+  ],
+  "armadilhas": [
+   "Não compare chão plano com borda de degrau.",
+   "Sem metrônomo, o ritmo muda e o número de repetições também.",
+   "Dor durante o teste deve ser registrada (escala 0-10)."
+  ],
+  "perguntas": [
+   {
+    "p": "Um corredor faz 28 repetições de um lado e 19 do outro. Qual o LSI?",
+    "r": "19 ÷ 28 = 68%, bem abaixo da meta de 90%."
+   },
+   {
+    "p": "Por que o joelho flexiona quando a panturrilha cansa?",
+    "r": "Flexionar o joelho encurta o gastrocnêmio e transfere o trabalho para o sóleo e o quadríceps; é uma compensação de fadiga."
+   }
+  ],
+  "calculadora": [
+   "calcanhar"
+  ],
+  "mapa": {
+   "altura": "panturrilha",
+   "amplitude": "panturrilha",
+   "ritmo": "panturrilha",
+   "joelho": "panturrilha",
+   "corpo": "panturrilha"
+  },
+  "mapa_medidas": {
+   "calcanhar_*": "panturrilha",
+   "lsi_calcanhar": "panturrilha"
+  },
+  "registro": [
+   "Número de repetições até a falha de cada lado",
+   "Lado acometido, se houver"
+  ]
+ },
+ "salto_vertical": {
+  "nome": "Salto vertical",
+  "simples": "Salto vertical e aterrissagem",
+  "objetivo": "Medir a altura e a reatividade do salto e a qualidade da aterrissagem (LESS).",
+  "paciente": "Você salta para cima e aterrissa. Medimos a altura do salto e como o corpo absorve a aterrissagem.",
+  "treinador": "Mede a potência e a qualidade das aterrissagens, ligadas ao risco de lesão de joelho.",
+  "avalia": [
+   "Altura pelo tempo de voo e pela subida da pelve",
+   "Índice de força reativa (drop jump) e RSI modificado",
+   "Aterrissagem: flexão do joelho, absorção, tronco, valgo e simetria"
+  ],
+  "indicacoes": [
+   "Retorno ao esporte após LCA e lesões de joelho",
+   "Triagem de atletas de salto",
+   "Acompanhamento de desempenho"
+  ],
+  "execucao": [
+   "Celular parado a 3 m, na altura do quadril, corpo inteiro e pés visíveis também no ar.",
+   "Câmera lenta (120-240 qps) melhora muito a altura e os tempos.",
+   "Mãos na cintura (ou sempre do mesmo jeito); 3 saltos com 1 min de pausa.",
+   "Drop jump: caixa de 30-40 cm. De lado para altura e pouso; de frente para valgo e simetria."
+  ],
+  "biomecanica": "No contramovimento o músculo é alongado antes de encurtar, o que aproveita a energia elástica dos tendões. Na aterrissagem, joelhos e quadris precisam flexionar para dissipar a energia; pouca flexão, tronco ereto e valgo aumentam as forças no joelho e compõem o padrão de risco do LESS.",
+  "medidas": [
+   {
+    "criterio": "Altura",
+    "como": "Tempo de voo: h = g·t²/8; subida da pelve como segunda estimativa.",
+    "limites": "comparar com o próprio atleta",
+    "peso": 0
+   },
+   {
+    "criterio": "RSI",
+    "como": "Drop jump: altura ÷ contato; RSI modificado = altura ÷ tempo até decolar.",
+    "limites": "comparar com o próprio atleta",
+    "peso": 0
+   },
+   {
+    "criterio": "Joelho flexionado no pouso",
+    "como": "Flexão do joelho no contato (LESS).",
+    "limites": "ok > 30° · alterado ≤ 20°",
+    "peso": 30
+   },
+   {
+    "criterio": "Absorção (excursão do joelho)",
+    "como": "Flexão do contato ao pico.",
+    "limites": "ok > 45° · alterado ≤ 30°",
+    "peso": 30
+   },
+   {
+    "criterio": "Tronco à frente no pouso",
+    "como": "Flexão do tronco no contato.",
+    "limites": "ok > 5° · alterado ≤ 0°",
+    "peso": 15
+   },
+   {
+    "criterio": "Valgo no pouso (frente)",
+    "como": "FPPA de cada joelho.",
+    "limites": "ok < 10° · alterado ≥ 15°",
+    "peso": 25
+   },
+   {
+    "criterio": "Pés tocam juntos (frente)",
+    "como": "Diferença entre os contatos.",
+    "limites": "ok < 15 ms · alterado ≥ 30 ms",
+    "peso": 10
+   },
+   {
+    "criterio": "Tronco sem inclinar (frente)",
+    "como": "Inclinação lateral do tronco.",
+    "limites": "ok < 5° · alterado ≥ 10°",
+    "peso": 10
+   }
+  ],
+  "armadilhas": [
+   "A 30 qps a altura pode variar cerca de 2 cm; use câmera lenta.",
+   "Os pés precisam aparecer no ar o tempo todo.",
+   "Braços livres aumentam a altura: padronize."
+  ],
+  "perguntas": [
+   {
+    "p": "O que é o padrão de aterrissagem rígida?",
+    "r": "Pouca flexão do joelho no contato, pouca absorção e tronco ereto; aumenta as forças no joelho e se associa à lesão do LCA (LESS, Padua 2009)."
+   },
+   {
+    "p": "Como o RSI do drop jump ajuda no retorno ao esporte?",
+    "r": "Mostra a capacidade reativa (saltar alto com contato curto), que costuma ser a última a voltar após lesão."
+   }
+  ],
+  "mapa": {
+   "valgo_*": "valgo",
+   "joelhos_tornozelos": "valgo",
+   "pelve": "pelve",
+   "tronco_lateral": "tronco_lateral",
+   "assimetria_ms": "assimetria_pouso",
+   "joelho_contato": "pouso_rigido",
+   "joelho_excursao": "pouso_rigido",
+   "tronco_contato": "pouso_rigido",
+   "joelho_pico": "pouso_rigido",
+   "quadril_pico": "pouso_rigido",
+   "altura": "potencia",
+   "altura_desloc": "potencia",
+   "rsi": "potencia",
+   "rsi_mod": "potencia",
+   "contato": "potencia",
+   "tempo_decolagem": "potencia"
+  }
+ },
+ "saltos_horizontais": {
+  "nome": "Saltos horizontais (hop tests)",
+  "simples": "Saltos numa perna",
+  "objetivo": "Medir distância, tempo e qualidade dos saltos numa perna e a simetria entre os lados (LSI).",
+  "paciente": "Você salta para frente numa perna só, uma ou mais vezes. Comparamos as duas pernas e olhamos como você aterrissa.",
+  "treinador": "É um dos principais critérios de retorno: a perna operada precisa saltar pelo menos 90% da outra.",
+  "avalia": [
+   "Desempenho (distância e tempo) e simetria entre membros (LSI)",
+   "Qualidade do pouso: valgo, pelve, tronco, absorção",
+   "Estabilização (pouso mantido, tempo para estabilizar, erros)"
+  ],
+  "indicacoes": [
+   "Retorno ao esporte após LCA e lesões de joelho e tornozelo",
+   "Instabilidade crônica do tornozelo",
+   "Triagem de atletas"
+  ],
+  "execucao": [
+   "Variantes: single, triple, crossover, 6 m cronometrado, hop-and-stick, medial e rotacional.",
+   "De lado, a 4-5 m, enquadrando a pista inteira, pés visíveis.",
+   "De frente (saltando em direção à câmera) para valgo e pelve no pouso.",
+   "Segurar o pouso 2 s (3 s no hop-and-stick); 3 tentativas válidas por perna; medir com fita."
+  ],
+  "biomecanica": "Saltar e aterrissar numa perna exige força concêntrica e excêntrica do quadríceps, do glúteo e da panturrilha e controle do joelho no plano frontal. Após lesão, o lado acometido tende a saltar menos e aterrissar pior; o valgo e a queda da pelve no pouso numa perna são padrões de risco.",
+  "medidas": [
+   {
+    "criterio": "Distância e tempo",
+    "como": "Ponta do pé na decolagem ao calcanhar no pouso (fita é a medida oficial); 6 m em segundos.",
+    "limites": "LSI ≥ 90%",
+    "peso": 0
+   },
+   {
+    "criterio": "Absorção no pouso",
+    "como": "Flexão do joelho no pouso (lateral).",
+    "limites": "ok > 45° · alterado ≤ 30°",
+    "peso": 20
+   },
+   {
+    "criterio": "Joelho alinhado no pouso (frente)",
+    "como": "FPPA.",
+    "limites": "ok < 10° · alterado ≥ 15°",
+    "peso": 30
+   },
+   {
+    "criterio": "Pelve e tronco no pouso (frente)",
+    "como": "Queda da pelve e inclinação do tronco.",
+    "limites": "pelve ok < 5° · alterado ≥ 8°; tronco ok < 5° · alterado ≥ 10°",
+    "peso": 25
+   },
+   {
+    "criterio": "Pouso mantido",
+    "como": "2 s (3 s no hop-and-stick).",
+    "limites": "manteve · não manteve",
+    "peso": 25
+   },
+   {
+    "criterio": "Outro pé sem tocar",
+    "como": "Pé livre não encosta no chão.",
+    "limites": "sim · não",
+    "peso": 20
+   },
+   {
+    "criterio": "Saltos contínuos",
+    "como": "Contato acima de 450 ms entre saltos invalida (triple e crossover).",
+    "limites": "sem pausa",
+    "peso": 0
+   }
+  ],
+  "armadilhas": [
+   "A distância no vídeo depende do salto ser perpendicular à câmera; use a fita.",
+   "O LSI engana quando o lado não acometido também perdeu desempenho: compare com valores pré-lesão.",
+   "Distância simétrica não garante pouso de qualidade: olhe o vídeo."
+  ],
+  "perguntas": [
+   {
+    "p": "Single hop: 150 cm no lado saudável e 128 cm no operado. O critério de retorno foi atingido?",
+    "r": "Não: LSI = 128 ÷ 150 = 85%, abaixo de 90%."
+   },
+   {
+    "p": "Por que olhar o pouso se o LSI já está acima de 90%?",
+    "r": "Porque o atleta pode atingir a distância com valgo, queda da pelve ou pouso rígido; a qualidade do movimento é outro critério."
+   }
+  ],
+  "calculadora": [
+   "saltos"
+  ],
+  "mapa": {
+   "valgo": "valgo",
+   "pelve": "pelve",
+   "tronco_lateral": "tronco_lateral",
+   "joelho_contato": "pouso_rigido",
+   "joelho_pico": "pouso_rigido",
+   "quadril_pico": "pouso_rigido",
+   "tronco_pico": "pouso_rigido",
+   "estavel": "estabilizacao",
+   "tts": "estabilizacao",
+   "erros": "estabilizacao",
+   "outro_pe": "equilibrio",
+   "distancia": "desempenho_salto",
+   "pausa": "desempenho_salto",
+   "contato": "desempenho_salto",
+   "tempo_total": "desempenho_salto"
+  },
+  "mapa_medidas": {
+   "hop_*": "desempenho_salto",
+   "lsi_single": "desempenho_salto",
+   "lsi_triple": "desempenho_salto",
+   "lsi_crossover": "desempenho_salto",
+   "lsi_6m": "desempenho_salto"
+  },
+  "registro": [
+   "As tentativas de cada perna em cada salto (single, triple e crossover em cm; 6 m cronometrado em s)",
+   "Lado acometido, se houver"
+  ]
+ },
+ "y_balance": {
+  "nome": "Y-Balance",
+  "simples": "Alcances em Y numa perna",
+  "objetivo": "Avaliar o controle dinâmico em apoio unipodal pelos alcances anterior, posteromedial e posterolateral.",
+  "paciente": "Apoiado numa perna, você alcança o mais longe possível com o outro pé em três direções. O teste mostra o controle do corpo numa perna só.",
+  "treinador": "Diferenças entre os lados no Y-Balance se associam a maior risco de lesão; é um bom teste de triagem.",
+  "avalia": [
+   "Controle postural dinâmico, força e mobilidade do membro de apoio",
+   "Assimetria entre os lados",
+   "Qualidade do apoio (joelho, pelve, tronco, calcanhar)"
+  ],
+  "indicacoes": [
+   "Triagem de lesões de membro inferior",
+   "Após entorse de tornozelo e LCA",
+   "Retorno ao esporte"
+  ],
+  "execucao": [
+   "Medir o comprimento do membro (EIAS ao maléolo medial).",
+   "Três tentativas por direção; vale a melhor, sem tocar o pé de alcance no chão nem tirar o calcanhar de apoio.",
+   "Filmar de frente para o pé de apoio, a 3 m, na altura do quadril; opcional de lado."
+  ],
+  "biomecanica": "O alcance anterior depende muito da dorsiflexão do tornozelo e do controle do joelho; os alcances posteriores dependem mais da força e do controle do quadril e do tronco. O teste combina força, amplitude e controle numa tarefa única.",
+  "medidas": [
+   {
+    "criterio": "Joelho de apoio alinhado (frente)",
+    "como": "FPPA durante o alcance.",
+    "limites": "ok < 10° · alterado ≥ 15°",
+    "peso": 35
+   },
+   {
+    "criterio": "Pelve nivelada (frente)",
+    "como": "Queda da pelve.",
+    "limites": "ok < 5° · alterado ≥ 10°",
+    "peso": 20
+   },
+   {
+    "criterio": "Tronco sem compensar (frente)",
+    "como": "Inclinação lateral do tronco.",
+    "limites": "ok < 10° · alterado ≥ 20°",
+    "peso": 10
+   },
+   {
+    "criterio": "Calcanhar de apoio no chão (lado)",
+    "como": "Calcanhar que sobe invalida.",
+    "limites": "no chão · subiu",
+    "peso": 20
+   },
+   {
+    "criterio": "Pé de apoio parado",
+    "como": "Deslizamento, % da perna.",
+    "limites": "ok < 3% · alterado ≥ 6%",
+    "peso": 15
+   },
+   {
+    "criterio": "Calculadora (fita)",
+    "como": "Normalizado = distância ÷ comprimento × 100; composto = média das 3 direções.",
+    "limites": "assimetria anterior > 4 cm e composto < 94% = sinais de risco",
+    "peso": 0
+   }
+  ],
+  "armadilhas": [
+   "A distância oficial é a da fita; o vídeo confere qualidade e validade.",
+   "Sem normalizar pelo comprimento do membro, pessoas altas parecem melhores.",
+   "Dê 4-6 tentativas de treino: há efeito de aprendizado."
+  ],
+  "perguntas": [
+   {
+    "p": "Alcance anterior de 62 cm à direita e 56 cm à esquerda. Há sinal de risco?",
+    "r": "Sim: a diferença de 6 cm passa de 4 cm (Plisky 2006)."
+   },
+   {
+    "p": "Qual capacidade pesa mais no alcance anterior?",
+    "r": "A dorsiflexão do tornozelo; confirme com o lunge test."
+   }
+  ],
+  "calculadora": [
+   "y_balance"
+  ],
+  "mapa": {
+   "valgo": "valgo",
+   "pelve": "pelve",
+   "tronco_lateral": "tronco_lateral",
+   "tronco_flexao": "tronco_frente",
+   "calcanhar": "validade",
+   "pe": "validade",
+   "apoio_alcance": "equilibrio",
+   "alcance": "alcance_ybt",
+   "retorno": "alcance_ybt"
+  },
+  "mapa_medidas": {
+   "ybt_*": "alcance_ybt"
+  },
+  "registro": [
+   "Comprimento do membro inferior (cm, da espinha ilíaca anterossuperior ao maléolo medial)",
+   "As 3 tentativas de cada direção (anterior, posteromedial, posterolateral) com cada perna de apoio"
+  ]
+ },
+ "ombro_elevacao": {
+  "nome": "Elevação dos braços (discinesia escapular)",
+  "simples": "Elevação dos braços",
+  "objetivo": "Mostrar sinais indiretos de discinesia escapular durante flexão e abdução com halteres.",
+  "paciente": "Você levanta e abaixa os braços com um peso leve. Olhamos se os dois ombros sobem juntos e no mesmo ritmo.",
+  "treinador": "A escápula fora do ritmo é comum em atletas de arremesso e pode se relacionar com dor no ombro.",
+  "avalia": [
+   "Simetria e ritmo da elevação dos braços",
+   "Subida dos ombros (encolhimento) e atraso entre os lados",
+   "Compensações de tronco e cotovelo e controle da descida"
+  ],
+  "indicacoes": [
+   "Dor no ombro e atletas de arremesso, natação e raquete",
+   "Pós-operatório de ombro",
+   "Triagem de atletas overhead"
+  ],
+  "execucao": [
+   "De costas, a 2-3 m, na altura dos ombros, costas descobertas.",
+   "Halteres de 1,5 kg (menos de 68 kg) ou 2,5 kg (68 kg ou mais).",
+   "5 flexões e 5 abduções, 3 s subindo e 3 s descendo."
+  ],
+  "biomecanica": "Para elevar o braço, a escápula precisa rodar para cima, inclinar para trás e rodar externamente, sobretudo pela ação do serrátil anterior e do trapézio. Quando esse ritmo escapuloumeral falha, aparecem encolhimento, escápula alada ou saltando na descida e atraso entre os lados.",
+  "medidas": [
+   {
+    "criterio": "Elevação",
+    "como": "Ângulo máximo do braço.",
+    "limites": "ok ≥ 160° · alterado < 140°",
+    "peso": 15
+   },
+   {
+    "criterio": "Diferença D x E",
+    "como": "Diferença de elevação entre os lados.",
+    "limites": "ok < 10° · alterado ≥ 20°",
+    "peso": 20
+   },
+   {
+    "criterio": "Atraso entre os braços",
+    "como": "Diferença de tempo para passar por 90°.",
+    "limites": "ok < 0,15 s · alterado ≥ 0,30 s",
+    "peso": 15
+   },
+   {
+    "criterio": "Diferença na subida dos ombros",
+    "como": "% do tronco.",
+    "limites": "ok < 4% · alterado ≥ 8%",
+    "peso": 25
+   },
+   {
+    "criterio": "Tronco sem compensar",
+    "como": "Inclinação do tronco.",
+    "limites": "ok < 5° · alterado ≥ 10°",
+    "peso": 15
+   },
+   {
+    "criterio": "Descida controlada",
+    "como": "Tempo de descida.",
+    "limites": "ok ≥ 1,5 s · alterado < 1 s",
+    "peso": 10
+   }
+  ],
+  "armadilhas": [
+   "O sistema mostra sinais indiretos; a classificação (normal, sutil, evidente) é feita olhando a escápula.",
+   "Roupa cobrindo as costas impede a observação.",
+   "Discinesia também aparece em pessoas sem dor: interprete com os sintomas."
+  ],
+  "perguntas": [
+   {
+    "p": "Quando a discinesia é classificada como evidente?",
+    "r": "Quando os sinais aparecem em 3 ou mais de 5 repetições (McClure 2009), confirmados olhando a escápula."
+   },
+   {
+    "p": "Que músculos você testaria diante de encolhimento do ombro na elevação?",
+    "r": "Serrátil anterior e trapézio inferior (e o comprimento do peitoral menor)."
+   }
+  ],
+  "mapa": {
+   "elev_*": "amplitude_ombro",
+   "encolhe_dif": "discinesia",
+   "atraso": "discinesia",
+   "assimetria": "amplitude_ombro",
+   "cotovelo": "compensacao_ombro",
+   "tronco": "compensacao_ombro",
+   "descida": "controle_excentrico"
+  }
+ },
+ "ckcuest": {
+  "nome": "CKCUEST",
+  "simples": "Toques em prancha",
+  "objetivo": "Medir a estabilidade e a resistência do membro superior em cadeia fechada (toques em 15 s).",
+  "paciente": "Em posição de flexão, você toca uma mão na outra o mais rápido que conseguir por 15 segundos. O teste mede a estabilidade dos ombros.",
+  "treinador": "Valores baixos se associam a mais lesões de ombro em atletas de contato e overhead.",
+  "avalia": [
+   "Estabilidade e resistência do complexo do ombro em cadeia fechada",
+   "Potência do membro superior (normalizada pela massa)"
+  ],
+  "indicacoes": [
+   "Atletas overhead e de contato",
+   "Retorno ao esporte após lesão de ombro"
+  ],
+  "execucao": [
+   "Mãos a 91,4 cm (fitas no chão), posição de flexão (mulheres podem usar joelhos, conforme o protocolo).",
+   "Tocar a mão de apoio com a outra e voltar, alternando, por 15 s; 3 tentativas.",
+   "Celular no chão à frente da cabeça ou de cima, pegando as duas mãos e as fitas."
+  ],
+  "biomecanica": "Em cadeia fechada, os estabilizadores da escápula e o manguito rotador mantêm o ombro centrado enquanto o tronco transfere o peso rapidamente de um braço para o outro.",
+  "medidas": [
+   {
+    "criterio": "Toques em 15 s",
+    "como": "Média das tentativas.",
+    "limites": "< 21 toques = maior risco; mudança mínima 3-4 toques",
+    "peso": 0
+   },
+   {
+    "criterio": "Escore normalizado",
+    "como": "Toques ÷ estatura em polegadas.",
+    "limites": "ativos: homens 0,40 · mulheres 0,44",
+    "peso": 0
+   },
+   {
+    "criterio": "Potência",
+    "como": "Toques × 68% da massa ÷ 15.",
+    "limites": "ativos: homens 84,5 · mulheres 72,6",
+    "peso": 0
+   }
+  ],
+  "armadilhas": [
+   "Padronize a posição (joelhos ou pés) entre sessões.",
+   "Toques que não chegam à mão não contam."
+  ],
+  "perguntas": [
+   {
+    "p": "Um atleta fez 19 toques. Como interpretar?",
+    "r": "Abaixo de 21 toques, valor associado a maior risco de lesão no ombro; treinar e reavaliar (mudança mínima de 3-4 toques)."
+   }
+  ],
+  "calculadora": [
+   "ckcuest"
+  ],
+  "mapa": {
+   "toques": "ckcuest",
+   "tronco": "estabilidade_ombros"
+  },
+  "mapa_medidas": {
+   "ckcuest_*": "ckcuest"
+  },
+  "registro": [
+   "Toques em cada tentativa de 15 s",
+   "Altura (cm) e massa (kg) para o escore normalizado e a potência"
+  ]
+ },
+ "ybt_uq": {
+  "nome": "Y-Balance de membro superior (YBT-UQ)",
+  "simples": "Alcances com o braço em prancha",
+  "objetivo": "Avaliar a estabilidade e a mobilidade do membro superior em cadeia fechada.",
+  "paciente": "Em prancha apoiado numa mão, você alcança o mais longe possível com a outra em três direções.",
+  "treinador": "Mostra a estabilidade do ombro com o peso do corpo, importante em esportes de contato e overhead.",
+  "calculadora": [
+   "ybt_uq"
+  ],
+  "mapa": {},
+  "mapa_medidas": {
+   "ybtuq_*": "desempenho_ombro"
+  },
+  "avalia": [
+   "Estabilidade do ombro com o peso do corpo (cadeia fechada)",
+   "Mobilidade do ombro e da coluna torácica no alcance",
+   "Controle do tronco em prancha"
+  ],
+  "indicacoes": [
+   "Atletas overhead e de contato",
+   "Retorno ao esporte após lesão de ombro",
+   "Comparar os dois braços nas reavaliações"
+  ],
+  "execucao": [
+   "Medir o comprimento do braço: de C7 à ponta do dedo médio, com o braço abduzido a 90° e o cotovelo estendido.",
+   "Prancha com os pés afastados na largura do quadril e a mão de apoio no centro do aparelho (ou das fitas no chão).",
+   "Com a outra mão, alcançar o mais longe possível nas direções medial, inferolateral e superolateral, voltando ao centro sem apoiar a mão livre.",
+   "Treinar 2 vezes e registrar 3 tentativas válidas por direção (vale a maior). Repetir com o outro braço de apoio."
+  ],
+  "registro": [
+   "Comprimento do braço (cm)",
+   "As 3 tentativas de cada direção (medial, inferolateral, superolateral) com cada braço de apoio"
+  ],
+  "biomecanica": "Com a mão apoiada, os estabilizadores da escápula (serrátil anterior e trapézio) e o manguito rotador mantêm o ombro centrado enquanto o tronco gira e se desloca para o alcance. O alcance superolateral exige mais mobilidade do ombro e da coluna torácica; o inferolateral, mais controle do tronco.",
+  "medidas": [
+   {
+    "criterio": "Alcance por direção",
+    "como": "Maior alcance ÷ comprimento do braço × 100.",
+    "limites": "compare com o outro braço e com a sessão anterior",
+    "peso": 0
+   },
+   {
+    "criterio": "Composto",
+    "como": "Soma das três direções ÷ (3 × comprimento do braço) × 100.",
+    "limites": "≈ 81-82% (apostila)",
+    "peso": 0
+   },
+   {
+    "criterio": "Assimetria",
+    "como": "Diferença em cm entre os braços, em cada direção.",
+    "limites": "quanto menor, melhor",
+    "peso": 0
+   }
+  ],
+  "armadilhas": [
+   "Apoiar a mão livre, tirar os pés do lugar ou perder a prancha invalida a tentativa.",
+   "Empurrar o indicador do aparelho com impulso, em vez de alcançar com controle, aumenta o valor.",
+   "Com muitas tentativas a fadiga reduz o alcance: descanse entre os braços."
+  ],
+  "perguntas": [
+   {
+    "p": "Por que normalizar o alcance pelo comprimento do braço?",
+    "r": "Para comparar pessoas de tamanhos diferentes: o mesmo alcance em cm vale menos para quem tem o braço mais longo."
+   },
+   {
+    "p": "Qual direção depende mais da mobilidade do ombro e da coluna torácica?",
+    "r": "A superolateral: o tronco gira e o braço vai para cima e para trás."
+   }
+  ],
+  "referencias": [
+   "Gorman PP et al. J Strength Cond Res 2012;26(11):3043-8 (Upper Quarter Y-Balance Test).",
+   "Apostila Moving Academy - YBT-UQ."
+  ]
+ },
+ "sspt": {
+  "nome": "Arremesso unilateral sentado (SSPT)",
+  "simples": "Arremesso sentado",
+  "objetivo": "Medir a potência de arremesso de cada braço e a simetria.",
+  "paciente": "Sentado, você arremessa uma bola com um braço de cada vez. Comparamos a distância dos dois lados.",
+  "treinador": "Mostra a potência do braço e a diferença entre os lados.",
+  "calculadora": [
+   "sspt",
+   "smbt"
+  ],
+  "mapa": {},
+  "mapa_medidas": {
+   "sspt_*": "desempenho_ombro",
+   "smbt_*": "desempenho_ombro",
+   "lsi_sspt": "desempenho_ombro"
+  },
+  "avalia": [
+   "Potência do membro superior, braço a braço",
+   "Simetria entre os braços"
+  ],
+  "indicacoes": [
+   "Retorno ao esporte após lesão de ombro ou cotovelo",
+   "Atletas de arremesso e overhead"
+  ],
+  "execucao": [
+   "Sentado no chão com as costas apoiadas na parede e as pernas estendidas (ou conforme o protocolo da apostila).",
+   "Bola junto ao ombro, cotovelo dobrado; empurrar à frente o mais longe possível com um braço, sem tirar as costas da parede. Use sempre a mesma bola.",
+   "1-2 arremessos de treino e 3 válidos por braço; vale o maior.",
+   "Medir da parede até o primeiro toque da bola no chão."
+  ],
+  "registro": [
+   "Os 3 arremessos de cada braço (cm)",
+   "Lado acometido, se houver",
+   "No SMBT (bilateral), os 3 arremessos com as duas mãos (cm)"
+  ],
+  "biomecanica": "Com o tronco apoiado na parede, a distância depende sobretudo da extensão do cotovelo, da flexão do ombro e da estabilidade da escápula: o teste isola a potência do membro superior, sem a ajuda das pernas e do tronco.",
+  "medidas": [
+   {
+    "criterio": "Distância por braço",
+    "como": "Maior arremesso válido (cm).",
+    "limites": "mudança mínima 43-46 cm (apostila)",
+    "peso": 0
+   },
+   {
+    "criterio": "Simetria (LSI)",
+    "como": "Acometido ÷ não acometido × 100 (sem lado acometido: menor ÷ maior).",
+    "limites": "meta ≥ 90%; o lado dominante costuma ir mais longe",
+    "peso": 0
+   }
+  ],
+  "armadilhas": [
+   "Tirar as costas da parede ou girar o tronco soma a potência do tronco ao arremesso.",
+   "O lado dominante costuma arremessar mais: interprete a simetria sabendo qual é o dominante.",
+   "Bola, posição ou superfície diferentes entre as sessões invalidam a comparação."
+  ],
+  "perguntas": [
+   {
+    "p": "Por que o tronco fica apoiado na parede?",
+    "r": "Para isolar a potência do membro superior; sem o apoio, o tronco ajuda no arremesso."
+   },
+   {
+    "p": "Uma diferença de 30 cm entre duas sessões é melhora real?",
+    "r": "Não dá para afirmar: é menor que a mudança mínima detectável (43-46 cm). Repita nas mesmas condições."
+   }
+  ],
+  "referencias": [
+   "Chmielewski TL et al. Int J Sports Phys Ther 2014 (seated single-arm shot-put test).",
+   "Apostila Moving Academy - testes de arremesso."
+  ]
+ },
+ "ash": {
+  "nome": "Athletic Shoulder Test (ASH)",
+  "simples": "Força do ombro em I, Y e T",
+  "objetivo": "Medir a força isométrica do ombro em três posições (I, Y e T).",
+  "paciente": "Deitado de bruços, você empurra com o braço em três posições. Medimos a força de cada lado.",
+  "treinador": "Mostra a força do ombro em posições de esporte e a diferença entre os lados.",
+  "calculadora": [
+   "ash"
+  ],
+  "mapa": {},
+  "mapa_medidas": {
+   "ash_*": "desempenho_ombro",
+   "lsi_ash_*": "desempenho_ombro"
+  },
+  "avalia": [
+   "Força isométrica do ombro em posições de esporte (I, Y e T)",
+   "Simetria entre os braços",
+   "Transmissão de força pela escápula com o braço elevado"
+  ],
+  "indicacoes": [
+   "Esportes de contato e overhead (rúgbi, vôlei, handebol, natação)",
+   "Retorno ao esporte após lesão de ombro",
+   "Triagem de pré-temporada"
+  ],
+  "execucao": [
+   "Deitado de bruços, testa apoiada, braço estendido com a mão sobre a plataforma de força (ou o dinamômetro).",
+   "Posições: I (braço acima da cabeça, na linha do corpo), Y (cerca de 135°) e T (90°, braço para o lado).",
+   "Empurrar com força máxima por cerca de 3 s, sem tirar a testa do apoio; 3 tentativas por posição e braço.",
+   "Registrar o pico de força (N) e a massa corporal para normalizar (N/kg)."
+  ],
+  "registro": [
+   "Massa corporal (kg)",
+   "Pico de força (N) em I, Y e T, de cada braço"
+  ],
+  "biomecanica": "Com o braço elevado, a força que chega à mão passa pela escápula e pelo manguito rotador: o teste mostra a capacidade de transmitir força pelo ombro nas posições de bloqueio, arremesso e queda sobre o braço.",
+  "medidas": [
+   {
+    "criterio": "Força por posição",
+    "como": "Pico de força ÷ massa corporal (N/kg), em I, Y e T.",
+    "limites": "mudança mínima 13,2-25,9 N (apostila)",
+    "peso": 0
+   },
+   {
+    "criterio": "Simetria (LSI) por posição",
+    "como": "Acometido ÷ não acometido × 100.",
+    "limites": "meta ≥ 90%",
+    "peso": 0
+   }
+  ],
+  "armadilhas": [
+   "Levantar a testa ou o tronco muda a posição e o resultado.",
+   "Sem plataforma de força, use sempre o mesmo dinamômetro, na mesma posição.",
+   "Dor durante o teste: pare e registre."
+  ],
+  "perguntas": [
+   {
+    "p": "Por que normalizar a força pela massa corporal?",
+    "r": "Para comparar atletas de tamanhos diferentes e acompanhar quem ganhou ou perdeu peso."
+   },
+   {
+    "p": "Em qual posição a escápula precisa trabalhar mais para transmitir a força?",
+    "r": "Na posição I, com o braço acima da cabeça, a escápula precisa rodar para cima e se estabilizar para a força chegar à mão."
+   }
+  ],
+  "referencias": [
+   "Ashworth B et al. BMJ Open Sport Exerc Med 2018 (Athletic Shoulder Test).",
+   "Apostila Moving Academy - ASH."
+  ]
+ },
+ "gird": {
+  "nome": "Rotação do ombro (GIRD)",
+  "simples": "Rotação do ombro",
+  "objetivo": "Medir a perda de rotação interna do ombro dominante e a rotação total.",
+  "paciente": "Medimos quanto cada ombro roda para dentro e para fora.",
+  "treinador": "Perda de rotação interna do braço de arremesso se associa a lesão; ajuda a dosar o volume de arremessos.",
+  "calculadora": [
+   "gird"
+  ],
+  "mapa": {},
+  "mapa_medidas": {
+   "gird": "gird",
+   "deficit_rotacao_total": "gird",
+   "rotacao_total_*": "gird"
+  },
+  "avalia": [
+   "Rotação interna e externa do ombro",
+   "Perda de rotação interna do lado dominante (GIRD)",
+   "Rotação total (interna + externa) dos dois lados"
+  ],
+  "indicacoes": [
+   "Atletas de arremesso e overhead (beisebol, vôlei, handebol, tênis)",
+   "Dor no ombro ou no cotovelo de quem arremessa",
+   "Ajudar a dosar o volume de arremessos"
+  ],
+  "execucao": [
+   "Decúbito dorsal, ombro a 90° de abdução e cotovelo a 90°, com o braço apoiado (uma toalha mantém o úmero no plano da escápula).",
+   "Estabilizar a escápula com a mão e rodar o braço passivamente até a escápula começar a se mover.",
+   "Medir com goniômetro ou inclinômetro a rotação interna e a externa dos dois ombros; 2-3 medidas, sempre pelo mesmo critério (maior ou média).",
+   "Anotar qual é o lado dominante."
+  ],
+  "registro": [
+   "Lado dominante",
+   "Rotação interna e rotação externa (°) de cada ombro"
+  ],
+  "biomecanica": "Em quem arremessa, o úmero do lado dominante costuma ter mais retroversão e a cápsula posterior fica mais rígida: a rotação interna diminui e a externa aumenta. Se a rotação total se mantém, tende a ser adaptação; quando a rotação interna cai mais do que a externa ganha, a rotação total diminui, e esse déficit se associa a mais lesões no ombro e no cotovelo.",
+  "medidas": [
+   {
+    "criterio": "GIRD",
+    "como": "Rotação interna do lado não dominante − a do dominante.",
+    "limites": "≥ 20° = GIRD · 15-19° = atenção (apostila)",
+    "peso": 0
+   },
+   {
+    "criterio": "Déficit de rotação total",
+    "como": "(RI + RE do não dominante) − (RI + RE do dominante).",
+    "limites": "> 5° = déficit (apostila)",
+    "peso": 0
+   }
+  ],
+  "armadilhas": [
+   "Sem estabilizar a escápula, ela compensa e a rotação parece maior.",
+   "Logo depois de arremessar, a rotação interna cai temporariamente: padronize o momento da medida.",
+   "GIRD com rotação total preservada pode ser adaptação, não problema."
+  ],
+  "perguntas": [
+   {
+    "p": "Um arremessador tem RI 40° e RE 120° no ombro dominante, e RI 60° e RE 100° no outro. Ele tem GIRD? E déficit de rotação total?",
+    "r": "GIRD = 60 − 40 = 20°: sim. Rotação total: 160° nos dois lados, sem déficit. O padrão é compatível com adaptação; acompanhe."
+   },
+   {
+    "p": "Por que estabilizar a escápula durante a medida?",
+    "r": "Sem isso, a escápula inclina e o movimento parece maior do que a rotação da articulação do ombro."
+   }
+  ],
+  "referencias": [
+   "Wilk KE et al. Am J Sports Med 2011;39(2):329-35 (GIRD e rotação total em arremessadores).",
+   "Apostila Moving Academy - GIRD."
+  ]
+ },
+ "forca": {
+  "nome": "Força (dinamômetro e isocinético)",
+  "simples": "Teste de força",
+  "objetivo": "Comparar a força entre os lados (LSI) e calcular razões como isquiotibiais:quadríceps.",
+  "paciente": "Medimos a força de músculos importantes nos dois lados para ver se estão parecidos.",
+  "treinador": "Força simétrica é critério central para voltar ao esporte.",
+  "calculadora": [
+   "forca"
+  ],
+  "mapa": {},
+  "mapa_medidas": {
+   "forca_*": "deficit_forca",
+   "lsi_forca_*": "deficit_forca",
+   "razao_iq_*": "deficit_forca"
+  },
+  "avalia": [
+   "Força de grupos musculares dos dois lados",
+   "Simetria entre os membros (LSI)",
+   "Equilíbrio entre músculos (razões isquiotibiais:quadríceps e rotação externa:interna)"
+  ],
+  "indicacoes": [
+   "Retorno ao esporte após LCA e outras cirurgias",
+   "Acompanhar o fortalecimento",
+   "Ombro do atleta overhead (rotadores)"
+  ],
+  "execucao": [
+   "Escolha o aparelho (dinamômetro manual, célula de carga ou isocinético) e use o mesmo em todas as sessões.",
+   "Padronize posição, ângulo da articulação, apoio e ponto de aplicação; estabilize o segmento com cinto quando possível.",
+   "Aquecer, explicar e fazer 1-2 tentativas submáximas; depois 3 contrações máximas de 3-5 s com descanso, começando pelo lado não acometido.",
+   "Registrar o maior valor de cada lado, com a unidade (N, kg ou Nm)."
+  ],
+  "registro": [
+   "Grupo muscular e unidade (N, kg ou Nm)",
+   "Maior valor de cada lado",
+   "Lado acometido, se houver"
+  ],
+  "biomecanica": "Força simétrica não garante bom movimento, mas a assimetria mostra onde a carga ainda não chega. Após o LCA, o déficit de quadríceps reduz a absorção do impacto e muda o padrão de salto; no ombro, os rotadores externos freiam o braço no fim do arremesso.",
+  "medidas": [
+   {
+    "criterio": "LSI",
+    "como": "Acometido ÷ não acometido × 100 (sem lado acometido: menor ÷ maior).",
+    "limites": "meta ≥ 90% · 80-89% = atenção",
+    "peso": 0
+   },
+   {
+    "criterio": "Razão I:Q",
+    "como": "Isquiotibiais ÷ quadríceps do mesmo lado.",
+    "limites": "convencional ≈ 0,5-0,8 (varia com a velocidade e o aparelho)",
+    "peso": 0
+   },
+   {
+    "criterio": "Razão RE:RI",
+    "como": "Rotação externa ÷ rotação interna × 100.",
+    "limites": "≈ 66-75% em atletas overhead · < 60% = alterado",
+    "peso": 0
+   }
+  ],
+  "armadilhas": [
+   "O dinamômetro manual depende da força do avaliador: em pessoas fortes, use cinto ou célula de carga.",
+   "Aparelhos ou posições diferentes entre as sessões invalidam a comparação.",
+   "LSI alto pode esconder perda nos dois lados: compare também com a primeira avaliação ou com valores normalizados pela massa."
+  ],
+  "perguntas": [
+   {
+    "p": "Um paciente pós-LCA tem quadríceps de 180 N no lado operado e 220 N no outro. Qual o LSI e o que ele indica?",
+    "r": "LSI = 180 ÷ 220 × 100 ≈ 82%: abaixo da meta de 90%. Ainda há déficit de força para o retorno ao esporte."
+   },
+   {
+    "p": "Por que um LSI de 95% pode enganar?",
+    "r": "Se o lado não operado também perdeu força no período de menos treino, os dois lados estão fracos e a razão parece boa. Compare com a força de antes da lesão ou com valores normalizados pela massa."
+   }
+  ],
+  "referencias": [
+   "Kyritsis P et al. Br J Sports Med 2016;50(15):946-51 (critérios de alta após LCA).",
+   "Wellsandt E et al. J Orthop Sports Phys Ther 2017;47(5):334-8 (LSI pode superestimar a função após LCA)."
+  ]
+ }
+}

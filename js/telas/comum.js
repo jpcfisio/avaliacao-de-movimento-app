@@ -1,0 +1,74 @@
+// Peças comuns das telas: faixa de abertura, ícones, resumo de cada avaliação e imagens guardadas.
+import { esc, dataBR, f, idade } from "../util.js";
+import * as db from "../db.js";
+import * as C from "../motor/conteudo.js";
+import { CALCULO, video } from "../catalogo.js";
+
+export const ICONE = {
+  video: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg>`,
+  camera: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="4"/><path d="M4 7h3l2-3h6l2 3h3v13H4z"/></svg>`,
+  calculo: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21H3z"/><path d="m7 13 2 2m1-5 2 2m1-5 2 2"/></svg>`,
+  bateria: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>`,
+};
+export const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#EC5A2B"/><g fill="none" stroke="#F4F0E6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="33" cy="13" r="4.5" fill="#F4F0E6" stroke="none"/><path d="M33 21 31 36l-9 7-3 10M31 36l8 7 1 11M21 27l12-6 11 7"/></g></svg>`;
+
+// faixa verde no alto da tela
+export function abre({ titulo, sub = "", volta = null, acoes = "" }) {
+  return `<section class="band abre"><div class="miolo">${volta ? `<a class="volta" href="${esc(volta[0])}">← ${esc(volta[1])}</a>` : ""}
+    <div><h1>${esc(titulo)}</h1>${sub ? `<p>${sub}</p>` : ""}</div>${acoes ? `<div class="abre-linha">${acoes}</div>` : ""}</div></section>`;
+}
+
+export function descPaciente(p) {
+  const i = idade(p.nascimento);
+  return [i !== null ? `${i} anos` : null, p.esporte, p.queixa].filter(Boolean).map(esc).join(" · ");
+}
+
+// uma linha curta para listar uma avaliação
+export function resumoRec(r) {
+  const d = r.resultado || {};
+  if (r.tipo === "video") {
+    const lados = Object.entries(d.resumo?.lados || {});
+    const notas = lados.map(([l, s]) => `${l === "G" ? "" : `${l} `}${s.nota ?? "—"}`).join(" · ");
+    const ach = lados.flatMap(([, s]) => s.achados || []).length;
+    return `nota ${notas}${ach ? ` · ${ach} achado${ach > 1 ? "s" : ""}` : " · sem achados"}`;
+  }
+  if (r.tipo === "calculo") {
+    const ms = d.medidas || [];
+    const alt = ms.filter(m => m.status === "alterado").length, at = ms.filter(m => m.status === "atencao").length;
+    return `${ms.length} medida${ms.length !== 1 ? "s" : ""}${alt ? ` · ${alt} alterada${alt > 1 ? "s" : ""}` : ""}${at ? ` · ${at} em atenção` : ""}`;
+  }
+  if (r.tipo === "bateria") return `${d.decisao?.rotulo || ""}`;
+  return "";
+}
+export function stRec(r) {
+  const d = r.resultado || {};
+  if (r.tipo === "bateria") return d.decisao?.cor || "info";
+  if (r.tipo === "calculo") return (d.medidas || []).some(m => m.status === "alterado") ? "alterado" : ((d.medidas || []).some(m => m.status === "atencao") ? "atencao" : "ok");
+  const ach = Object.values(d.resumo?.lados || {}).flatMap(s => s.achados || []);
+  return ach.some(a => a.alterado) ? "alterado" : (ach.length ? "atencao" : "ok");
+}
+export const iconeRec = r => (r.tipo === "video" ? (r.origem === "camera" ? ICONE.camera : ICONE.video) : ICONE[r.tipo] || "");
+export function nomeRec(r) {
+  if (r.nome) return r.nome;
+  const d = r.resultado || {};
+  if (r.tipo === "calculo") return CALCULO.find(c => c.chave === d.teste)?.nome || d.nome || d.teste;
+  return d.nome || video(d.teste)?.nome || d.teste;
+}
+
+// sessões: avaliações agrupadas por data (mais recente primeiro)
+export function sessoes(recs) {
+  const m = new Map();
+  for (const r of recs) { const k = r.data || "sem data"; if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
+  return [...m.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1));
+}
+
+// URLs das imagens guardadas (pior/melhor repetição) de uma lista de avaliações
+export async function imagens(recs) {
+  const m = new Map();
+  for (const r of recs) for (const id of Object.values(r.quadros || {})) if (id && !m.has(id)) { const u = await db.urlArquivo(id); if (u) m.set(id, u); }
+  return m;
+}
+
+export function nomeFicha(cod) { const [, fi] = C.ficha(cod); return fi?.nome || cod; }
+export const dataTxt = d => dataBR(d);
+export { f };
