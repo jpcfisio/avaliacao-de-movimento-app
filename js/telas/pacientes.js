@@ -49,7 +49,7 @@ export async function inicio(el, p, q) {
       <section class="band"><div class="miolo"><div class="cartoes">
         <a class="card" href="#/biblioteca"><h3>Biblioteca dos testes</h3><p class="meta">Como filmar, execução, biomecânica, critérios, armadilhas e perguntas de estudo de cada teste.</p></a>
         <a class="card" href="#/avaliar"><h3>Testes disponíveis</h3><p class="meta">10 testes por vídeo, 11 testes medidos e 5 baterias de critérios de retorno e triagem.</p></a>
-        <a class="card" href="#/livre"><h3>Avaliação livre</h3><p class="meta">Qualquer movimento, sem protocolo: ângulos de todas as articulações ao vivo ou no vídeo, goniômetro em foto e comparação de dois vídeos.</p></a>
+        <a class="card" href="#/livre"><h3>Avaliação livre</h3><p class="meta">Qualquer movimento, em qualquer posição: o app reconhece o movimento e mede a amplitude com o goniômetro na tela, ao vivo ou no vídeo. Goniômetro em foto e comparação de dois vídeos.</p></a>
         <a class="card" href="#/ajustes"><h3>Seus dados no laudo</h3><p class="meta">Nome, registro profissional e serviço para assinar os documentos. Backup em arquivo.</p></a>
       </div></div></section>`;
     $("#exemplo", el).onclick = async () => {

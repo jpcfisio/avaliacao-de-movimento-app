@@ -7,7 +7,7 @@ import { evolucao } from "./motor/evolucao.js";
 import { PROTOCOLOS } from "./motor/analisar.js";
 import { esc, f, fu, dataBR, cap, plural, idade } from "./util.js";
 import { montar, serieTempo, evolucaoSVG, seriesLados, COR_LADO } from "./graficos.js";
-import { FAMILIA, GRUPOS, def, seriesLivre, descompactarXY, contextoSerie, ladoDe } from "./motor/livre.js";
+import { FAMILIA, GRUPOS, def, seriesLivre, descompactarXY, contextoSerie, ladoDe, POSTURAS, fraseMovimento, comparaReferencia, amplitudeMov } from "./motor/livre.js";
 
 const ROT_ST = { ok: "ok", atencao: "atenção", alterado: "alterado", sem_dado: "sem dado", info: "—" };
 const NOME_L = { D: "direita", E: "esquerda", G: "geral" };
@@ -213,7 +213,7 @@ export function tabelaLivre(angulos, { tela = false } = {}) {
   };
   const linhas = [];
   for (const [g, nomeG] of GRUPOS) {
-    const ids = [...por.keys()].filter(id => FAMILIA[id]?.grupo === g);
+    const ids = [...por.keys()].filter(id => FAMILIA[id]?.grupo === g && Object.values(por.get(id)).some(a => a.amplitude !== null && a.amplitude !== undefined));
     if (!ids.length) continue;
     linhas.push(`<tr class="grupo"><th colspan="4">${esc(nomeG)}</th></tr>`);
     for (const id of ids) {
@@ -233,7 +233,7 @@ export function seriesDoReplay(rec) {
   if (!R?.xy || !d?.vista) return null;
   const xy = descompactarXY(R.xy);
   const ctx = contextoSerie(xy, R.n, R.fps);
-  return { xy, ctx, S: seriesLivre(xy, R.n, R.fps, d.vista, ctx) };
+  return { xy, ctx, S: seriesLivre(xy, R.n, R.fps, d.vista, ctx, d.postura || null) };
 }
 
 // gráficos dos ângulos escolhidos (um por família, com os dois lados)
@@ -241,7 +241,7 @@ export function graficosLivre(D, rec, series, ids, { aoClicar = null, guardar = 
   const d = rec.resultado, R = rec.replay;
   D.add(`<div class="evo-grade">`);
   for (const id of ids) {
-    const F = FAMILIA[id], df = F ? def(F, d.vista) : null;
+    const F = FAMILIA[id], df = F ? def(F, d.vista, d.postura || null) : null;
     if (!df) continue;
     const linhas = series.S.filter(s => s.id === id).map(s => ({ lado: s.lado, serie: s.serie }));
     D.add(`<div class="evo-item"><h3>${esc(df.nome)} <small>(${esc(df.medida)})</small></h3>${F.lados ? `<p class="legenda"><span><span class="pt" style="--c:var(--cor-d)"></span>direito</span><span><span class="pt" style="--c:var(--cor-e)"></span>esquerdo</span></p>` : ""}<p class="sinal-txt">${esc(df.sinal)}</p>`);
@@ -254,9 +254,10 @@ export function graficosLivre(D, rec, series, ids, { aoClicar = null, guardar = 
 
 export function blocoLivre(D, rec, imgs = new Map(), { titulo = true, imagens = true } = {}) {
   const d = rec.resultado || {};
-  const sub = [d.vista ? `vista ${d.vista}` : null, ORIGEM_LIVRE[rec.origem], d.duracao ? `${f(d.duracao, 1)} s` : null].filter(Boolean).join(" · ");
+  const sub = [POSTURAS[d.postura]?.em, d.vista ? `vista ${d.vista}` : null, ORIGEM_LIVRE[rec.origem], d.duracao ? `${f(d.duracao, 1)} s` : null].filter(Boolean).join(" · ");
   if (titulo) D.add(`<h2 class="teste-tit">${esc(rec.nome || "Avaliação livre")} <small>${esc(sub)}</small></h2>`);
-  if (d.angulos?.length) D.add(`<p class="nota">Medidas 2D de todas as articulações, sem critérios de normalidade: a interpretação é do profissional. Sinal e significado de cada ângulo na tabela.</p>`);
+  if ((d.movimentos || []).length) D.add(`<h3>Amplitude de movimento <small>movimento reconhecido no vídeo</small></h3>`, tabelaMovimentos(d));
+  if (d.angulos?.length) D.add(`<p class="nota">Medidas 2D de todas as articulações. A amplitude de movimento é comparada com a referência de adultos (AAOS); os outros ângulos não têm critério de normalidade: a interpretação é do profissional. Sinal e significado de cada ângulo na tabela.</p>`);
   if (imagens) {
     const figs = [];
     if (rec.quadros?.extremo && imgs.get(rec.quadros.extremo)) figs.push([imgs.get(rec.quadros.extremo), rec.legendas?.extremo || ""]);
@@ -264,11 +265,86 @@ export function blocoLivre(D, rec, imgs = new Map(), { titulo = true, imagens = 
     if (figs.length) D.add(`<h3>Momentos</h3><div class="quadros">${figs.map(([u, leg]) => `<figure><img src="${u}" alt="${esc(leg || "Momento do movimento")}"><figcaption>${esc(leg)}</figcaption></figure>`).join("")}</div>`);
   }
   const series = d.angulos?.length ? seriesDoReplay(rec) : null;
-  const ids = (d.selecionados || []).filter(id => FAMILIA[id] && def(FAMILIA[id], d.vista)).slice(0, 6);
+  const ids = (d.selecionados || []).filter(id => FAMILIA[id] && def(FAMILIA[id], d.vista, d.postura || null)).slice(0, 6);
   if (series && ids.length) { D.add(`<h3>Ao longo do vídeo</h3>`); graficosLivre(D, rec, series, ids); }
   if (d.angulos?.length) D.add(`<h3>Todos os ângulos <small>mínimo a máximo, amplitude e média de cada lado</small></h3>`, tabelaLivre(d.angulos));
   blocoGoniometria(D, rec, imgs, { imagens });
   if ((d.avisos || []).length) D.add(`<h3>Observações</h3><ul class="lista nota">${d.avisos.map(a => `<li>${esc(a)}</li>`).join("")}</ul>`);
+}
+
+// amplitude de um movimento: "128° de flexão"
+const ampTexto = m => { const a = amplitudeMov(m); return a.graus === null ? "—" : `${f(a.graus, 0)}°${a.de ? ` ${a.de}` : ""}`; };
+const LADO_TXT = { D: "direito", E: "esquerdo" };
+// movimentos reconhecidos numa avaliação livre: amplitude (posição final), referência, outro lado e repetições
+export function tabelaMovimentos(d) {
+  const ms = d.movimentos || [];
+  if (!ms.length) return "";
+  const linhas = ms.map(m => {
+    const cr = comparaReferencia(m), o = m.outro;
+    let outro = "—";
+    if (o && o.moveu) {
+      const dif = Number.isFinite(m.adm) && Number.isFinite(o.adm) ? ` · diferença ${f(Math.abs(m.adm - o.adm), 0)}°` : "";
+      outro = `${LADO_TXT[o.lado]}: ${ampTexto({ ...m, pico: o.pico, adm: o.adm })}${o.confiavel ? "" : " (estimado)"}${dif}`;
+    } else if (o) outro = `${LADO_TXT[o.lado]}: não se moveu`;
+    const avisos = [!m.confiavel && m.motivo ? m.motivo : null, m.plano !== null && m.plano < 0.6 ? "saiu do plano da câmera" : null].filter(Boolean);
+    return `<tr><td data-l="Movimento"><b>${esc(fraseMovimento(m))}</b>${avisos.length ? `<br><small class="nota">⚠ ${esc(avisos.join("; "))}</small>` : ""}</td><td data-l="Amplitude"><b>${esc(ampTexto(m))}</b>${m.reps > 1 ? `<br><small class="nota">${m.reps} repetições</small>` : ""}</td><td data-l="Referência">${m.ref === null ? "—" : `${m.ref}°`}${cr.texto ? `<br><small class="nota">${esc(cr.texto)}</small>` : ""}</td><td data-l="Outro lado">${esc(outro)}</td></tr>`;
+  });
+  return `<div class="rolar"><table class="stack"><thead><tr><th>Movimento</th><th>Amplitude</th><th>Referência</th><th>Outro lado</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div>`;
+}
+// amplitude de movimento de várias avaliações livres juntas: cada movimento (articulação e sentido) com o melhor
+// valor de cada lado (o confiável ganha; entre iguais, a maior amplitude)
+export function goniometriaSessao(livres) {
+  const por = new Map();
+  for (const r of livres) {
+    for (const m of r.resultado?.movimentos || []) {
+      const chave = [m.id, m.mov, m.suf || "", m.modo].join("|");
+      if (!por.has(chave)) por.set(chave, { chave, id: m.id, nome: m.nome, mov: m.mov, suf: m.suf || "", modo: m.modo, pos: m.pos, neg: m.neg, dir: m.dir, ref: m.ref, D: null, E: null, G: null, posturas: new Set() });
+      const lin = por.get(chave);
+      const cands = [{ lado: m.lado, adm: m.adm, pico: m.pico, confiavel: m.confiavel !== false, data: r.data }];
+      if (m.outro?.moveu) cands.push({ lado: m.outro.lado, adm: m.outro.adm, pico: m.outro.pico, confiavel: m.outro.confiavel !== false, data: r.data });
+      for (const c of cands) {
+        if (!Number.isFinite(c.adm)) continue;
+        const a = lin[c.lado];
+        if (!a || (c.confiavel && !a.confiavel) || (c.confiavel === a.confiavel && c.adm > a.adm)) lin[c.lado] = c;
+      }
+      if (m.postura) lin.posturas.add(m.postura);
+    }
+  }
+  return [...por.values()].filter(l => l.D || l.E || l.G);
+}
+const nomeMov = l => cap(fraseMovimento({ ...l, lado: "G" }));
+export function tabelaGoniometria(linhas) {
+  if (!linhas.length) return "";
+  const cel = (l, c, rot, span = 1) => {
+    if (!c) return `<td data-l="${rot}"${span > 1 ? ` colspan="${span}"` : ""}>—</td>`;
+    const cr = comparaReferencia({ ...l, pico: c.pico, adm: c.adm });
+    return `<td data-l="${rot}"${span > 1 ? ` colspan="${span}"` : ""}><b>${esc(ampTexto({ ...l, pico: c.pico, adm: c.adm }))}</b>${cr.pct !== null ? ` <small class="nota">(${cr.pct}%)</small>` : (cr.texto && l.ref === 0 ? `<br><small class="nota">${esc(cr.texto)}</small>` : "")}${c.confiavel ? "" : `<br><small class="nota">⚠ estimado</small>`}</td>`;
+  };
+  const lin = linhas.map(l => {
+    const pos = [...l.posturas].map(k => POSTURAS[k]?.em).filter(Boolean).join(", ");
+    const nome = `<b>${esc(nomeMov(l))}</b>${pos ? `<br><small class="nota">${esc(pos)}</small>` : ""}`;
+    const ref = l.ref === null || l.ref === undefined ? "—" : (l.ref === 0 ? "0° (extensão completa)" : `${l.ref}°`);
+    if (l.G) return `<tr><td data-l="Movimento">${nome}</td>${cel(l, l.G, "Corpo", 2)}<td data-l="Diferença">—</td><td data-l="Referência">${esc(ref)}</td></tr>`;
+    const dif = l.D && l.E ? `${f(Math.abs(l.D.adm - l.E.adm), 0)}°` : "—";
+    return `<tr><td data-l="Movimento">${nome}</td>${cel(l, l.D, "Direito")}${cel(l, l.E, "Esquerdo")}<td data-l="Diferença">${dif}</td><td data-l="Referência">${esc(ref)}</td></tr>`;
+  });
+  return `<div class="rolar"><table class="stack"><thead><tr><th>Movimento</th><th>Direito</th><th>Esquerdo</th><th>Diferença</th><th>Referência</th></tr></thead><tbody>${lin.join("")}</tbody></table></div>`;
+}
+// evolução da amplitude de movimento entre sessões: um gráfico por movimento, com o direito e o esquerdo
+export function evolucaoADM(recs) {
+  const livres = recs.filter(r => r.tipo === "livre" && (r.resultado?.movimentos || []).length);
+  const datas = [...new Set(livres.map(r => r.data))].sort();
+  if (datas.length < 2) return null;
+  const por = new Map();
+  datas.forEach((dt, si) => {
+    for (const l of goniometriaSessao(livres.filter(r => r.data === dt))) {
+      if (!por.has(l.chave)) por.set(l.chave, { nome: nomeMov(l), unid: "°", limite: l.ref === null || l.ref === undefined ? null : [l.ref, l.ref === 0 ? "extensão completa" : `referência ${l.ref}°`], series: {}, n: 0 });
+      const g = por.get(l.chave);
+      for (const k of ["D", "E", "G"]) if (l[k]) (g.series[k] ||= []).push([si, Math.round(l[k].adm * 10) / 10]);
+    }
+  });
+  const grafs = [...por.values()].filter(g => Object.values(g.series).some(s => s.length >= 2));
+  return grafs.length ? { datas: datas.map(dataBR), grafs } : null;
 }
 
 // medidas do goniômetro (em foto ou num quadro do vídeo) guardadas na avaliação
@@ -289,6 +365,14 @@ export function blocoComparacoes(D, rec, imgs = new Map(), { imagens = true } = 
   D.add(`<h3>Comparação lado a lado</h3><div class="quadros largos">${cs.map(c => `<figure><img src="${imgs.get(c.imagem)}" alt="${esc(c.legenda || "Comparação lado a lado")}"><figcaption>${esc(c.legenda || "")}</figcaption></figure>`).join("")}</div>`);
 }
 
+// o que foi feito numa avaliação livre, em poucas palavras
+function descLivre(r) {
+  const d = r.resultado || {}, mv = (d.movimentos || [])[0];
+  if (d.movimento) return d.movimento;
+  if (mv) { const a = amplitudeMov(mv); return `${fraseMovimento(mv, { posicao: true }).toLowerCase()}${a.graus !== null ? ` (${f(a.graus, 0)}°)` : ""}`; }
+  return r.origem === "foto" ? "medidas em foto" : "movimento filmado";
+}
+
 // ------------------------------------------------------------------ laudo da sessão
 export function laudo(D, { paciente, recs, aj, data, imgs }) {
   const livres = recs.filter(r => r.tipo === "livre");
@@ -301,7 +385,7 @@ export function laudo(D, { paciente, recs, aj, data, imgs }) {
   D.add(`<section class="doc-sec sintese"><h2>Síntese</h2>`);
   const protocolos = recs.filter(r => r.tipo !== "livre");
   if (protocolos.length) D.add(`<p>Testes: ${esc(C.juntar(rac.testes.length ? rac.testes : protocolos.map(r => r.nome)))}.</p>`);
-  if (livres.length) D.add(`<p>Avaliação livre: ${esc(C.juntar(livres.map(r => r.resultado?.movimento || (r.origem === "foto" ? "medidas em foto" : "movimento filmado"))))}.</p>`);
+  if (livres.length) D.add(`<p>Avaliação livre: ${esc(C.juntar(livres.map(descLivre)))}.</p>`);
   if (paciente.queixa) D.add(`<p>Queixa / objetivo: ${esc(paciente.queixa)}</p>`);
   if (!protocolos.length) { /* só avaliação livre: sem critérios, sem achados */ }
   else if (rac.achados.length) {
@@ -310,6 +394,11 @@ export function laudo(D, { paciente, recs, aj, data, imgs }) {
   if (rac.positivos.length) D.add(`<h3>Pontos fortes</h3><ul class="lista">${rac.positivos.slice(0, 3).map(p => `<li>${esc(p.positivo)}</li>`).join("")}</ul>`);
   for (const b of bats) D.add(`<p class="decisao-mini st-${esc(b.resultado.decisao.cor)}"><b>${esc(b.resultado.nome)}:</b> ${esc(b.resultado.decisao.rotulo)}</p>`);
   D.add(`</section>`);
+  const gonio = goniometriaSessao(livres);
+  if (gonio.length) {
+    D.add(`<section class="doc-sec"><h2>Amplitude de movimento <small>goniometria por vídeo</small></h2>`, tabelaGoniometria(gonio));
+    D.add(`<p class="nota">Amplitude ativa medida no vídeo (2D), no pico do movimento. Entre parênteses, a porcentagem da referência de adultos (AAOS). Com mais de uma avaliação do mesmo movimento, vale o maior valor medido com o lado virado para a câmera.</p></section>`);
+  }
   for (const r of recs) {
     D.add(`<section class="doc-sec">`);
     if (r.tipo === "video") { blocoVideo(D, r, imgs); blocoGoniometria(D, r, imgs); }
@@ -389,6 +478,15 @@ export function devolutiva(D, { paciente, recs, aj, data, imgs, publico = "pacie
     D.add(`<h2>${bat.tipo !== "triagem" ? "Critérios de retorno" : "Triagem"}</h2><p class="decisao-mini st-${esc(bat.decisao.cor)}"><b>${esc(bat.decisao.rotulo)}.</b> ${c.atingido || 0} de ${c.total || 0} critérios atingidos.</p>`);
     blocoBateria(D, bat, { titulo: false });
   }
+  const gonio = goniometriaSessao(livres);
+  if (gonio.length) {
+    const lado = (l, c, nome) => (c ? `${nome}${ampTexto({ ...l, pico: c.pico, adm: c.adm })}` : null);
+    D.add(`<h2>${treinador ? "Amplitude de movimento" : "Amplitude dos seus movimentos"}</h2><ul class="lista">${gonio.map(l => {
+      const vals = l.G ? [lado(l, l.G, "")] : [lado(l, l.D, "direito "), lado(l, l.E, "esquerdo ")].filter(Boolean);
+      const ref = l.ref === null || l.ref === undefined ? "" : (l.ref === 0 ? " · referência: extensão completa (0°)" : ` · referência de adultos: ${l.ref}°`);
+      return `<li><b>${esc(nomeMov(l))}</b>: ${esc(vals.join(" · "))}${esc(ref)}</li>`;
+    }).join("")}</ul><p class="nota">${treinador ? "Medido por vídeo; a interpretação e as metas são do fisioterapeuta." : "Medido pelo vídeo. O seu fisioterapeuta explica o que esses números significam para você."}</p>`);
+  }
   const comps = [...recs, ...livres].flatMap(r => (treinador && !r.quadrosDesfocados && !consentiu) ? [] : (r.comparacoes || []).filter(c => imgs.get(c.imagem)).map(c => [imgs.get(c.imagem), c.legenda]));
   if (comps.length) D.add(`<h2>${treinador ? "Comparação lado a lado" : "Comparando os seus vídeos"}</h2><div class="quadros largos">${comps.slice(0, 3).map(([u, leg]) => `<figure><img src="${u}" alt="${esc(leg || "Comparação lado a lado")}"><figcaption>${esc(leg || "")}</figcaption></figure>`).join("")}</div>`);
   const figsLivres = livres.flatMap(r => (treinador && !r.quadrosDesfocados && !consentiu) ? [] : [
@@ -430,7 +528,19 @@ export function relatorioBateria(D, { paciente, rec, recsBase, aj }) {
 // ------------------------------------------------------------------ evolução
 export function blocoEvolucao(D, recs, { vazio = true } = {}) {
   const ev = evolucao(recs.filter(r => r.tipo !== "bateria" && r.tipo !== "livre").map(prep));
+  const adm = evolucaoADM(recs);
+  if (adm) {
+    D.add(`<section class="doc-sec"><h2>Amplitude de movimento <small>${adm.datas.length} sessões · ${esc(adm.datas[0])} a ${esc(adm.datas[adm.datas.length - 1])}</small></h2><div class="evo-grade">`);
+    for (const gr of adm.grafs) {
+      const lados = Object.keys(gr.series);
+      D.add(`<div class="evo-item"><h3>${esc(gr.nome)} <small>(°)</small></h3>${lados.length > 1 ? `<p class="legenda">${lados.map(l => `<span><span class="pt" style="--c:${COR_LADO[l]}"></span>${NOME_L[l]}</span>`).join("")}</p>` : ""}`);
+      D.grafico(evolucaoSVG(gr, adm.datas), gr.nome);
+      D.add(`<details class="tabela-dados"><summary>Ver em tabela</summary>${tabela(["Data", ...lados.map(l => NOME_L[l])], adm.datas.map((dt, i) => `<tr><td>${esc(dt)}</td>${lados.map(l => { const p = gr.series[l].find(q => q[0] === i); return `<td>${p ? esc(`${f(p[1], 0)}°`) : "—"}</td>`; }).join("")}</tr>`))}</details></div>`);
+    }
+    D.add(`</div><p class="nota">Maior amplitude medida em cada sessão (avaliação livre por vídeo). A linha tracejada é a referência de adultos.</p></section>`);
+  }
   if (!ev.length) {
+    if (adm) return ev;
     if (vazio) D.add(`<div class="vazio"><p><b>A evolução aparece a partir da segunda avaliação do mesmo teste.</b></p><p>Repita os testes em outra data (de preferência filmando do mesmo jeito) para ver os gráficos e a leitura das mudanças.</p></div>`);
     return ev;
   }

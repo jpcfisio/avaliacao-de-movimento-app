@@ -275,6 +275,34 @@ button.mini.val{font-size:inherit;font-weight:600;padding:1px 8px;min-height:30p
 figcaption input.leg{font-size:13px;padding:6px 8px;min-height:36px;margin:4px 0}
 .foto-livre{margin:0 0 12px}.foto-livre img{border-radius:var(--raio);max-height:70vh;width:auto;display:block;margin:0 auto}
 
+/* avaliação livre: movimento reconhecido (ao vivo e no resultado) */
+.dica-filmar{margin:6px 0 12px}
+.mov-vivo{border:2px solid var(--acento);border-radius:12px;padding:10px 12px;display:grid;gap:6px;background:var(--sup)}
+.mv-topo{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.mv-topo .pequeno{padding:5px 12px;min-height:34px;font-size:13.5px}
+.mv-nome{margin:0;font-weight:800;font-size:17px;line-height:1.25}
+.mv-nums{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mv-nums>div{display:flex;flex-direction:column;line-height:1.1}
+.mv-nums small{color:var(--ink2);font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.mv-nums b{font:800 34px/1.05 "Archivo Largo",Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.mv-nums span small{text-transform:none;letter-spacing:0;font-weight:400;font-size:13.5px}
+.mv-ref,.mov-ref{margin:0;font-size:14px;color:var(--ink2)}
+.barra-ref{height:8px;background:var(--trilho);border-radius:999px;overflow:hidden}
+.barra-ref i{display:block;height:100%;background:var(--acento);border-radius:999px}
+.movs h2{margin-top:0}
+.mov-cartoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;margin-bottom:18px}
+.mov-cartao{border:1px solid var(--linha);border-radius:var(--raio);background:var(--sup);padding:14px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--sombra)}
+.mov-cartao.prin{border:2px solid var(--acento)}
+.mov-cartao h3{margin:0;font-size:17px}
+.mov-valor{margin:0;line-height:1.1}
+.mov-valor b{font:800 38px/1 "Archivo Largo",Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.mov-valor small{font-size:15px;color:var(--ink2)}
+.mov-det{margin:2px 0 0;padding-left:1.1em;font-size:14px}
+.mov-alerta{margin:0;font-size:13.5px;color:var(--at)}
+.mov-cartao .rod{margin-top:auto;padding-top:6px}
+.gonio-ctl{max-width:460px;margin:10px 0 0}
+@media print{.mov-cartao .rod{display:none}}
+
 
 /* goniômetro */
 .gonio-palco{position:relative;display:flex;justify-content:center;background:#151a14;border-radius:var(--raio);padding:8px;margin:10px 0 6px;overflow:hidden}

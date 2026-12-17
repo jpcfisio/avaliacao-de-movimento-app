@@ -3,8 +3,9 @@
 App para fisioterapeutas avaliarem o movimento com a câmera ou com vídeos. Ele mostra o esqueleto e os
 ângulos em tempo real, registra os testes medidos (fita, cronômetro, dinamômetro) e gera laudo,
 devolutiva, evolução e baterias de critérios de retorno, com as referências científicas de cada teste.
-Tem também a **avaliação livre** (qualquer movimento, sem protocolo, com os ângulos de todas as
-articulações dos dois lados), um **goniômetro** na tela e a **comparação de dois vídeos** lado a lado.
+Tem também a **avaliação livre** (qualquer movimento, em qualquer posição: o app reconhece a posição e o
+movimento, desenha o goniômetro na articulação, mede a amplitude e compara com a referência e com o outro
+lado, além dos ângulos de todas as articulações), um **goniômetro** manual e a **comparação de dois vídeos**.
 Funciona no navegador do celular, do tablet ou do computador, também sem internet. Cada profissional
 entra com e-mail e senha, depois que o administrador libera o acesso. Os dados ficam no aparelho e na nuvem
 da conta (Supabase, servidor em São Paulo), sincronizados entre os aparelhos do mesmo profissional.
@@ -79,8 +80,18 @@ Configuration* no painel do Supabase.
      calcanhar, CKCUEST, arremessos (SSPT/SMBT), ASH, GIRD e força com dinamômetro ou isocinético.
 5. **Resultado:** replay quadro a quadro com o esqueleto, variáveis por repetição, imagens da pior e da
    melhor repetição e vídeo anotado para baixar.
-6. **Avaliação livre (menu *Livre*):** para qualquer movimento, sem protocolo nem critérios.
-   - *Câmera ao vivo:* esqueleto e ângulos na tela, com o lado direito em azul e o esquerdo em laranja.
+6. **Avaliação livre (menu *Livre*):** para qualquer movimento, sem protocolo, em qualquer posição: em pé,
+   sentado, deitado de costas (decúbito dorsal), de bruços (decúbito ventral) ou de lado (decúbito
+   lateral) e em quatro apoios.
+   - *Reconhecimento:* o app detecta a posição do paciente e o movimento feito (articulação, sentido e
+     lado, por exemplo *flexão do joelho direito em decúbito ventral*), desenha o goniômetro na articulação
+     (eixo, braço fixo, braço móvel e os pontos anatômicos), mede a amplitude no pico do movimento, conta
+     as repetições e compara com a referência de adultos (AAOS) e com o outro lado. Em *O que medir* dá
+     para escolher a medida (por exemplo *Ombro: abdução*); o app sugere a vista e mostra como filmar.
+     Com o paciente deitado, as inclinações em relação à vertical saem da lista. Rotação do quadril:
+     sentado ou de bruços, joelho a 90°; rotação do ombro: braço e cotovelo a 90°.
+   - *Câmera ao vivo:* esqueleto, goniômetro e ângulos na tela, com o lado direito em azul e o esquerdo em
+     laranja. A caixa do movimento mostra o valor agora e o máximo (*Zerar* recomeça).
      Escolha no painel o que aparece no vídeo (membro inferior, superior, tronco e cabeça ou tudo) e a
      vista: **sagital** (de lado: flexão e extensão de ombro, cotovelo, quadril, joelho e tornozelo;
      inclinação do tronco, da coxa, da tíbia e do pé; anteriorização da cabeça) ou **frontal** (de frente
@@ -88,10 +99,12 @@ Configuration* no painel do Supabase.
      cabeça, linha dos ombros e obliquidade da pelve). O app detecta a vista sozinho, mas você pode trocar.
      *Congelar* pausa a imagem para ler os números. Com paciente escolhido, grave para guardar.
    - *Vídeo do celular:* análise completa, quadro a quadro.
-   - *Resultado:* replay com os ângulos, um gráfico por ângulo ao longo do vídeo (toque no gráfico para ir
+   - *Resultado:* cartões dos movimentos reconhecidos (amplitude, referência, repetições, outro lado),
+     replay com o goniômetro e os ângulos, um gráfico por ângulo ao longo do vídeo (toque no gráfico para ir
      ao momento), tabela com mínimo, máximo, amplitude e média de cada lado (toque no valor para ver o
-     quadro), *Marcar este momento* (a imagem entra no laudo), *Medir como vista frontal/sagital* e vídeo
-     anotado. Os ângulos marcados como estimativa (punho) ou com aviso (lado longe da câmera, pontos pouco
+     quadro), *Marcar este momento* (a imagem entra no laudo), *Medir de novo* (outra vista, posição ou
+     medida, sem rastrear de novo) e vídeo anotado. O laudo da sessão junta a amplitude de movimento de
+     todas as avaliações livres (direito × esquerdo) e a evolução mostra a amplitude entre as sessões. Os ângulos marcados como estimativa (punho) ou com aviso (lado longe da câmera, pontos pouco
      visíveis) pedem conferência.
 7. **Goniômetro:** numa foto, num vídeo do celular ou em *Goniômetro neste quadro* (no resultado de
    qualquer avaliação gravada). Toque em três pontos (ex.: quadril, joelho, tornozelo) ou meça um segmento
@@ -131,9 +144,11 @@ Configuration* no painel do Supabase.
   perpendicular ao movimento, boa luz, corpo inteiro no quadro e roupa que mostre as articulações.
 - Na câmera ao vivo os números são uma leitura aproximada (modelo leve). Os números do laudo saem da
   análise completa feita depois de gravar.
-- Na avaliação livre os ângulos são medidos no plano da imagem: rotação (do quadril, do ombro, do
-  tronco), pronação e supinação não aparecem num vídeo 2D. Filme bem de lado ou bem de frente; na diagonal
-  o app avisa. O punho é estimativa, porque o modelo marca poucos pontos da mão.
+- Na avaliação livre os ângulos são medidos no plano da imagem. As rotações só aparecem nas posições
+  próprias (quadril sentado ou de bruços com o joelho a 90°; ombro com braço e cotovelo a 90°, filmado na
+  linha do braço); rotação do tronco, pronação e supinação não aparecem num vídeo 2D. Filme bem de lado ou
+  bem de frente; na diagonal o app avisa, e também quando o segmento sai do plano da câmera. O punho é
+  estimativa, porque o modelo marca poucos pontos da mão.
 - O laudo é apoio à decisão: quem decide e assina é o profissional, junto com o exame clínico. O app não
   é dispositivo médico certificado.
 - Vídeos do iPhone em HEVC podem não abrir em alguns navegadores. No iPhone, use

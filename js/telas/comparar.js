@@ -76,10 +76,12 @@ export async function comparar(el, p, q) {
       <li>“Guardar no laudo” salva a imagem lado a lado do instante atual na avaliação do lado A.</li></ol></details>
   </div></section>`;
 
-  const lados = Object.fromEntries(LADOS.map(L => [L, { L, fonte: null, rec: null, R: null, vista: null, S: null, ctxS: null, v: null, cv: null, cx: null, url: null, espelho: false, nome: "" }]));
+  const lados = Object.fromEntries(LADOS.map(L => [L, { L, fonte: null, rec: null, R: null, vista: null, postura: null, S: null, ctxS: null, v: null, cv: null, cx: null, url: null, espelho: false, nome: "" }]));
   let off = 0, vel = 0.5, mostrar = true, vivo = true, ultimoTexto = 0, recs = [];
   const conj = () => $("#conj", el).value;
-  const idsDe = o => (o.R ? LV.conjunto(conj(), o.vista) : []);
+  const idsDe = o => (o.R ? LV.conjunto(conj(), o.vista, o.postura) : []);
+  // valores do quadro i a partir das séries (os mesmos números do painel e do resultado)
+  const valsDe = (o, i) => Object.fromEntries(Object.entries(o.S || {}).map(([id, ls]) => [id, Object.fromEntries(Object.entries(ls).map(([l, y]) => [l, y[i]]))]));
   const pronto = () => !!(lados.A.v && lados.B.v);
 
   // ------- lista de avaliações com esqueleto do paciente
@@ -96,7 +98,7 @@ export async function comparar(el, p, q) {
   function limpar(o) {
     o.v?.pause?.();
     if (o.url) URL.revokeObjectURL(o.url);
-    Object.assign(o, { fonte: null, rec: null, R: null, vista: null, S: null, ctxS: null, v: null, cv: null, cx: null, url: null, nome: "" });
+    Object.assign(o, { fonte: null, rec: null, R: null, vista: null, postura: null, S: null, ctxS: null, v: null, cv: null, cx: null, url: null, nome: "" });
   }
   async function carregar(L, fonte) {
     const o = lados[L], tv = $(`#tv${L}`, el);
@@ -107,11 +109,11 @@ export async function comparar(el, p, q) {
       let blob = null;
       if (fonte.rec) {
         const rec = fonte.rec;
-        o.rec = rec; o.R = rec.replay; o.vista = vistaLivre(rec.resultado?.vista);
+        o.rec = rec; o.R = rec.replay; o.vista = vistaLivre(rec.resultado?.vista); o.postura = rec.resultado?.postura || null;
         const xy = LV.descompactarXY(o.R.xy);
         o.ctxS = LV.contextoSerie(xy, o.R.n, o.R.fps);
         o.S = {};
-        for (const s of LV.seriesLivre(xy, o.R.n, o.R.fps, o.vista, o.ctxS)) (o.S[s.id] ||= {})[s.lado] = s.serie;
+        for (const s of LV.seriesLivre(xy, o.R.n, o.R.fps, o.vista, o.ctxS, o.postura)) (o.S[s.id] ||= {})[s.lado] = s.serie;
         o.nome = `${nomeRec(rec)} · ${dataBR(rec.data)}`;
         blob = rec.video ? await db.arquivo(rec.video) : null;
       } else { blob = fonte.arquivo; o.nome = fonte.arquivo.name; }
@@ -194,7 +196,7 @@ export async function comparar(el, p, q) {
     if (!pts) return;
     const e = w / o.R.w, k = pxTela(cv);
     esqueleto(cx, pts, { esc: e, espessura: Math.max(2, 3 * k) });
-    rotulos(cx, pts, rotulosCor(LV.rotulosQuadro(pts, o.vista, { d: o.ctxS.d[i], r: o.ctxS.r[i] }, idsDe(o))), { esc: e, fonte: Math.round(14 * k), espelhado: o.espelho });
+    rotulos(cx, pts, rotulosCor(LV.rotulosQuadro(pts, o.vista, { d: o.ctxS.d[i], r: o.ctxS.r[i] }, idsDe(o), { postura: o.postura, valores: valsDe(o, i) })), { esc: e, fonte: Math.round(14 * k), espelhado: o.espelho });
   }
   const grau = v => (Number.isFinite(v) ? `${Math.round(v)}°` : "—");
   function valores(o) {
@@ -204,7 +206,7 @@ export async function comparar(el, p, q) {
     const fams = idsDe(o).map(id => LV.FAMILIA[id]).filter(Boolean);
     const lados2 = fams.some(F => F.lados);
     box.innerHTML = `${lados2 ? `<div class="comp-linha cab"><span></span><span class="lado-d">dir.</span><span class="lado-e">esq.</span></div>` : ""}${fams.map(F => {
-      const d = LV.def(F, o.vista), s = o.S[F.id] || {};
+      const d = LV.def(F, o.vista, o.postura), s = o.S[F.id] || {};
       return `<div class="comp-linha"><span>${esc(d.nome)} <small>${esc(d.medida)}</small></span>${F.lados ? `<b>${grau(s.D?.[i])}</b><b>${grau(s.E?.[i])}</b>` : `<b class="corpo">${grau(s.G?.[i])}</b>`}</div>`;
     }).join("")}`;
   }
@@ -243,13 +245,13 @@ export async function comparar(el, p, q) {
     const A = lados.A, B = lados.B;
     if (!A.R || !B.R) { avisar("Para alinhar pelo pico, os dois lados precisam ser avaliações gravadas (com esqueleto).", "erro"); return; }
     for (const id of PICO) {
-      if (!LV.def(LV.FAMILIA[id], A.vista) || !LV.def(LV.FAMILIA[id], B.vista)) continue;
+      if (!LV.def(LV.FAMILIA[id], A.vista, A.postura) || !LV.def(LV.FAMILIA[id], B.vista, B.postura)) continue;
       const pa = pico(A, id), pb = pico(B, id);
       if (!pa || !pb) continue;
       const tA = tempoDoQuadro(A.R, pa.r.i_max), tB = tempoDoQuadro(B.R, pb.r.i_max);
       off = tB - tA;
       ir(tA);
-      const d = LV.def(LV.FAMILIA[id], A.vista);
+      const d = LV.def(LV.FAMILIA[id], A.vista, A.postura);
       avisar(`Alinhados pelo maior valor de ${d.nome.toLowerCase()} (${d.medida}).`);
       return;
     }
@@ -274,7 +276,7 @@ export async function comparar(el, p, q) {
         if (desfocar) borrarRosto(x, pts, { esc: es });
         if (mostrar) {
           esqueleto(x, pts, { esc: es, espessura: Math.max(3, Math.round(W0 / 130)) });
-          let itens = rotulosCor(LV.rotulosQuadro(pts0, o.vista, { d: o.ctxS.d[i], r: o.ctxS.r[i] }, idsDe(o)));
+          let itens = rotulosCor(LV.rotulosQuadro(pts0, o.vista, { d: o.ctxS.d[i], r: o.ctxS.r[i] }, idsDe(o), { postura: o.postura, valores: valsDe(o, i) }));
           if (o.espelho) itens = itens.map(it => ({ ...it, x: o.R.w - it.x, lado: it.lado === "D" ? "E" : (it.lado === "E" ? "D" : it.lado) }));
           rotulos(x, pts, itens, { esc: es, fonte: Math.max(14, Math.round(H0 / 40)) });
         }

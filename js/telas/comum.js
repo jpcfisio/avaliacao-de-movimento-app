@@ -3,6 +3,7 @@ import { esc, dataBR, f, idade } from "../util.js";
 import * as db from "../db.js";
 import * as C from "../motor/conteudo.js";
 import { CALCULO, video } from "../catalogo.js";
+import { fraseMovimento, amplitudeMov, comparaReferencia, POSTURAS } from "../motor/livre.js";
 
 export const ICONE = {
   video: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg>`,
@@ -40,8 +41,12 @@ export function resumoRec(r) {
   }
   if (r.tipo === "bateria") return `${d.decisao?.rotulo || ""}`;
   if (r.tipo === "livre") {
-    const partes = [];
-    if (d.angulos?.length) partes.push(`${new Set(d.angulos.map(a => a.id)).size} ângulos`, `vista ${d.vista}`, `${f(d.duracao, 1)} s`);
+    const partes = [], mv = (d.movimentos || [])[0];
+    if (mv) {
+      const a = amplitudeMov(mv), pct = comparaReferencia(mv).pct;
+      partes.push(`${fraseMovimento(mv)} ${a.graus === null ? "—" : `${f(a.graus, 0)}°`}${pct !== null ? ` (${pct}% da referência)` : ""}`);
+      if (POSTURAS[d.postura]) partes.push(POSTURAS[d.postura].em);
+    } else if (d.angulos?.length) partes.push(`${new Set(d.angulos.map(a => a.id)).size} ângulos`, `vista ${d.vista}`, `${f(d.duracao, 1)} s`);
     const g = (r.goniometria || []).reduce((n, x) => n + (x.medidas || []).length, 0);
     if (g) partes.push(`${g} medida${g > 1 ? "s" : ""} no goniômetro`);
     return partes.join(" · ") || "sem medidas";

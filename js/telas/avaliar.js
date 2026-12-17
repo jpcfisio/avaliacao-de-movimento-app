@@ -22,7 +22,7 @@ export async function escolher(el, p, q) {
   const cartao = t => `<a class="teste" href="#/teste/${esc(t.cod)}?p=${esc(x.id)}"><b>${esc(t.nome)}</b><span>${esc(t.mod.DESCRICAO)}</span><span>vista ${esc(t.mod.VISTAS.join(" ou "))}${t.variantes ? ` · ${t.variantes.length} variações` : ""}</span></a>`;
   el.innerHTML = `${abre({ titulo: "Nova avaliação", sub: `${esc(x.nome)} · escolha o teste`, volta: [`#/paciente/${x.id}`, x.nome] })}
   <section class="band"><div class="miolo">
-    <a class="teste livre-atalho" href="#/livre?p=${esc(x.id)}"><b>Avaliação livre</b><span>Sem protocolo: qualquer movimento, com os ângulos de todas as articulações dos dois lados, goniômetro em foto e comparação de vídeos.</span></a>
+    <a class="teste livre-atalho" href="#/livre?p=${esc(x.id)}"><b>Avaliação livre</b><span>Qualquer movimento, em qualquer posição (em pé, sentado ou deitado): o app reconhece o movimento, mede a amplitude com o goniômetro na tela e compara com a referência e com o outro lado. Também: ângulos de todas as articulações, goniômetro em foto e comparação de vídeos.</span></a>
     <h2>Por vídeo <small>câmera ao vivo ou arquivo do celular</small></h2>
     ${GRUPOS.map(g => `<h3>${esc(g)}</h3><div class="testes">${porGrupo(g).map(cartao).join("")}</div>`).join("")}
     <h2>Medidas <small>fita, cronômetro, goniômetro e dinamômetro</small></h2>

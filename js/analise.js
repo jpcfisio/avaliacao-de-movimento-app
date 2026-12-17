@@ -5,7 +5,7 @@ import { NOME_LADO } from "./motor/pose.js";
 import { UNID_REP } from "./motor/conteudo.js";
 import { rastrearArquivo, abrirVideo, buscar } from "./rastreio.js";
 import { capturarQuadro, COR_ROTULO } from "./desenho.js";
-import { analisarLivre, rotulosQuadro, ladoDe, valorTexto } from "./motor/livre.js";
+import { analisarLivre, rotulosQuadro, ladoDe, valorTexto, goniometroQuadro, fraseMovimento, comparaReferencia } from "./motor/livre.js";
 import * as db from "./db.js";
 import { cap } from "./util.js";
 
@@ -84,8 +84,14 @@ export async function analisarVideo({ blob, cod, op = {}, paciente, data, origem
 // rótulos com a cor de cada lado (azul = direito, laranja = esquerdo, verde = corpo todo)
 export const rotulosCor = itens => itens.map(it => ({ ...it, cor: COR_ROTULO[it.lado] || COR_ROTULO.C }));
 
-// momento de maior valor (em módulo) do ângulo que mais se moveu entre os escolhidos
+// momento principal: o pico do movimento reconhecido (com o goniômetro nele) ou, sem movimento reconhecido, o
+// maior valor (em módulo) do ângulo que mais se moveu entre os escolhidos
 export function momentoPrincipal(resultado) {
+  const mv = (resultado.movimentos || [])[0];
+  if (mv && mv.i_pico !== null && mv.i_pico !== undefined) {
+    const a = (resultado.angulos || []).find(x => x.id === mv.id && x.lado === mv.lado) || { id: mv.id, lado: mv.lado, nome: mv.nome, medida: mv.medida, pos: mv.pos, neg: mv.neg };
+    return { a, i: mv.i_pico, valor: mv.pico, mv };
+  }
   const ids = resultado.selecionados || [];
   let melhor = null;
   for (const id of ids) {
@@ -98,7 +104,28 @@ export function momentoPrincipal(resultado) {
   const usarMax = Math.abs(melhor.max) >= Math.abs(melhor.min);
   return { a: melhor, i: usarMax ? melhor.i_max : melhor.i_min, valor: usarMax ? melhor.max : melhor.min };
 }
-export const legendaMomento = (m, t) => `${m.a.pos ? m.a.nome : `${m.a.nome} (${m.a.medida})`}${m.a.lado !== "G" ? ` ${ladoDe(m.a.id, m.a.lado)}` : ""}: ${valorTexto(m.a, m.valor)} · ${(Math.round(t * 100) / 100).toFixed(2).replace(".", ",")} s`;
+const segs = t => `${(Math.round(t * 100) / 100).toFixed(2).replace(".", ",")} s`;
+export const legendaMomento = (m, t) => {
+  if (m.mv) {
+    const ref = comparaReferencia(m.mv).texto;
+    return `${fraseMovimento(m.mv, { posicao: true })}: ${valorTexto(m.mv, m.mv.pico)}${ref ? ` (${ref})` : ""} · ${segs(t)}`;
+  }
+  return `${m.a.pos ? m.a.nome : `${m.a.nome} (${m.a.medida})`}${m.a.lado !== "G" ? ` ${ladoDe(m.a.id, m.a.lado)}` : ""}: ${valorTexto(m.a, m.valor)} · ${segs(t)}`;
+};
+// goniômetro do movimento principal num quadro (para as imagens do laudo)
+export function gonioDoMomento(resultado, pts, c, mv, valor = null) {
+  if (!mv || !pts) return null;
+  const g = goniometroQuadro(pts, resultado.vista, c, mv.id, mv.lado, resultado.postura || null);
+  if (g && Number.isFinite(valor)) g.valor = valor;
+  return g;
+}
+
+// nome da avaliação livre: o que a pessoa escreveu ou, sem nome, o movimento reconhecido
+export function nomeLivre(resultado) {
+  if (resultado.movimento) return `Avaliação livre · ${resultado.movimento}`;
+  const mv = (resultado.movimentos || [])[0];
+  return mv ? `Avaliação livre · ${fraseMovimento(mv).toLowerCase()}` : "Avaliação livre";
+}
 
 // vídeo -> pontos -> ângulos de todas as articulações -> avaliação guardada (tipo "livre")
 export async function analisarLivreVideo({ blob, op = {}, paciente, data, origem = "arquivo", dadosPose = null, precisao = "normal",
@@ -122,13 +149,14 @@ export async function analisarLivreVideo({ blob, op = {}, paciente, data, origem
       const t = tempoDoQuadro(replay, mp.i);
       await buscar(V.v, Math.min(t, Math.max(0, V.dur - 0.001)));
       const pts = pontosNoQuadro(replay, mp.i);
-      const itens = rotulosCor(rotulosQuadro(pts, resultado.vista, { d: ctx.d[mp.i], r: ctx.r[mp.i] }, resultado.selecionados));
-      const img = await capturarQuadro(V.v, pts, { wPts: P.w, rosto: desfocar, rotulosItens: itens });
+      const c = { d: ctx.d[mp.i], r: ctx.r[mp.i] };
+      const gonio = gonioDoMomento(resultado, pts, c, mp.mv, mp.valor);
+      const itens = rotulosCor(rotulosQuadro(pts, resultado.vista, c, resultado.selecionados, { postura: resultado.postura || null, exceto: mp.mv ? `${mp.mv.id}:${mp.mv.lado}` : null }));
+      const img = await capturarQuadro(V.v, pts, { wPts: P.w, rosto: desfocar, rotulosItens: itens, gonio });
       if (img) { quadros.extremo = await db.guardarArquivo(img, "image/jpeg"); legendas.extremo = legendaMomento(mp, mp.i / P.fps); }
     } catch (e) { console.warn("não consegui capturar o quadro principal", e); }
     finally { V?.fechar(); }
   }
-  const nome = resultado.movimento ? `Avaliação livre · ${resultado.movimento}` : "Avaliação livre";
-  return db.salvarAvaliacao({ paciente: paciente.id, data, tipo: "livre", teste: "livre", nome, origem, resultado, video: videoId,
+  return db.salvarAvaliacao({ paciente: paciente.id, data, tipo: "livre", teste: "livre", nome: nomeLivre(resultado), origem, resultado, video: videoId,
     videoNome: nomeArquivo, replay, quadros, legendas, momentos: [], goniometria: [], quadrosDesfocados: !!desfocar });
 }

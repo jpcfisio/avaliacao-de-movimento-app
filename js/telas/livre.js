@@ -1,12 +1,14 @@
-// Avaliação livre: sem protocolo e sem critérios. Câmera ao vivo com os ângulos de todas as articulações
-// (dos dois lados), análise de um vídeo do celular e o resultado: replay com esqueleto e ângulos,
-// gráficos, tabela de amplitudes, momentos marcados e medidas do goniômetro. Tudo entra no laudo da sessão.
+// Avaliação livre: sem protocolo e sem critérios, em qualquer posição (em pé, sentado, deitado de costas, de
+// bruços ou de lado, quatro apoios). O app reconhece a posição e o movimento feito (articulação, sentido e lado),
+// desenha o goniômetro na articulação, mede a amplitude e compara com a referência e com o outro lado. Também
+// mostra os ângulos de todas as articulações: câmera ao vivo, análise de um vídeo do celular e o resultado com
+// replay, gráficos, tabela, momentos marcados e medidas do goniômetro. Tudo entra no laudo da sessão.
 import { esc, $, $$, avisar, f, hoje, dataBR, horaBR, cap, esperar, baixar, nomeArquivo } from "../util.js";
 import * as db from "../db.js";
 import { abre, resumoRec, ICONE } from "./comum.js";
 import { RastreioAoVivo, reamostrar, abrirVideo, buscar } from "../rastreio.js";
-import { esqueleto, rotulos, pxTela, capturarQuadro, borrarRosto } from "../desenho.js";
-import { analisarLivreVideo, rotulosCor, pontosNoQuadro, quadroNoTempo, tempoDoQuadro, momentoPrincipal, legendaMomento } from "../analise.js";
+import { esqueleto, rotulos, pxTela, capturarQuadro, borrarRosto, goniometro } from "../desenho.js";
+import { analisarLivreVideo, rotulosCor, pontosNoQuadro, quadroNoTempo, tempoDoQuadro, momentoPrincipal, legendaMomento, nomeLivre } from "../analise.js";
 import * as LV from "../motor/livre.js";
 import { Doc, tabelaLivre, graficosLivre, seriesDoReplay, blocoGoniometria, blocoComparacoes, avisoApp } from "../laudo.js";
 import { Relogio } from "../relogio.js";
@@ -15,16 +17,27 @@ const MAX_S = 120;
 const fmt = v => (Number.isFinite(v) ? `${Math.round(v)}°` : "—");
 const ORIGEM = { camera: "câmera ao vivo", arquivo: "vídeo enviado", foto: "foto" };
 const selectHTML = (id, rot, ops, atual = "", ajuda = "") => `<div class="campo"><label for="${id}">${rot}</label><select id="${id}">${ops.map(([v, n]) => `<option value="${esc(v)}" ${v === atual ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>${ajuda ? `<small>${ajuda}</small>` : ""}</div>`;
+const OPS_VISTA = [["", "Detectar sozinho"], ["sagital", "Sagital (de lado)"], ["frontal", "Frontal (de frente ou de costas)"]];
+const OPS_POSTURA = [["", "Detectar sozinho"], ...Object.entries(LV.POSTURAS).map(([k, v]) => [k, cap(v.nome)])];
+const OPS_ALVO = [["", "Reconhecer sozinho (qualquer movimento)"], ...LV.ALVOS.map(a => [a.id, a.nome])];
+const DICA_GERAL = "Corpo inteiro na imagem, câmera parada e boa luz. De lado (vista sagital) para flexão e extensão; de frente ou de costas (vista frontal) para abdução, adução e inclinações. Com o paciente deitado, a câmera fica ao lado da maca, na altura do corpo, com o celular na horizontal.";
+const dicaDe = id => LV.ALVO[id]?.dica || DICA_GERAL;
+// nome curto da posição (para o selo e o subtítulo)
+const POSTURA_CURTA = { em_pe: "em pé", sentado: "posição sentada", decubito_dorsal: "decúbito dorsal", decubito_ventral: "decúbito ventral", decubito_lateral: "decúbito lateral", quatro_apoios: "quatro apoios" };
+const posturaCurta = k => POSTURA_CURTA[k] || "";
+// "128° de flexão" (texto) e o mesmo com o número em destaque
+const ampTxt = m => { const a = LV.amplitudeMov(m); return a.graus === null ? "—" : `${Math.round(a.graus)}°${a.de ? ` ${a.de}` : ""}`; };
+const ampHTML = m => { const a = LV.amplitudeMov(m); return a.graus === null ? "<b>—</b>" : `<b>${Math.round(a.graus)}°</b>${a.de ? ` <small>${esc(a.de)}</small>` : ""}`; };
 
 // ------------------------------------------------------------------ painel de ângulos (ao vivo e replay)
-// todas as famílias da vista, com a caixa "mostrar no vídeo" e o valor do quadro atual de cada lado
-function painelHTML(vista, ids) {
-  const fams = LV.familiasDa(vista);
+// todas as famílias da vista (e da posição), com a caixa "mostrar no vídeo" e o valor do quadro atual de cada lado
+function painelHTML(vista, ids, postura = null) {
+  const fams = LV.familiasDa(vista, postura);
   const grupos = LV.GRUPOS.map(([g, nome]) => [nome, fams.filter(F => F.grupo === g)]).filter(([, fs]) => fs.length);
   return `<div class="conjuntos" role="group" aria-label="Mostrar no vídeo">${Object.entries(LV.CONJUNTOS).map(([k, c]) => `<button type="button" class="pequeno" data-conj="${k}">${esc(c.nome)}</button>`).join("")}</div>
     <div class="ang cab" aria-hidden="true"><span></span><span class="nome">Ângulo</span><span class="vals"><span class="lado-d">dir.</span><span class="lado-e">esq.</span></span></div>
     ${grupos.map(([nome, fs]) => `<div><p class="grupo-tit">${esc(nome)}</p><div class="angs">${fs.map(F => {
-      const d = LV.def(F, vista);
+      const d = LV.def(F, vista, postura);
       return `<label class="ang"><input type="checkbox" data-id="${F.id}" ${ids.includes(F.id) ? "checked" : ""}><span class="nome">${esc(d.nome)} <small>${esc(d.medida)}</small></span><span class="vals" data-vals="${F.id}">${F.lados ? `<span class="lado-d">—</span><span class="lado-e">—</span>` : `<span class="corpo">—</span>`}</span></label>`;
     }).join("")}</div></div>`).join("")}`;
 }
@@ -37,35 +50,38 @@ function pintarValores(raiz, m) {
   }
 }
 // liga as caixas e os conjuntos; aoMudar(ids) recebe a nova lista
-function ligarPainel(raiz, vista, obter, aoMudar) {
+function ligarPainel(raiz, vista, postura, aoMudar) {
   for (const cx of raiz.querySelectorAll("input[data-id]")) cx.onchange = () => {
     const ids = [...raiz.querySelectorAll("input[data-id]:checked")].map(c => c.dataset.id);
     aoMudar(ids);
   };
   for (const b of raiz.querySelectorAll("[data-conj]")) b.onclick = () => {
-    const ids = LV.conjunto(b.dataset.conj, vista);
+    const ids = LV.conjunto(b.dataset.conj, vista, postura);
     for (const cx of raiz.querySelectorAll("input[data-id]")) cx.checked = ids.includes(cx.dataset.id);
     aoMudar(ids);
   };
-  return obter;
 }
 
 // ------------------------------------------------------------------ início da avaliação livre
 export async function hub(el, p, q) {
   const ps = await db.pacientes();
   const aj = await db.ajustes();
-  el.innerHTML = `${abre({ titulo: "Avaliação livre", sub: "Sem protocolo e sem critérios: filme qualquer movimento e veja os ângulos de todas as articulações, dos dois lados, ao vivo ou num vídeo." })}
+  const alvo0 = LV.ALVO[q.alvo] ? q.alvo : "";
+  el.innerHTML = `${abre({ titulo: "Avaliação livre", sub: "Filme qualquer movimento, em qualquer posição: em pé, sentado ou deitado. O app reconhece a posição e o movimento, desenha o goniômetro na articulação, mede a amplitude e compara com a referência e com o outro lado. E mostra os ângulos de todas as articulações, ao vivo ou num vídeo." })}
   <section class="band"><div class="miolo">
     <div class="grade2">
       <div class="campo"><label for="pac">Paciente</label><select id="pac"><option value="">Sem paciente (só ver, sem guardar)</option>${ps.map(x => `<option value="${esc(x.id)}" ${x.id === q.p ? "selected" : ""}>${esc(x.nome)}</option>`).join("")}</select><small>Para guardar no laudo, escolha o paciente. <a href="#/paciente/novo">Cadastrar paciente</a></small></div>
-      <div class="campo"><label for="mov">Movimento (opcional)</label><input id="mov" autocomplete="off" placeholder="Ex.: agachamento, arremesso, corrida" value="${esc(q.mov || "")}"></div>
-      ${selectHTML("vista", "Vista da câmera", [["", "Detectar sozinho"], ["sagital", "Sagital (de lado)"], ["frontal", "Frontal (de frente ou de costas)"]], q.vista || "", "Muda o nome e o sinal de cada ângulo.")}
+      ${selectHTML("alvo", "O que medir", OPS_ALVO, alvo0, "Sem escolher, o app reconhece a articulação que se moveu.")}
+      ${selectHTML("postura", "Posição do paciente", OPS_POSTURA, LV.POSTURAS[q.postura] ? q.postura : "", "Deitado, entram só os ângulos entre os segmentos do corpo.")}
+      ${selectHTML("vista", "Vista da câmera", OPS_VISTA, LV.VISTAS.includes(q.vista) ? q.vista : (LV.ALVO[alvo0]?.vista || ""), "Muda o nome e o sinal de cada ângulo.")}
+      <div class="campo"><label for="mov">Nome do movimento (opcional)</label><input id="mov" autocomplete="off" placeholder="Ex.: agachamento, arremesso, corrida" value="${esc(q.mov || "")}"></div>
       <div class="campo"><label for="data">Data</label><input id="data" type="date" value="${hoje()}"></div>
     </div>
+    <p class="info-caixa dica-filmar"><b>Como filmar:</b> <span id="dica-txt">${esc(dicaDe(alvo0))}</span></p>
     <label class="check"><input type="checkbox" id="desfocar" ${aj.desfocar ? "checked" : ""}><span>Desfocar o rosto nas imagens do laudo</span></label>
     <div id="cons"></div>
     <div class="cartoes" style="margin-top:14px">
-      <div class="card"><h3>Câmera ao vivo</h3><p class="meta">Esqueleto e ângulos na tela enquanto filma. Grave para ver gráficos e amplitudes e guardar no laudo.</p><div class="rod"><button class="prim" id="ir-camera">Abrir a câmera</button></div></div>
+      <div class="card"><h3>Câmera ao vivo</h3><p class="meta">Esqueleto, goniômetro e ângulos na tela enquanto filma, com o máximo do movimento. Grave para ver gráficos e amplitudes e guardar no laudo.</p><div class="rod"><button class="prim" id="ir-camera">Abrir a câmera</button></div></div>
       <div class="card"><h3>Vídeo do celular</h3><p class="meta">MP4 ou MOV. A análise roda aqui no aparelho, quadro a quadro.</p>
         <div class="campo"><label for="arquivo">Arquivo de vídeo</label><input id="arquivo" type="file" accept="video/*"></div>
         <details><summary>Câmera lenta e precisão</summary>
@@ -74,7 +90,7 @@ export async function hub(el, p, q) {
         </details>
         <p class="nota" id="nota-arq">Escolha o paciente para analisar e guardar o vídeo.</p>
         <div class="rod"><button class="prim" id="analisar" disabled>Analisar o vídeo</button></div></div>
-      <div class="card"><h3>Goniômetro</h3><p class="meta">Toque em três pontos de uma foto ou de um quadro do vídeo para medir um ângulo.</p><div class="rod"><a class="botao prim" id="ir-gonio" href="#/goniometro">Abrir o goniômetro</a></div></div>
+      <div class="card"><h3>Goniômetro manual</h3><p class="meta">Toque em três pontos de uma foto ou de um quadro do vídeo para medir um ângulo.</p><div class="rod"><a class="botao prim" id="ir-gonio" href="#/goniometro">Abrir o goniômetro</a></div></div>
       <div class="card"><h3>Comparar dois vídeos</h3><p class="meta">Lado a lado e sincronizados: antes e depois, lado direito e esquerdo, paciente e modelo.</p><div class="rod"><a class="botao prim" id="ir-comp" href="#/comparar">Comparar</a></div></div>
     </div>
     <div id="andamento"></div>
@@ -98,13 +114,23 @@ export async function hub(el, p, q) {
   };
   $("#pac", el).onchange = atualizar;
   arq.onchange = atualizar;
+  // a medida escolhida diz a vista para filmar
+  $("#alvo", el).onchange = () => {
+    const a = LV.ALVO[val("alvo")];
+    if (a) $("#vista", el).value = a.vista;
+    $("#dica-txt", el).textContent = dicaDe(val("alvo"));
+  };
   await atualizar();
+  const opcoes = () => {
+    const op = { movimento: val("mov") };
+    for (const k of ["vista", "postura", "alvo"]) if (val(k)) op[k] = val(k);
+    return op;
+  };
   $("#ir-camera", el).onclick = () => {
     const x = paciente();
     const prm = new URLSearchParams({ data: val("data") || hoje(), desfocar: $("#desfocar", el).checked ? "1" : "0" });
     if (x) prm.set("p", x.id);
-    if (val("mov")) prm.set("mov", val("mov"));
-    if (val("vista")) prm.set("vista", val("vista"));
+    for (const [k, v] of Object.entries(opcoes())) if (v) prm.set(k === "movimento" ? "mov" : k, v);
     location.hash = `#/livre/camera?${prm}`;
   };
   let ctrl = null;
@@ -117,11 +143,9 @@ export async function hub(el, p, q) {
     and.scrollIntoView({ behavior: "smooth", block: "center" });
     $("#cancelar", and).onclick = () => ctrl.abort();
     $("#analisar", el).disabled = true;
-    const fases = { modelo: "Carregando o modelo de pose…", rastreando: "Marcando os pontos do corpo quadro a quadro…", analisando: "Calculando os ângulos de todas as articulações…", guardando: "Guardando o vídeo e as imagens…" };
+    const fases = { modelo: "Carregando o modelo de pose…", rastreando: "Marcando os pontos do corpo quadro a quadro…", analisando: "Reconhecendo a posição e o movimento e medindo os ângulos…", guardando: "Guardando o vídeo e as imagens…" };
     try {
-      const op = { movimento: val("mov") };
-      if (val("vista")) op.vista = val("vista");
-      const rec = await analisarLivreVideo({ blob: file, op, paciente: x, data: val("data") || hoje(), origem: "arquivo", precisao: val("precisao") || "normal",
+      const rec = await analisarLivreVideo({ blob: file, op: opcoes(), paciente: x, data: val("data") || hoje(), origem: "arquivo", precisao: val("precisao") || "normal",
         camLenta: val("lenta") ? Number(val("lenta")) : null, desfocar: $("#desfocar", el).checked, sinal: ctrl.signal, nomeArquivo: file.name,
         aoProgresso: pr => {
           $("#fase", and).textContent = fases[pr.fase] || "";
@@ -146,12 +170,23 @@ export async function hub(el, p, q) {
 export async function camera(el, p, q) {
   const x = q.p ? await db.paciente(q.p) : null;
   const mov = (q.mov || "").trim(), data = q.data || hoje(), desfocar = q.desfocar !== "0";
-  let vista = LV.VISTAS.includes(q.vista) ? q.vista : "sagital";
-  let vistaEscolhida = LV.VISTAS.includes(q.vista);
-  let ids = [...LV.PADRAO[vista]], idsMudados = false;
+  const alvoId = LV.ALVO[q.alvo] ? q.alvo : "", alvo = LV.ALVO[alvoId] || null;
+  const posturaFixa = LV.POSTURAS[q.postura] ? q.postura : null;
+  let vista = LV.VISTAS.includes(q.vista) ? q.vista : (alvo ? alvo.vista : "sagital");
+  let vistaEscolhida = LV.VISTAS.includes(q.vista) || !!alvo;
+  let posturaDet = null;
+  const posturaEfetiva = () => LV.posturaDoAlvo(posturaFixa || posturaDet, alvoId, vista);
+  let postura = posturaEfetiva();
+  const alvoFam = () => (alvo && alvo.vista === vista ? alvo.fam : null);
+  const idsPadrao = () => {
+    const pd = LV.padrao(vista, postura), a = alvoFam();
+    return a && LV.def(LV.FAMILIA[a], vista, postura) ? [a, ...pd.filter(id => id !== a)] : pd;
+  };
+  let ids = idsPadrao(), idsMudados = false;
+  const volta = new URLSearchParams(Object.entries({ p: x?.id, mov, alvo: alvoId, postura: posturaFixa, vista: LV.VISTAS.includes(q.vista) ? q.vista : "" }).filter(([, v]) => v));
   el.innerHTML = `<section class="band"><div class="miolo">
-    <p><a href="#/livre${x ? `?p=${esc(x.id)}` : ""}">← Avaliação livre</a></p>
-    <h1 style="font-size:clamp(26px,4vw,38px)">Avaliação livre <small style="font:400 18px Archivo,sans-serif;color:var(--ink2)">${x ? esc(x.nome) : "sem paciente"}${mov ? ` · ${esc(mov)}` : ""}</small></h1>
+    <p><a href="#/livre?${volta}">← Avaliação livre</a></p>
+    <h1 style="font-size:clamp(26px,4vw,38px)">Avaliação livre <small style="font:400 18px Archivo,sans-serif;color:var(--ink2)">${x ? esc(x.nome) : "sem paciente"}${mov ? ` · ${esc(mov)}` : ""}${alvo ? ` · ${esc(alvo.nome.split(" (")[0])}` : ""}</small></h1>
     <div class="palco">
       <div>
         <div class="tela-video espelho" id="tv"><video id="v" playsinline muted autoplay></video><canvas id="c" width="16" height="9"></canvas>
@@ -159,28 +194,45 @@ export async function camera(el, p, q) {
         <div class="controles">
           ${x ? `<button class="gravar" id="gravar" aria-pressed="false" aria-label="Começar a gravar" disabled></button><span class="nota-grande" id="tempo" aria-live="off">0:00</span>` : ""}
           <div class="seg" role="group" aria-label="Vista">${LV.VISTAS.map(v => `<button type="button" data-vista="${v}" aria-pressed="${v === vista}">${v === "frontal" ? "Frontal" : "Sagital"}</button>`).join("")}</div>
+          <button class="pequeno" id="ver-gonio" type="button" aria-pressed="true">Goniômetro</button>
           <button class="pequeno" id="congelar" type="button" aria-pressed="false">Congelar</button>
           <button class="pequeno" id="trocar" type="button">Trocar câmera</button>
           <button class="pequeno" id="espelhar" type="button" aria-pressed="true">Espelhar</button>
         </div>
         ${x ? `<label class="check"><input type="checkbox" id="conta3" checked><span>Contagem de 3 segundos antes de gravar</span></label>`
-    : `<p class="info-caixa">Sem paciente, a câmera só mostra os ângulos. Para gravar e guardar no laudo, <a href="#/livre">escolha um paciente</a>.</p>`}
-        <p class="nota">De lado (vista sagital): flexão e extensão. De frente ou de costas (vista frontal): valgo, inclinações e abdução. Corpo inteiro na imagem e câmera parada, na altura do quadril.</p>
+    : `<p class="info-caixa">Sem paciente, a câmera só mostra o movimento e os ângulos. Para gravar e guardar no laudo, <a href="#/livre?${volta}">escolha um paciente</a>.</p>`}
+        <p class="nota"><b>Como filmar:</b> ${esc(dicaDe(alvoId))}</p>
       </div>
-      <aside class="painel" id="painel"><p class="nota" id="sem-corpo">Os ângulos aparecem quando o corpo estiver na imagem.</p><div id="angs"></div><p class="nota">Leitura aproximada de cada quadro (modelo leve). Ao gravar, os números finais saem da análise completa. Lado direito em azul, esquerdo em laranja.</p><p class="nota" id="qps"></p></aside>
+      <aside class="painel" id="painel">
+        <div class="mov-vivo">
+          <div class="mv-topo"><span class="etq" id="mv-postura">Posição: detectando…</span><button class="pequeno" id="zerar" type="button" title="Começar a medir de novo">Zerar</button></div>
+          <p class="mv-nome" id="mv-nome" aria-live="polite"></p>
+          <div class="mv-nums"><div><small>agora</small><span id="mv-agora"><b>—</b></span></div><div><small>máximo</small><span id="mv-max"><b>—</b></span></div></div>
+          <div class="barra-ref" id="mv-barra" hidden><i></i></div>
+          <p class="mv-ref" id="mv-ref"></p>
+        </div>
+        <p class="nota" id="sem-corpo">Os ângulos aparecem quando o corpo estiver na imagem.</p><div id="angs"></div><p class="nota">Leitura aproximada de cada quadro (modelo leve). Ao gravar, os números finais saem da análise completa. Lado direito em azul, esquerdo em laranja; o goniômetro em amarelo.</p><p class="nota" id="qps"></p></aside>
     </div>
     <div id="andamento"></div>
   </div></section>`;
   const v = $("#v", el), cv = $("#c", el), ctx = cv.getContext("2d"), selo = $("#selo", el), msg = $("#msg", el);
-  const suave = new LV.Suave(0.5), contexto = new LV.Contexto();
+  const suave = new LV.Suave(0.5), contexto = new LV.Contexto(), movVivo = new LV.MovimentoAoVivo();
   let stream = null, facing = "environment", RT = null, gravador = null, partes = [], t0 = 0, relogio = null, ultimoPainel = 0, ocupado = false, ativo = true, congelado = false;
+  let verGonio = true, nomeVivo = null, ultimoMv = null;
   const mostrar = m => { msg.hidden = !m; msg.textContent = m || ""; };
+  const espelhado = () => $("#tv", el).classList.contains("espelho");
   const montarPainel = () => {
     const A = $("#angs", el);
-    A.innerHTML = painelHTML(vista, ids);
-    ligarPainel(A, vista, null, novos => { ids = novos; idsMudados = true; });
+    A.innerHTML = painelHTML(vista, ids, postura);
+    ligarPainel(A, vista, postura, novos => { ids = novos; idsMudados = true; });
+  };
+  const ajustarIds = () => {
+    if (!idsMudados) ids = idsPadrao();
+    ids = ids.filter(id => LV.def(LV.FAMILIA[id], vista, postura));
+    if (!ids.length) ids = idsPadrao();
   };
   montarPainel();
+  const zerar = () => { movVivo.zerar(); ultimoMv = null; nomeVivo = null; pintarVivo(null); };
 
   async function abrirCamera() {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error(window.isSecureContext ? "este navegador não dá acesso à câmera." : "a câmera só funciona com o app aberto por https ou localhost.");
@@ -196,11 +248,22 @@ export async function camera(el, p, q) {
   }
   const trocarVista = (nova, escolhida) => {
     vista = nova; vistaEscolhida = vistaEscolhida || escolhida;
-    if (!idsMudados) ids = [...LV.PADRAO[vista]];
-    ids = ids.filter(id => LV.def(LV.FAMILIA[id], vista));
-    if (!ids.length) ids = [...LV.PADRAO[vista]];
+    contexto.hp.length = 0; contexto.postura = null; posturaDet = null;   // a posição deitada de lado depende da vista
+    postura = posturaEfetiva();
+    ajustarIds();
     for (const o of $$("[data-vista]", el)) o.setAttribute("aria-pressed", String(o.dataset.vista === vista));
     montarPainel();
+    zerar();
+  };
+  // posição detectada (ou escolhida): muda os ângulos que valem e recomeça a medida do movimento
+  const atualizarPostura = det => {
+    posturaDet = det;
+    const nova = posturaEfetiva();
+    if (nova === postura) return;
+    postura = nova;
+    ajustarIds();
+    montarPainel();
+    zerar();
   };
   // vista detectada pelos primeiros quadros, até a pessoa escolher nos botões
   const razoes = [];
@@ -217,24 +280,54 @@ export async function camera(el, p, q) {
       avisar(`Vista ${nova} detectada. Toque em ${nova === "frontal" ? "Sagital" : "Frontal"} se estiver errado.`);
     }
   }
+  function pintarVivo(mv) {
+    const forcada = postura && postura !== (posturaFixa || posturaDet);
+    $("#mv-postura", el).textContent = postura ? `${cap(posturaCurta(postura))} · ${posturaFixa ? "escolhida" : (forcada ? "para esta medida" : "detectada")}` : "Posição: detectando…";
+    // parado: a articulação seguida ainda não se moveu; mostra o ângulo de agora e pede o movimento
+    const parado = !!mv?.parado;
+    const nome = !mv ? (alvoFam() ? `Faça o movimento: ${alvo.curto}.` : "Faça o movimento: o app reconhece a articulação.")
+      : parado ? `${cap((mv.nome || "").toLowerCase())}${mv.lado === "D" || mv.lado === "E" ? ` ${LV.ladoDe(mv.id, mv.lado)}` : ""}: faça o movimento.`
+      : LV.fraseMovimento(mv);
+    if (nome !== nomeVivo) { nomeVivo = nome; $("#mv-nome", el).textContent = nome; }
+    $("#mv-agora", el).innerHTML = mv ? ampHTML({ ...mv, pico: mv.agora, adm: Math.max(0, mv.dir * (mv.agora - mv.ini)) }) : "<b>—</b>";
+    $("#mv-max", el).innerHTML = mv && !parado ? ampHTML(mv) : "<b>—</b>";
+    const cr = mv && !parado ? LV.comparaReferencia(mv) : { texto: "", pct: null };
+    $("#mv-ref", el).textContent = cr.texto ? cap(cr.texto) : "";
+    const br = $("#mv-barra", el);
+    br.hidden = cr.pct === null;
+    if (cr.pct !== null) br.firstElementChild.style.width = `${Math.min(100, cr.pct)}%`;
+  }
+  pintarVivo(null);
   function desenhar(a) {
     if (!ativo || congelado) return;
     detectarVista(a);
     if (cv.width !== v.videoWidth || cv.height !== v.videoHeight) { cv.width = v.videoWidth || 16; cv.height = v.videoHeight || 9; }
     ctx.clearRect(0, 0, cv.width, cv.height);
     const pts = suave.passo(a.xy);
-    const c = pts ? contexto.atualizar(pts) : null;
+    const c = pts ? contexto.atualizar(pts, vista) : null;
+    if (c && c.postura !== posturaDet) atualizarPostura(c.postura);
+    const m = pts ? LV.medirQuadro(pts, vista, c, null, postura) : null;
+    const mv = m ? movVivo.passo(m, vista, postura, alvoFam()) : null;
+    if (mv) ultimoMv = mv;
     if (pts) {
-      const k = pxTela(cv);
+      const k = pxTela(cv), esp = espelhado(), fonte = Math.round(15 * k);
       esqueleto(ctx, pts, { vis: a.vis, espessura: Math.max(2, 3 * k) });
-      rotulos(ctx, pts, rotulosCor(LV.rotulosQuadro(pts, vista, c, ids, { vis: a.vis })), { espelhado: $("#tv", el).classList.contains("espelho"), fonte: Math.round(15 * k) });
+      let g = null;
+      if (verGonio && mv) {
+        g = LV.goniometroQuadro(pts, vista, c, mv.id, mv.lado, postura);
+        if (g) g.valor = m[mv.id]?.[mv.lado];
+        if (g && !Number.isFinite(g.valor)) g = null;
+      }
+      const ocupados = g ? goniometro(ctx, g, { espelhado: esp, fonte }) : [];
+      rotulos(ctx, pts, rotulosCor(LV.rotulosQuadro(pts, vista, c, ids, { vis: a.vis, postura, exceto: g ? `${g.id}:${g.lado}` : null, valores: m })), { espelhado: esp, fonte, evitar: ocupados });
     }
     const agora = performance.now();
     if (agora - ultimoPainel > 150) {
       ultimoPainel = agora;
       $("#sem-corpo", el).textContent = pts ? "" : "Corpo não encontrado: afaste a câmera e enquadre o corpo inteiro.";
       $("#sem-corpo", el).hidden = !!pts;
-      pintarValores($("#angs", el), pts ? LV.medirQuadro(pts, vista, c) : null);
+      pintarValores($("#angs", el), m);
+      pintarVivo(mv || ultimoMv);
       $("#qps", el).textContent = RT ? `${RT.qps} quadros/s · vista ${vista}` : "";
     }
   }
@@ -250,7 +343,7 @@ export async function camera(el, p, q) {
       console.error(e);
       selo.textContent = "Câmera indisponível";
       const nome = e.name === "NotAllowedError" ? "A permissão da câmera foi negada. Libere a câmera para este site nas configurações do navegador." : (e.name === "NotFoundError" ? "Nenhuma câmera encontrada neste aparelho." : `Não consegui abrir a câmera: ${e.message}`);
-      $("#andamento", el).innerHTML = `<div class="erro-caixa"><p><b>${esc(nome)}</b></p><p>Você ainda pode filmar com o aplicativo da câmera do celular e enviar o vídeo.</p><a class="botao prim" href="#/livre${x ? `?p=${esc(x.id)}` : ""}">Enviar um vídeo</a></div>`;
+      $("#andamento", el).innerHTML = `<div class="erro-caixa"><p><b>${esc(nome)}</b></p><p>Você ainda pode filmar com o aplicativo da câmera do celular e enviar o vídeo.</p><a class="botao prim" href="#/livre?${volta}">Enviar um vídeo</a></div>`;
     }
   }
 
@@ -276,6 +369,7 @@ export async function camera(el, p, q) {
     await new Promise(ok => { gravador.onstart = ok; gravador.start(1000); });
     t0 = performance.now() / 1000;
     RT.comecarGravacao(t0);
+    zerar();
     selo.textContent = "gravando"; selo.classList.add("grava");
     b.setAttribute("aria-pressed", "true"); b.setAttribute("aria-label", "Parar a gravação"); b.disabled = false;
     relogio = setInterval(() => {
@@ -298,14 +392,16 @@ export async function camera(el, p, q) {
     const b = $("#gravar", el);
     b.setAttribute("aria-pressed", "false"); b.setAttribute("aria-label", "Começar a gravar"); b.disabled = true;
     const and = $("#andamento", el);
-    and.innerHTML = `<div class="progresso" role="status"><b>Calculando os ângulos de todas as articulações…</b><div class="barra"><i style="width:60%"></i></div></div>`;
+    and.innerHTML = `<div class="progresso" role="status"><b>Reconhecendo a posição e o movimento e medindo os ângulos…</b><div class="barra"><i style="width:60%"></i></div></div>`;
     try {
       const dados = reamostrar(amostras, t0, t1, { fpsMax: 60, quadrosMax: 3600 });
       const op = { movimento: mov };
       if (vistaEscolhida) op.vista = vista;
+      if (posturaFixa) op.postura = posturaFixa;
+      if (alvoId) op.alvo = alvoId;
       const rec = await analisarLivreVideo({ blob, op, paciente: x, data, origem: "camera", dadosPose: dados, desfocar, precisao: "rapida" });
       if (idsMudados) {   // o que a pessoa escolheu ver ao vivo vale também no resultado
-        const sel = ids.filter(id => LV.def(LV.FAMILIA[id], rec.resultado.vista));
+        const sel = ids.filter(id => LV.def(LV.FAMILIA[id], rec.resultado.vista, rec.resultado.postura || null));
         if (sel.length) { rec.resultado.selecionados = sel; await db.salvarAvaliacao(rec); }
       }
       avisar("Análise pronta.");
@@ -327,6 +423,8 @@ export async function camera(el, p, q) {
   const g = $("#gravar", el);
   if (g) g.onclick = () => (gravador && gravador.state === "recording" ? parar() : comecar());
   for (const bt of $$("[data-vista]", el)) bt.onclick = () => trocarVista(bt.dataset.vista, true);
+  $("#zerar", el).onclick = zerar;
+  $("#ver-gonio", el).onclick = () => { verGonio = !verGonio; $("#ver-gonio", el).setAttribute("aria-pressed", String(verGonio)); };
   $("#congelar", el).onclick = alternarCongelar;
   $("#trocar", el).onclick = async () => {
     if (gravador?.state === "recording") return;
@@ -349,22 +447,131 @@ export async function camera(el, p, q) {
   };
 }
 
+// ------------------------------------------------------------------ medir de novo (outra vista, posição ou medida)
+// a partir dos pontos guardados: o vídeo não é rastreado de novo. vista nula: a escolhida pela medida ou a do vídeo.
+// imagem: troca a imagem principal (com vídeo, captura de novo com o goniômetro); manterSel: mantém os ângulos escolhidos
+async function remedir(rec, { vista = null, postura = null, alvo = null, escolhida = null }, { imagem = true, video = false, manterSel = false } = {}) {
+  const d = rec.resultado, R = rec.replay;
+  const vs = LV.vistaSerie(LV.descompactarXY(R.xy), R.n);
+  const r3 = v => (Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
+  const a = LV.ALVO[alvo] || null;
+  const vf = LV.VISTAS.includes(vista) ? vista : (a ? a.vista : (vs.vista === "obliqua" ? LV.vistaDaRazao(vs.razao) : vs.vista));
+  const base = { n: R.n, fps: R.fps, cobertura: d.cobertura ?? 1, vista_detectada: vs.vista, razao_vista: r3(vs.razao), lado_perto: d.lado_perto ?? null,
+    vis_pontos: d.vis_pontos || [], trocas: d.trocas || 0, vista_escolhida: escolhida || null };
+  const op = { movimento: d.movimento || "" };
+  if (LV.POSTURAS[postura]) op.postura = postura;
+  if (a) op.alvo = alvo;
+  const { resultado: novo } = LV.medirLivre(R.xy, base, vf, op);
+  if (manterSel) {
+    const s = (d.selecionados || []).filter(id => LV.FAMILIA[id] && LV.def(LV.FAMILIA[id], novo.vista, novo.postura || null));
+    if (s.length) novo.selecionados = s;
+  }
+  const opcoes = { ...(d.opcoes || {}) };
+  delete opcoes.vista; delete opcoes.postura; delete opcoes.alvo;
+  if (escolhida) opcoes.vista = escolhida;
+  if (op.postura) opcoes.postura = op.postura;
+  if (op.alvo) opcoes.alvo = op.alvo;
+  rec.resultado = { ...novo, opcoes };
+  if (!novo.movimento) rec.nome = nomeLivre(rec.resultado);
+  if (imagem) {
+    if (rec.quadros?.extremo) { await db.apagarArquivo(rec.quadros.extremo); delete rec.quadros.extremo; if (rec.legendas) delete rec.legendas.extremo; }
+    if (video) await capturarPrincipal(rec).catch(console.warn);
+  }
+  await db.salvarAvaliacao(rec);
+}
+
+// ------------------------------------------------------------------ movimentos reconhecidos
+function cartaoMovHTML(m, k) {
+  const cr = LV.comparaReferencia(m), det = [];
+  if (m.reps > 1) {
+    const med = m.media_picos;
+    const medTxt = !Number.isFinite(med) ? "" : (m.modo === "excursao" ? `${Math.round(Math.abs(med - m.ini))}°` : ampTxt({ ...m, pico: med }));
+    det.push(`${m.reps} repetições${medTxt ? ` · média dos picos ${medTxt}` : ""}`);
+  }
+  if (m.outro) {
+    const o = m.outro, lado = `Lado ${LV.NOME_L[o.lado]}`;
+    if (o.moveu) {
+      const dif = Number.isFinite(m.adm) && Number.isFinite(o.adm) ? Math.round(Math.abs(m.adm - o.adm)) : null;
+      det.push(`${lado}: ${ampTxt({ ...m, pico: o.pico, adm: o.adm })}${o.confiavel ? "" : " (estimado: mais longe da câmera)"}${dif !== null ? ` · diferença de ${dif}°` : ""}`);
+    } else det.push(`${lado}: parado neste vídeo. Para comparar os lados, filme o outro lado também.`);
+  }
+  const alertas = [];
+  if (!m.confiavel && m.motivo) alertas.push(m.motivo);
+  if (m.plano !== null && m.plano < 0.6) alertas.push("o segmento saiu do plano da câmera");
+  return `<article class="mov-cartao${k === 0 ? " prin" : ""}">
+    <h3>${esc(LV.fraseMovimento(m))}</h3>
+    <p class="mov-valor">${ampHTML(m)}</p>
+    ${cr.pct !== null ? `<div class="barra-ref" role="img" aria-label="${esc(cap(cr.texto))}"><i style="width:${Math.min(100, cr.pct)}%"></i></div>` : ""}
+    ${cr.texto ? `<p class="mov-ref">${esc(cap(cr.texto))}</p>` : ""}
+    ${det.length ? `<ul class="mov-det">${det.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+    ${alertas.length ? `<p class="mov-alerta">⚠ ${esc(cap(alertas.join("; ")))}</p>` : ""}
+    <div class="rod"><button class="pequeno" type="button" data-ver-mov="${k}">Ver no vídeo</button></div>
+  </article>`;
+}
+function movimentosHTML(d) {
+  const movs = d.movimentos || [];
+  const onde = [d.postura ? LV.POSTURAS[d.postura].em : null, d.vista ? `vista ${d.vista}` : null].filter(Boolean).join(" · ");
+  if (!movs.length) return `<section class="movs"><h2>Movimento <small>${esc(onde)}</small></h2><p class="nota">Nenhuma articulação se moveu mais de 12° de forma clara neste vídeo. Veja os ângulos ao longo do vídeo abaixo ou escolha o que medir em “Mais opções”.</p></section>`;
+  return `<section class="movs"><h2>${movs.length > 1 ? "Movimentos reconhecidos" : "Movimento reconhecido"} <small>${esc(onde)}</small></h2><div class="mov-cartoes">${movs.map(cartaoMovHTML).join("")}</div></section>`;
+}
+// opções do goniômetro no replay: os movimentos reconhecidos e os outros ângulos escolhidos no painel
+function opcoesGonio(d, sel) {
+  const ops = [["", "Desligado"]];
+  (d.movimentos || []).forEach((m, k) => ops.push([`mov:${k}`, LV.fraseMovimento(m)]));
+  const ja = new Set((d.movimentos || []).map(m => `${m.id}:${m.lado}`));
+  for (const id of sel) {
+    const F = LV.FAMILIA[id], df = LV.def(F, d.vista, d.postura || null);
+    if (!df?.gonio) continue;
+    for (const l of F.lados ? ["D", "E"] : ["G"]) {
+      if (ja.has(`${id}:${l}`)) continue;
+      ops.push([`${id}:${l}`, `${df.nome}${l === "G" ? "" : ` ${LV.ladoDe(id, l)}`} (${df.medida})`]);
+    }
+  }
+  return ops;
+}
+// {id, lado, mv} da opção escolhida
+function gonioDaOpcao(d, opc) {
+  if (!opc) return null;
+  const [a, b] = opc.split(":");
+  if (a === "mov") { const mv = (d.movimentos || [])[Number(b)]; return mv ? { id: mv.id, lado: mv.lado, mv } : null; }
+  return LV.FAMILIA[a] ? { id: a, lado: b, mv: null } : null;
+}
+// goniômetro num quadro com o valor da série (o mesmo da tabela e dos gráficos)
+function gonioNoQuadro(rec, pts, c, gs, vals) {
+  if (!gs || !pts) return null;
+  const d = rec.resultado;
+  const g = LV.goniometroQuadro(pts, d.vista, c, gs.id, gs.lado, d.postura || null);
+  if (!g) return null;
+  g.valor = vals?.[gs.id]?.[gs.lado];
+  return Number.isFinite(g.valor) ? g : null;
+}
+
 // ------------------------------------------------------------------ resultado
 export async function resultadoLivre(el, rec) {
   const x = await db.paciente(rec.paciente);
-  const d = rec.resultado || {};
   const R = rec.replay;
+  const url = rec.video ? await db.urlArquivo(rec.video) : null;
+  // avaliação feita antes do reconhecimento da posição e do movimento: mede de novo com os pontos guardados
+  if (R?.xy && rec.resultado?.angulos?.length && rec.resultado.versao !== 2) {
+    const d0 = rec.resultado;
+    try { await remedir(rec, { vista: d0.vista, postura: d0.opcoes?.postura, alvo: d0.opcoes?.alvo, escolhida: d0.vista_escolhida ?? d0.opcoes?.vista ?? null }, { imagem: !!url, video: !!url, manterSel: true }); }
+    catch (e) { console.warn("não consegui atualizar a avaliação", e); }
+  }
+  const d = rec.resultado || {};
   const temPose = !!(R?.xy && d.angulos?.length);
-  const sub = `${esc(x?.nome || "")} · ${dataBR(rec.data)} · ${horaBR(rec.criado)}${ORIGEM[rec.origem] ? ` · ${ORIGEM[rec.origem]}` : ""}${d.vista ? ` · vista ${esc(d.vista)}` : ""}${d.duracao ? ` · ${f(d.duracao, 1)} s` : ""}`;
+  const sub = `${esc(x?.nome || "")} · ${dataBR(rec.data)} · ${horaBR(rec.criado)}${ORIGEM[rec.origem] ? ` · ${ORIGEM[rec.origem]}` : ""}${d.postura ? ` · ${esc(posturaCurta(d.postura))}` : ""}${d.vista ? ` · vista ${esc(d.vista)}` : ""}${d.duracao ? ` · ${f(d.duracao, 1)} s` : ""}`;
   const acoes = `<a class="botao prim" href="#/laudo/${esc(rec.paciente)}/${esc(rec.data)}">Laudo da sessão</a><a class="botao sec" href="#/livre?p=${esc(rec.paciente)}">Nova avaliação livre</a><a class="botao sec" href="#/paciente/${esc(rec.paciente)}">Paciente</a>`;
   el.innerHTML = `${abre({ titulo: rec.nome || "Avaliação livre", sub, volta: [`#/paciente/${rec.paciente}`, x?.nome || "Paciente"], acoes })}<section class="band"><div class="miolo" id="corpo"></div></section>`;
   const corpo = $("#corpo", el);
   let limpar = null;
-  const url = rec.video ? await db.urlArquivo(rec.video) : null;
   const series = temPose ? seriesDoReplay(rec) : null;
-  let sel = (d.selecionados || []).filter(id => LV.FAMILIA[id] && LV.def(LV.FAMILIA[id], d.vista));
+  const postura = d.postura || null;
+  let sel = (d.selecionados || []).filter(id => LV.FAMILIA[id] && LV.def(LV.FAMILIA[id], d.vista, postura));
+  const movs = d.movimentos || [];
+  let gonioOpc = movs.length ? "mov:0" : "";
   if (temPose) {
     const relogio = url ? null : new Relogio(R);
+    corpo.insertAdjacentHTML("beforeend", movimentosHTML(d));
     corpo.insertAdjacentHTML("beforeend", `<div class="palco"><div>
       ${url ? `<div class="tela-video" id="tv"><video id="v" src="${url}" playsinline controls preload="auto"></video><canvas id="c" width="16" height="9"></canvas></div>`
     : `<div class="tela-video so-esqueleto" id="tv"><canvas id="c" width="${R.w}" height="${R.h}"></canvas></div>`}
@@ -372,27 +579,35 @@ export async function resultadoLivre(el, rec) {
         <div class="seg" role="group" aria-label="Velocidade">${[0.25, 0.5, 1].map(s => `<button type="button" data-vel="${s}" aria-pressed="${s === 1}">${f(s, 2)}×</button>`).join("")}</div>
         <button class="pequeno" id="volta1" type="button" aria-label="Quadro anterior">◀ quadro</button><button class="pequeno" id="vai1" type="button" aria-label="Próximo quadro">quadro ▶</button>
         <label class="check" style="margin:0"><input type="checkbox" id="esq" checked><span>Esqueleto e ângulos</span></label></div>
+      <div class="campo gonio-ctl"><label for="gonio-sel">Goniômetro no vídeo</label><select id="gonio-sel"></select></div>
       <div class="botoes" style="margin-top:10px"><button class="pequeno" id="marcar" type="button">Marcar este momento</button>
-        <button class="pequeno" id="gonio" type="button">Goniômetro neste quadro</button><a class="botao pequeno" href="#/comparar?p=${esc(rec.paciente)}&a=${esc(rec.id)}">Comparar com outro vídeo</a></div>
+        <button class="pequeno" id="gonio" type="button">Goniômetro manual neste quadro</button><a class="botao pequeno" href="#/comparar?p=${esc(rec.paciente)}&a=${esc(rec.id)}">Comparar com outro vídeo</a></div>
       ${!url ? `<p class="nota">O vídeo desta avaliação ficou no aparelho onde foi gravado (para vê-lo aqui, ligue “Guardar também os vídeos na nuvem” em Ajustes naquele aparelho). Acima, só o esqueleto.</p>` : ""}
       </div>
       <aside class="painel"><div class="agora-lin"><b>Neste quadro</b> <span class="nota" id="instante">0,00 s</span></div><div id="angs"></div></aside></div>`);
-    const A = $("#angs", corpo);
-    let guardarSel = null;
+    const A = $("#angs", corpo), GS = $("#gonio-sel", corpo);
+    let guardarSel = null, graficos = [], pintarAgora = null;
+    const montarGonio = () => {
+      const ops = opcoesGonio(d, sel);
+      if (!ops.some(([v]) => v === gonioOpc)) gonioOpc = "";
+      GS.innerHTML = ops.map(([v, n]) => `<option value="${esc(v)}"${v === gonioOpc ? " selected" : ""}>${esc(n)}</option>`).join("");
+    };
+    GS.onchange = () => { gonioOpc = GS.value; pintarAgora?.(); };
     const montarPainel = () => {
-      A.innerHTML = painelHTML(d.vista, sel);
-      ligarPainel(A, d.vista, null, novos => {
+      A.innerHTML = painelHTML(d.vista, sel, postura);
+      ligarPainel(A, d.vista, postura, novos => {
         sel = novos;
         rec.resultado.selecionados = sel;
         clearTimeout(guardarSel);
         guardarSel = setTimeout(() => db.salvarAvaliacao(rec).catch(console.warn), 600);
+        montarGonio();
         desenharGraficos();
         pintarAgora?.();
       });
     };
     montarPainel();
+    montarGonio();
     corpo.insertAdjacentHTML("beforeend", `<h2>Ao longo do vídeo <small>toque no gráfico para ir ao momento</small></h2><div id="grafs"></div>`);
-    let graficos = [], pintarAgora = null;
     const irPara = (tAnalise) => {
       const v = relogio || $("#v", corpo);
       v.pause();
@@ -408,12 +623,25 @@ export async function resultadoLivre(el, rec) {
       D.montar(G);
     };
     desenharGraficos();
-    limpar = ligarReplayLivre(corpo, rec, series, () => sel, relogio, g => { pintarAgora = g; }, () => graficos);
-    $("#marcar", corpo).onclick = () => marcarMomento(corpo, rec, series, () => sel, relogio);
+    const obterGonio = () => gonioDaOpcao(d, gonioOpc);
+    limpar = ligarReplayLivre(corpo, rec, series, () => sel, relogio, g => { pintarAgora = g; }, () => graficos, obterGonio);
+    for (const b of $$("[data-ver-mov]", corpo)) b.onclick = () => {
+      const k = Number(b.dataset.verMov), m = movs[k];
+      if (!m) return;
+      gonioOpc = `mov:${k}`;
+      montarGonio();
+      const v = relogio || $("#v", corpo);
+      v.pause();
+      v.currentTime = tempoDoQuadro(R, m.i_pico);
+      $("#tv", corpo)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      pintarAgora?.();
+    };
+    $("#marcar", corpo).onclick = () => marcarMomento(corpo, rec, series, () => sel, relogio, obterGonio);
     $("#gonio", corpo).onclick = () => {
       const v = relogio || $("#v", corpo);
       location.hash = `#/goniometro?p=${encodeURIComponent(rec.paciente)}&a=${encodeURIComponent(rec.id)}&t=${v.currentTime.toFixed(3)}`;
     };
+    corpo._gonio = obterGonio;
   } else if (rec.foto) {
     if (!(rec.goniometria || []).length) {   // sem medidas: mostra a foto
       const u = await db.urlArquivo(rec.foto);
@@ -469,33 +697,34 @@ export async function resultadoLivre(el, rec) {
   corpo._detalhes = detalhes;
   await detalhes();
   // mais opções
-  const outra = d.vista === "sagital" ? "frontal" : "sagital";
   corpo.insertAdjacentHTML("beforeend", `<section class="so-tela"><h2>Mais opções</h2>
-    <div class="grade2" style="align-items:end"><div class="campo"><label for="nmov">Movimento</label><input id="nmov" value="${esc(d.movimento || "")}" placeholder="Ex.: agachamento" autocomplete="off"></div><div class="campo"><button id="renomear" type="button">Salvar o nome</button></div></div>
-    <div class="botoes">${temPose ? `<button id="revista" type="button">Medir como vista ${outra}</button>` : ""}
-    ${temPose && url ? `<button id="exportar" type="button">Baixar vídeo anotado</button>` : ""}${url ? `<button id="baixar-orig" type="button">Baixar vídeo original</button>` : ""}
+    <div class="grade2" style="align-items:end"><div class="campo"><label for="nmov">Nome do movimento</label><input id="nmov" value="${esc(d.movimento || "")}" placeholder="Ex.: agachamento" autocomplete="off"></div><div class="campo"><button id="renomear" type="button">Salvar o nome</button></div></div>
+    ${temPose ? `<h3>Medir de novo <small>com os pontos já marcados: o vídeo não é rastreado de novo</small></h3>
+    <div class="grade2">${selectHTML("r-alvo", "O que medir", OPS_ALVO, d.alvo || "")}${selectHTML("r-postura", "Posição do paciente", OPS_POSTURA, d.postura_escolhida || "", d.postura_detectada ? `Detectada no vídeo: ${esc(LV.nomePostura(d.postura_detectada))}.` : "")}
+      ${selectHTML("r-vista", "Vista da câmera", OPS_VISTA, d.opcoes?.vista || "", `Detectada no vídeo: ${esc(d.vista_detectada === "obliqua" ? "oblíqua (na diagonal)" : d.vista_detectada || "—")}.`)}</div>
+    <div class="botoes"><button id="remedir" type="button">Medir de novo</button></div>` : ""}
+    <div class="botoes">${temPose && url ? `<button id="exportar" type="button">Baixar vídeo anotado</button>` : ""}${url ? `<button id="baixar-orig" type="button">Baixar vídeo original</button>` : ""}
     <button class="perigo" id="apagar" type="button">Apagar esta avaliação</button></div><div id="exp"></div></section>`);
   $("#renomear", corpo).onclick = async () => {
     const m = $("#nmov", corpo).value.trim();
     rec.resultado.movimento = m;
-    rec.nome = m ? `Avaliação livre · ${m}` : (rec.origem === "foto" ? "Goniômetro em foto" : "Avaliação livre");
+    rec.nome = m ? `Avaliação livre · ${m}` : (rec.origem === "foto" ? "Goniômetro em foto" : nomeLivre(rec.resultado));
     await db.salvarAvaliacao(rec);
     avisar("Nome salvo.");
     $(".abre h1", el).textContent = rec.nome;
   };
-  const rv = $("#revista", corpo);
-  if (rv) rv.onclick = async () => {
-    if (!confirm(`Medir de novo como vista ${outra}? Os nomes e os sinais dos ângulos mudam; o vídeo não é rastreado de novo.`)) return;
-    const base = { n: R.n, fps: R.fps, cobertura: d.cobertura, vista_detectada: d.vista_detectada, razao_vista: d.razao_vista, lado_perto: d.lado_perto,
-      vis_pontos: d.vis_pontos, trocas: d.trocas, vista_escolhida: outra };
-    const { resultado: novo } = LV.medirLivre(R.xy, base, outra, { movimento: d.movimento });
-    rec.resultado = { ...novo, opcoes: { ...(d.opcoes || {}), vista: outra } };
-    // a imagem principal mostrava os ângulos da outra vista: captura de novo
-    if (rec.quadros?.extremo) { await db.apagarArquivo(rec.quadros.extremo); delete rec.quadros.extremo; delete rec.legendas?.extremo; }
-    if (url) await capturarPrincipal(rec).catch(console.warn);
-    await db.salvarAvaliacao(rec);
-    avisar(`Medido como vista ${outra}.`);
-    location.hash = `#/resultado/${rec.id}?v=${Date.now()}`;   // o roteador limpa a tela atual e abre de novo
+  const ra = $("#r-alvo", corpo);
+  if (ra) ra.onchange = () => { const a = LV.ALVO[ra.value]; if (a) $("#r-vista", corpo).value = a.vista; };
+  const rm = $("#remedir", corpo);
+  if (rm) rm.onclick = async () => {
+    if (!confirm("Medir de novo com estas opções? Os nomes e os sinais dos ângulos podem mudar; o vídeo não é rastreado de novo.")) return;
+    rm.disabled = true;
+    try {
+      const vv = $("#r-vista", corpo).value || null;
+      await remedir(rec, { vista: vv, postura: $("#r-postura", corpo).value || null, alvo: ra.value || null, escolhida: vv }, { imagem: true, video: !!url });
+      avisar("Medido de novo.");
+      location.hash = `#/resultado/${rec.id}?v=${Date.now()}`;   // o roteador limpa a tela atual e abre de novo
+    } catch (e) { console.error(e); avisar(`Não consegui medir de novo: ${e.message}`, "erro"); rm.disabled = false; }
   };
   const bo = $("#baixar-orig", corpo);
   if (bo) bo.onclick = async () => {
@@ -503,7 +732,7 @@ export async function resultadoLivre(el, rec) {
     if (b) baixar(b, nomeArquivo(`${rec.nome} ${rec.data}.${(b.type || "").includes("mp4") ? "mp4" : "webm"}`));
   };
   const ex = $("#exportar", corpo);
-  if (ex) ex.onclick = () => exportarAnotadoLivre($("#exp", corpo), rec, series, sel);
+  if (ex) ex.onclick = () => exportarAnotadoLivre($("#exp", corpo), rec, series, sel, corpo._gonio?.() || null);
   $("#apagar", corpo).onclick = async () => {
     if (!confirm("Apagar esta avaliação livre (com o vídeo e as imagens)?")) return;
     await db.apagarAvaliacao(rec.id);
@@ -520,8 +749,8 @@ function valoresNoQuadro(series, i) {
   return m;
 }
 
-function ligarReplayLivre(raiz, rec, series, obterSel, relogio, aoPintar, obterGraficos) {
-  const v = relogio || $("#v", raiz), cv = $("#c", raiz), ctx = cv.getContext("2d"), R = rec.replay, vista = rec.resultado.vista;
+function ligarReplayLivre(raiz, rec, series, obterSel, relogio, aoPintar, obterGraficos, obterGonio) {
+  const v = relogio || $("#v", raiz), cv = $("#c", raiz), ctx = cv.getContext("2d"), R = rec.replay, vista = rec.resultado.vista, postura = rec.resultado.postura || null;
   raiz._relogio = relogio;
   let mostrar = true, vivo = true, ultimoPainel = 0;
   const rng = $("#tempo", raiz), tocar = $("#tocar", raiz);
@@ -535,19 +764,23 @@ function ligarReplayLivre(raiz, rec, series, obterSel, relogio, aoPintar, obterG
     } else ctx.clearRect(0, 0, cv.width, cv.height);
     const t = v.currentTime;
     const i = quadroNoTempo(R, t);
+    const vals = valoresNoQuadro(series, i);
     if (mostrar) {
       const pts = pontosNoQuadro(R, i);
-      const naTela = pxTela(cv), e = cv.width / R.w;
+      const naTela = pxTela(cv), e = cv.width / R.w, fonte = Math.round(15 * naTela);
       if (pts) {
+        const c = { d: series.ctx.d[i], r: series.ctx.r[i] };
         esqueleto(ctx, pts, { esc: e, espessura: Math.max(2, 3 * naTela) });
-        rotulos(ctx, pts, rotulosCor(LV.rotulosQuadro(pts, vista, { d: series.ctx.d[i], r: series.ctx.r[i] }, obterSel())), { esc: e, fonte: Math.round(15 * naTela) });
+        const g = gonioNoQuadro(rec, pts, c, obterGonio(), vals);
+        const ocupados = g ? goniometro(ctx, g, { esc: e, fonte }) : [];
+        rotulos(ctx, pts, rotulosCor(LV.rotulosQuadro(pts, vista, c, obterSel(), { postura, exceto: g ? `${g.id}:${g.lado}` : null, valores: vals })), { esc: e, fonte, evitar: ocupados });
       }
     }
     if (rng && document.activeElement !== rng) rng.value = String(t);
     const agora = performance.now();
     if (agora - ultimoPainel > 100) {
       ultimoPainel = agora;
-      pintarValores($("#angs", raiz), valoresNoQuadro(series, i));
+      pintarValores($("#angs", raiz), vals);
       const inst = $("#instante", raiz); if (inst) inst.textContent = `${f(i / R.fps, 2)} s`;
       for (const g of obterGraficos()) g.g?.marcar(i / R.fps);
     }
@@ -571,11 +804,14 @@ function ligarReplayLivre(raiz, rec, series, obterSel, relogio, aoPintar, obterG
   return () => { vivo = false; v.pause(); };
 }
 
-// imagem de um quadro com o esqueleto e os ângulos escolhidos (do vídeo ou, sem vídeo, só do esqueleto)
-async function imagemDoQuadro(rec, series, i, sel) {
-  const R = rec.replay, vista = rec.resultado.vista;
+// imagem de um quadro com o esqueleto, o goniômetro (gs: {id, lado}) e os ângulos escolhidos (do vídeo ou, sem
+// vídeo, só do esqueleto)
+async function imagemDoQuadro(rec, series, i, sel, gs = null) {
+  const R = rec.replay, d = rec.resultado;
   const pts = pontosNoQuadro(R, i);
-  const itens = rotulosCor(LV.rotulosQuadro(pts, vista, { d: series.ctx.d[i], r: series.ctx.r[i] }, sel));
+  const c = { d: series.ctx.d[i], r: series.ctx.r[i] }, vals = valoresNoQuadro(series, i);
+  const gonio = gonioNoQuadro(rec, pts, c, gs, vals);
+  const itens = rotulosCor(LV.rotulosQuadro(pts, d.vista, c, sel, { postura: d.postura || null, exceto: gonio ? `${gonio.id}:${gonio.lado}` : null, valores: vals }));
   const desfocar = rec.quadrosDesfocados !== false;
   if (rec.video) {
     const blob = await db.arquivo(rec.video);
@@ -583,47 +819,63 @@ async function imagemDoQuadro(rec, series, i, sel) {
       const V = await abrirVideo(blob);
       try {
         await buscar(V.v, Math.min(tempoDoQuadro(R, i), Math.max(0, V.dur - 0.001)));
-        return await capturarQuadro(V.v, pts, { wPts: R.w, rosto: desfocar, rotulosItens: itens });
+        return await capturarQuadro(V.v, pts, { wPts: R.w, rosto: desfocar, rotulosItens: itens, gonio });
       } finally { V.fechar(); }
     }
   }
   const e = Math.min(1, 720 / Math.max(R.w, R.h));
-  const c = document.createElement("canvas");
-  c.width = Math.round(R.w * e); c.height = Math.round(R.h * e);
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#1c261b"; ctx.fillRect(0, 0, c.width, c.height);
-  esqueleto(ctx, pts, { esc: c.width / R.w, espessura: Math.max(3, Math.round(c.width / 130)) });
-  rotulos(ctx, pts, itens, { esc: c.width / R.w });
-  return new Promise(ok => c.toBlob(b => ok(b), "image/jpeg", 0.85));
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(R.w * e); cv.height = Math.round(R.h * e);
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#1c261b"; ctx.fillRect(0, 0, cv.width, cv.height);
+  esqueleto(ctx, pts, { esc: cv.width / R.w, espessura: Math.max(3, Math.round(cv.width / 130)) });
+  const ocupados = gonio ? goniometro(ctx, gonio, { esc: cv.width / R.w }) : [];
+  rotulos(ctx, pts, itens, { esc: cv.width / R.w, evitar: ocupados });
+  return new Promise(ok => cv.toBlob(b => ok(b), "image/jpeg", 0.85));
 }
 
+// imagem principal do laudo: o pico do movimento reconhecido, com o goniômetro
 async function capturarPrincipal(rec) {
   const series = seriesDoReplay(rec);
   const mp = momentoPrincipal(rec.resultado);
   if (!series || !mp || mp.i === null) return;
-  const img = await imagemDoQuadro(rec, series, mp.i, rec.resultado.selecionados || []);
+  const gs = mp.mv ? { id: mp.mv.id, lado: mp.mv.lado, mv: mp.mv } : null;
+  const img = await imagemDoQuadro(rec, series, mp.i, rec.resultado.selecionados || [], gs);
   if (!img) return;
   rec.quadros = { ...(rec.quadros || {}), extremo: await db.guardarArquivo(img, "image/jpeg") };
   rec.legendas = { ...(rec.legendas || {}), extremo: legendaMomento(mp, mp.i / rec.replay.fps) };
 }
 
-async function marcarMomento(raiz, rec, series, obterSel, relogio) {
-  const v = relogio || $("#v", raiz), R = rec.replay;
+async function marcarMomento(raiz, rec, series, obterSel, relogio, obterGonio) {
+  const v = relogio || $("#v", raiz), R = rec.replay, d = rec.resultado;
   v.pause();
   const i = quadroNoTempo(R, v.currentTime);
   const b = $("#marcar", raiz);
   b.disabled = true;
   try {
-    const sel = obterSel();
-    const img = await imagemDoQuadro(rec, series, i, sel);
+    const sel = obterSel(), gs = obterGonio();
+    const img = await imagemDoQuadro(rec, series, i, sel, gs);
     if (!img) throw new Error("não consegui gerar a imagem");
     const vals = valoresNoQuadro(series, i);
-    const partes = sel.slice(0, 3).map(id => {
-      const F = LV.FAMILIA[id], df = LV.def(F, rec.resultado.vista), x = vals[id] || {};
-      if (!F.lados) return Number.isFinite(x.G) ? `${df.nome} ${fmt(x.G)}` : null;
-      const l = [["D", "dir."], ["E", "esq."]].filter(([k]) => Number.isFinite(x[k])).map(([k, n]) => `${n} ${fmt(x[k])}`);
+    const partes = [];
+    const v0 = gs ? vals[gs.id]?.[gs.lado] : NaN;
+    if (gs && Number.isFinite(v0)) {
+      if (gs.mv) partes.push(`${LV.fraseMovimento(gs.mv)}: ${gs.mv.modo === "excursao" ? `${Math.round(Math.max(0, gs.mv.dir * (v0 - gs.mv.ini)))}° desde a posição inicial` : LV.valorTexto(gs.mv, v0)}`);
+      else {
+        const df = LV.def(LV.FAMILIA[gs.id], d.vista, d.postura || null);
+        if (df) partes.push(`${df.nome}${gs.lado !== "G" ? ` ${LV.ladoDe(gs.id, gs.lado)}` : ""} (${df.medida}): ${LV.valorTexto(df, v0)}`);
+      }
+    }
+    // a articulação do goniômetro já está na frase acima: dela, só o outro lado
+    const jaDito = gs && partes.length ? gs : null;
+    partes.push(...sel.slice(0, 3).map(id => {
+      const F = LV.FAMILIA[id], df = LV.def(F, d.vista, d.postura || null), x = vals[id] || {};
+      if (!df) return null;
+      const dito = jaDito && jaDito.id === id ? jaDito.lado : null;
+      if (!F.lados) return Number.isFinite(x.G) && !dito ? `${df.nome} ${fmt(x.G)}` : null;
+      const l = [["D", "dir."], ["E", "esq."]].filter(([k]) => k !== dito && Number.isFinite(x[k])).map(([k, n]) => `${n} ${fmt(x[k])}`);
       return l.length ? `${df.nome} ${l.join(" / ")}` : null;
-    }).filter(Boolean);
+    }).filter(Boolean));
     const legenda = `${f(i / R.fps, 2)} s${partes.length ? ` · ${partes.join(" · ")}` : ""}`;
     rec.momentos = [...(rec.momentos || []), { imagem: await db.guardarArquivo(img, "image/jpeg"), t: i / R.fps, i, legenda }];
     await db.salvarAvaliacao(rec);
@@ -634,7 +886,7 @@ async function marcarMomento(raiz, rec, series, obterSel, relogio) {
 }
 
 // ------------------------------------------------------------------ vídeo anotado (gravado do canvas, em tempo real)
-async function exportarAnotadoLivre(box, rec, series, sel) {
+async function exportarAnotadoLivre(box, rec, series, sel, gs = null) {
   if (!globalThis.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { avisar("Este navegador não grava vídeo a partir da tela.", "erro"); return; }
   const blob = await db.arquivo(rec.video);
   if (!blob) return;
@@ -643,7 +895,7 @@ async function exportarAnotadoLivre(box, rec, series, sel) {
   let V = null;
   try {
     V = await abrirVideo(blob);
-    const { v } = V, R = rec.replay, vista = rec.resultado.vista;
+    const { v } = V, R = rec.replay, vista = rec.resultado.vista, postura = rec.resultado.postura || null;
     const e = Math.min(1, 1280 / Math.max(V.w, V.h));
     const c = document.createElement("canvas");
     c.width = Math.round(V.w * e / 2) * 2; c.height = Math.round(V.h * e / 2) * 2;
@@ -659,9 +911,12 @@ async function exportarAnotadoLivre(box, rec, series, sel) {
       const i = quadroNoTempo(R, v.currentTime);
       const pts = pontosNoQuadro(R, i), k = c.width / R.w;
       if (pts) {
+        const cx = { d: series.ctx.d[i], r: series.ctx.r[i] }, vals = valoresNoQuadro(series, i);
         if (aj.desfocar) borrarRosto(ctx, pts, { esc: k });
         esqueleto(ctx, pts, { esc: k });
-        rotulos(ctx, pts, rotulosCor(LV.rotulosQuadro(pts, vista, { d: series.ctx.d[i], r: series.ctx.r[i] }, sel)), { esc: k, fonte: fs });
+        const g = gonioNoQuadro(rec, pts, cx, gs, vals);
+        const ocupados = g ? goniometro(ctx, g, { esc: k, fonte: fs }) : [];
+        rotulos(ctx, pts, rotulosCor(LV.rotulosQuadro(pts, vista, cx, sel, { postura, exceto: g ? `${g.id}:${g.lado}` : null, valores: vals })), { esc: k, fonte: fs, evitar: ocupados });
       }
       ctx.font = `600 ${Math.max(12, Math.round(c.width / 70))}px Archivo, sans-serif`; ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.textAlign = "right";
       ctx.fillText(`${aj.metodo || "Avaliação de movimento"} · ${rec.nome}`, c.width - fs, c.height - fs);
