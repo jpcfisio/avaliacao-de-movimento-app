@@ -9,6 +9,8 @@
 // inteiro (com os pontos limpos e suavizados). Nada aqui depende do navegador.
 import { Pose, LADO, ErroAnalise, picos } from "./pose.js";
 import * as np from "./np.js";
+import { MOVIMENTOS } from "./adm.js";
+export { ARTICULACOES, MOVIMENTOS, MOVIMENTO, EM_BREVE, posicaoDe } from "./adm.js";
 
 const G = 180 / Math.PI;
 const fin = Number.isFinite;
@@ -272,7 +274,7 @@ export const FAMILIAS = [
       gonio: (p, l) => { const b = basePelve(p, l); return b ? { prox: b.o, eixo: b.q, dist: pto(p, L(l, "joelho")), zero: b.e, nomes: ["EIAS do outro lado", "EIAS", "Patela"] } : null; } } },
   { id: "quadril_rot", grupo: "inf", lados: true, posturas: ["sentado", "decubito_ventral"], ancora: (p, l) => pto(p, L(l, "joelho")),
     frontal: { nome: "Quadril", medida: "rotação", pos: "rotação interna", neg: "rotação externa",
-      sinal: "rotação interna (+, pé para fora) e externa (−, pé para dentro), sentado ou de bruços com o joelho a 90°: perna em relação à vertical",
+      sinal: "rotação interna (+, pé para fora) e externa (−, pé para dentro), na posição sentada ou de bruços, com o joelho a 90°: perna em relação à vertical",
       mov: ["rotação interna", "rotação externa"], ref: { pos: 45, neg: 45 }, movel: l => [L(l, "joelho"), L(l, "tornozelo")], segs: l => [[L(l, "joelho"), L(l, "tornozelo")]],
       pontos: l => [23, 24, L(l, "joelho"), L(l, "tornozelo")],
       f: (p, l) => {
@@ -381,12 +383,12 @@ export function conjunto(chave, vista, postura = null) {
 // o que medir, quando a pessoa escolhe: a família, a vista certa para filmar, o nome curto e como filmar
 export const ALVOS = [
   { id: "joelho_flex", fam: "joelho", vista: "sagital", nome: "Joelho: flexão e extensão", curto: "flexão ou extensão do joelho",
-    dica: "Câmera de lado, na altura do joelho, com quadril, joelho e tornozelo na imagem. Deitado (de bruços ou de costas), a câmera fica ao lado da maca." },
+    dica: "Câmera de lado, na altura do joelho, com quadril, joelho e tornozelo na imagem. Em decúbito (de bruços ou de barriga para cima), a câmera fica ao lado da maca." },
   { id: "quadril_flex", fam: "quadril", vista: "sagital", nome: "Quadril: flexão e extensão", curto: "flexão ou extensão do quadril",
-    dica: "Câmera de lado, com o tronco e a perna inteira na imagem. Deitado de costas, a câmera fica ao lado da maca, na altura do quadril." },
+    dica: "Câmera de lado, com o tronco e a perna inteira na imagem. De barriga para cima, a câmera fica ao lado da maca, na altura do quadril." },
   { id: "quadril_abd", fam: "quadril", vista: "frontal", nome: "Quadril: abdução e adução", curto: "abdução ou adução do quadril",
-    dica: "Câmera de frente (ou de costas), com a pelve e as duas pernas na imagem. Deitado de lado, a câmera fica de frente para o paciente; deitado de costas, só com a câmera no alto, olhando para baixo." },
-  { id: "quadril_rot", fam: "quadril_rot", vista: "frontal", nome: "Quadril: rotação interna e externa (sentado ou de bruços, joelho a 90°)", curto: "rotação do quadril",
+    dica: "Câmera de frente (ou de costas), com a pelve e as duas pernas na imagem. Em decúbito lateral, a câmera fica de frente para o paciente; de barriga para cima, só com a câmera no alto, olhando para baixo." },
+  { id: "quadril_rot", fam: "quadril_rot", vista: "frontal", nome: "Quadril: rotação interna e externa (na posição sentada ou de bruços, joelho a 90°)", curto: "rotação do quadril",
     dica: "Joelho a 90°. Sentado na beira da maca, a câmera fica de frente para a perna; de bruços, nos pés da maca. A perna inteira na imagem." },
   { id: "tornozelo", fam: "tornozelo", vista: "sagital", nome: "Tornozelo: dorsiflexão e flexão plantar", curto: "dorsiflexão ou flexão plantar",
     dica: "Câmera de lado, na altura do tornozelo, com o joelho, o calcanhar e a ponta do pé na imagem." },
@@ -395,7 +397,7 @@ export const ALVOS = [
   { id: "ombro_abd", fam: "ombro", vista: "frontal", nome: "Ombro: abdução e adução", curto: "abdução do ombro",
     dica: "Câmera de frente (ou de costas), com o tronco e os dois braços na imagem, também com os braços acima da cabeça." },
   { id: "ombro_rot", fam: "ombro_rot", vista: "sagital", nome: "Ombro: rotação interna e externa (braço a 90°)", curto: "rotação do ombro",
-    dica: "Braço a 90° de abdução e cotovelo a 90°. Câmera de lado, na linha do braço, com o antebraço inteiro na imagem. Em pé, sentado ou deitado de costas." },
+    dica: "Braço a 90° de abdução e cotovelo a 90°. Câmera de lado, na linha do braço, com o antebraço inteiro na imagem. Em pé, na posição sentada ou de barriga para cima." },
   { id: "cotovelo", fam: "cotovelo", vista: "sagital", nome: "Cotovelo: flexão e extensão", curto: "flexão ou extensão do cotovelo",
     dica: "Câmera de lado, com ombro, cotovelo e punho na imagem." },
   { id: "pescoco_flex", fam: "pescoco", vista: "sagital", nome: "Pescoço: flexão e extensão", curto: "flexão ou extensão do pescoço",
@@ -407,7 +409,12 @@ export const ALVOS = [
   { id: "tronco_incl", fam: "tronco", vista: "frontal", nome: "Tronco: inclinação lateral", curto: "inclinação lateral do tronco",
     dica: "Câmera de frente (ou de costas), com o corpo inteiro na imagem." },
 ];
-export const ALVO = Object.fromEntries(ALVOS.map(a => [a.id, a]));
+// ALVOS: a escolha antiga (articulação e plano, os dois sentidos), que vale para as avaliações já guardadas;
+// os movimentos do catálogo (motor/adm.js) têm o sentido e as posições
+export const ALVO = Object.fromEntries([
+  ...ALVOS.map(a => [a.id, { ...a, sentido: 0, titulo: a.nome.split(" (")[0] }]),
+  ...MOVIMENTOS.map(m => [m.id, { ...m, curto: m.frase, titulo: m.frase[0].toUpperCase() + m.frase.slice(1) }]),
+]);
 // medida que só vale em certas posições (rotação do quadril: sentado ou de bruços): fora delas, usa a primeira
 export function posturaDoAlvo(postura, alvoId, vista) {
   const a = ALVO[alvoId], F = a && a.vista === vista ? FAMILIA[a.fam] : null;
@@ -660,40 +667,50 @@ export function amplitudeMov(m) {
 }
 // movimentos feitos no vídeo: para cada articulação e lado que se moveu, o sentido, a posição final (pico), a
 // amplitude clínica (adm), a referência, as repetições e o outro lado. alvo: só essa família
-export function reconhecerMovimentos(S, angulos, { fps, vista, postura = null, xy = null, alvo = null, perto = null, max = 5 } = {}) {
+// sentido: só esse (+1 o positivo da família, −1 o negativo), com o alvo; 0: o maior. Nas medidas do corpo todo
+// (sem lados: pescoço e tronco), os dois sentidos entram, cada um com o outro (oposto): para a direita e para a
+// esquerda, à frente e para trás
+export function reconhecerMovimentos(S, angulos, { fps, vista, postura = null, xy = null, alvo = null, sentido = 0, perto = null, max = 5 } = {}) {
   const ang = new Map((angulos || []).map(a => [`${a.id}:${a.lado}`, a]));
   const cands = [];
+  const admDe = (D, r) => (D.adm === "excursao" ? r.ex : (r.dir > 0 ? r.pico : -r.pico));
   for (const s of S) {
     const F = FAMILIA[s.id], D = def(F, vista, postura);
     if (!D?.mov || F.estimativa || F.segmento) continue;
     if (alvo && s.id !== alvo) continue;
-    const r = excursao(s.serie, fps);
-    if (!r || !(r.ex >= 12)) continue;
-    const k = r.dir > 0 ? 0 : 1;
-    const ref = D.ref ? (D.ref[r.dir > 0 ? "pos" : "neg"] ?? null) : null;
-    const adm = D.adm === "excursao" ? r.ex : (r.dir > 0 ? r.pico : -r.pico);
-    const pk = repeticoes(s.serie, r, fps);
-    const vals = pk.map(i => s.serie[i]).filter(fin);
-    const a = ang.get(`${s.id}:${s.lado}`) || {};
-    const m = {
-      id: s.id, lado: s.lado, nome: D.nome, medida: D.medida, pos: D.pos || null, neg: D.neg || null, mov: D.mov[k], suf: D.movSuf?.[k] || "",
-      dir: r.dir, ini: r1(r.ini), pico: r1(r.pico), i_pico: r.i, t_pico: Math.round(r.i / fps * 1000) / 1000, excursao: r1(r.ex),
-      adm: r1(adm), ref, modo: D.adm === "excursao" ? "excursao" : "absoluto", postura,
-      reps: pk.length, picos: vals.map(r1), media_picos: vals.length ? r1(vals.reduce((x, y) => x + y, 0) / vals.length) : null,
-      confiavel: a.confiavel !== false, motivo: a.motivo || "", plano: null, outro: null,
-    };
-    m.ref_pct = comparaReferencia(m).pct;
-    // segmento que se move: se encurta muito na imagem, o movimento saiu do plano da câmera
-    if (xy && D.movel) {
-      const [i1, i2] = D.movel(s.lado === "G" ? null : s.lado), comp = [];
-      for (let t = 0; t < s.serie.length; t++) { const v = Math.hypot(xy[t * 66 + 2 * i1] - xy[t * 66 + 2 * i2], xy[t * 66 + 2 * i1 + 1] - xy[t * 66 + 2 * i2 + 1]); if (fin(v)) comp.push(v); }
-      if (comp.length >= 5) {
-        const c = Float64Array.from(comp), alto = np.percentil(c, 95);
-        m.plano = alto > 0 ? Math.round(100 * np.percentil(c, 5) / alto) / 100 : null;
+    const dirs = alvo && sentido ? [sentido] : (s.lado === "G" ? [1, -1] : [0]);
+    const rs = dirs.map(dv => excursao(s.serie, fps, dv)).filter(Boolean);
+    for (const r of rs) {
+      if (!(r.ex >= 12)) continue;
+      const k = r.dir > 0 ? 0 : 1;
+      const ref = D.ref ? (D.ref[r.dir > 0 ? "pos" : "neg"] ?? null) : null;
+      const adm = admDe(D, r);
+      const pk = repeticoes(s.serie, r, fps);
+      const vals = pk.map(i => s.serie[i]).filter(fin);
+      const a = ang.get(`${s.id}:${s.lado}`) || {};
+      const m = {
+        id: s.id, lado: s.lado, nome: D.nome, medida: D.medida, pos: D.pos || null, neg: D.neg || null, mov: D.mov[k], suf: D.movSuf?.[k] || "",
+        dir: r.dir, ini: r1(r.ini), pico: r1(r.pico), i_pico: r.i, t_pico: Math.round(r.i / fps * 1000) / 1000, excursao: r1(r.ex),
+        adm: r1(adm), ref, modo: D.adm === "excursao" ? "excursao" : "absoluto", postura,
+        reps: pk.length, picos: vals.map(r1), media_picos: vals.length ? r1(vals.reduce((x, y) => x + y, 0) / vals.length) : null,
+        confiavel: a.confiavel !== false, motivo: a.motivo || "", plano: null, outro: null,
+      };
+      m.ref_pct = comparaReferencia(m).pct;
+      // segmento que se move: se encurta muito na imagem, o movimento saiu do plano da câmera
+      if (xy && D.movel) {
+        const [i1, i2] = D.movel(s.lado === "G" ? null : s.lado), comp = [];
+        for (let t = 0; t < s.serie.length; t++) { const v = Math.hypot(xy[t * 66 + 2 * i1] - xy[t * 66 + 2 * i2], xy[t * 66 + 2 * i1 + 1] - xy[t * 66 + 2 * i2 + 1]); if (fin(v)) comp.push(v); }
+        if (comp.length >= 5) {
+          const c = Float64Array.from(comp), alto = np.percentil(c, 95);
+          m.plano = alto > 0 ? Math.round(100 * np.percentil(c, 5) / alto) / 100 : null;
+        }
       }
+      m.score = r.ex / Math.sqrt((ref > 0 ? ref : 90) * 90) * (m.confiavel ? 1 : 0.6) * (m.plano !== null && m.plano < 0.6 ? 0.7 : 1);
+      const o = rs.length === 2 ? rs.find(x => x !== r) : null;
+      if (o) m.oposto = { dir: o.dir, mov: D.mov[o.dir > 0 ? 0 : 1], suf: D.movSuf?.[o.dir > 0 ? 0 : 1] || "", pico: r1(o.pico), excursao: r1(o.ex), adm: r1(admDe(D, o)),
+        ref: D.ref ? (D.ref[o.dir > 0 ? "pos" : "neg"] ?? null) : null, moveu: o.ex >= 12 };
+      cands.push(m);
     }
-    m.score = r.ex / Math.sqrt((ref > 0 ? ref : 90) * 90) * (m.confiavel ? 1 : 0.6) * (m.plano !== null && m.plano < 0.6 ? 0.7 : 1);
-    cands.push(m);
   }
   // o outro lado, no mesmo sentido
   for (const m of cands) {
@@ -716,7 +733,8 @@ export function reconhecerMovimentos(S, angulos, { fps, vista, postura = null, x
 export class MovimentoAoVivo {
   constructor() { this.zerar(); }
   zerar() { this.est = new Map(); this.atual = null; }
-  passo(m, vista, postura, alvo = null) {
+  // alvo: só essa família; sentido: só esse sentido (+1 ou −1; 0: o que mais se moveu)
+  passo(m, vista, postura, alvo = null, sentido = 0) {
     for (const F of familiasDa(vista, postura)) {
       const D = def(F, vista, postura);
       if (!D.mov || F.estimativa || F.segmento || (alvo && F.id !== alvo)) continue;
@@ -737,7 +755,8 @@ export class MovimentoAoVivo {
     for (const st of this.est.values()) {
       const D = def(FAMILIA[st.id], vista, postura);
       if (!D?.mov || (alvo && st.id !== alvo)) continue;
-      const ini = np.mediana(Float64Array.from(st.ini)), exP = st.mx - ini, exN = ini - st.mn, dir = exP >= exN ? 1 : -1, ex = Math.max(exP, exN);
+      const ini = np.mediana(Float64Array.from(st.ini)), exP = st.mx - ini, exN = ini - st.mn;
+      const dir = alvo && sentido ? sentido : (exP >= exN ? 1 : -1), ex = Math.max(0, dir > 0 ? exP : exN);
       const ref = D.ref?.[dir > 0 ? "pos" : "neg"] ?? null;
       notas.push({ st, D, dir, ex, ini, ref, nota: ex / Math.sqrt((ref > 0 ? ref : 90) * 90) });
     }
@@ -807,7 +826,8 @@ export function medirLivre(xyC, base, vista, op = {}) {
     return { id: s.id, lado: s.lado, nome: d0.nome, medida: d0.medida, sinal: d0.sinal, ...(d0.pos ? { pos: d0.pos, neg: d0.neg } : {}), grupo: F.grupo, ...r, vis,
       confiavel: !motivos.some(x => x !== "estimativa"), motivo: motivos.join("; ") };
   });
-  const movimentos = reconhecerMovimentos(S, angulos, { fps, vista, postura, xy, alvo: alvo && alvo.vista === vista ? alvo.fam : null, perto });
+  const doAlvo = alvo && alvo.vista === vista;
+  const movimentos = reconhecerMovimentos(S, angulos, { fps, vista, postura, xy, alvo: doAlvo ? alvo.fam : null, sentido: doAlvo ? alvo.sentido || 0 : 0, perto });
   const avisos = [], vd = base.vista_detectada;
   if (vd === "obliqua" && !base.vista_escolhida && !alvo) avisos.push(`A câmera parece estar na diagonal (vista oblíqua). Os ângulos foram medidos como vista ${vista}; filme bem de lado ou bem de frente para medidas mais fiéis.`);
   if (vd !== "obliqua" && vd !== vista) avisos.push(`Os ângulos foram medidos como vista ${vista}, mas o vídeo parece ser ${vd}. Confira a vista: os nomes e os sinais dos ângulos dependem dela.`);
@@ -817,15 +837,16 @@ export function medirLivre(xyC, base, vista, op = {}) {
   if (postura !== postura0) avisos.push(`A ${alvo.curto} só se mede ${FAMILIA[alvo.fam].posturas.map(k => POSTURAS[k].em).join(" ou ")}, com o joelho a 90°: as medidas usam a posição ${nomePostura(postura)}${op.postura ? ` (a escolhida foi ${nomePostura(op.postura)})` : (ps.dominante ? ` (o vídeo parece mostrar a posição ${nomePostura(ps.dominante)})` : "")}.`);
   else if (op.postura && ps.dominante && op.postura !== ps.dominante) avisos.push(`Posição escolhida: ${nomePostura(op.postura)}. O vídeo parece mostrar a posição ${nomePostura(ps.dominante)}.`);
   if (!op.postura && postura === postura0 && ps.outras.length) avisos.push(`O paciente mudou de posição durante o vídeo (${[ps.dominante, ...ps.outras].map(nomePostura).join(", ")}). As medidas usam a posição ${nomePostura(postura)}.`);
-  if (postura && DEITADO.has(postura)) avisos.push("Com o paciente deitado, só entram os ângulos entre segmentos do corpo; as inclinações em relação à vertical ficam de fora.");
-  if (alvo && alvo.vista === vista && !movimentos.length) avisos.push(`Não encontrei ${alvo.curto} neste vídeo (excursão menor que 12°).`);
+  if (postura && DEITADO.has(postura)) avisos.push("Com o paciente em decúbito, só entram os ângulos entre segmentos do corpo; as inclinações em relação à vertical ficam de fora.");
+  if (doAlvo && !movimentos.length) avisos.push(`Não encontrei o movimento escolhido (${alvo.curto}) neste vídeo: a articulação se moveu menos de 12° nesse sentido.`);
+  if (alvo && !doAlvo) avisos.push(`O movimento escolhido (${alvo.curto}) se mede na vista ${alvo.vista}; o vídeo foi medido na vista ${vista}.`);
   for (const m of movimentos.slice(0, 2)) {
     if (m.plano !== null && m.plano < 0.6) avisos.push(`${fraseMovimento(m)}: o segmento encurtou muito na imagem, sinal de que o movimento saiu do plano da câmera. ${vista === "sagital" ? "Para abdução e adução, filme de frente." : "Para flexão e extensão, filme de lado."}`);
     if (!m.confiavel) avisos.push(`${fraseMovimento(m)}: ${m.motivo}. Para medir este lado, filme com ele virado para a câmera.`);
   }
   // abre o resultado mostrando o movimento reconhecido (ou o escolhido) e o que mais se moveu
   let selecionados = escolherDestaques(angulos, vista, 4, postura);
-  const prin = (alvo && alvo.vista === vista ? alvo.fam : null) || movimentos[0]?.id;
+  const prin = (doAlvo ? alvo.fam : null) || movimentos[0]?.id;
   if (prin && def(FAMILIA[prin], vista, postura)) selecionados = [prin, ...selecionados.filter(id => id !== prin)].slice(0, 4);
   const resultado = {
     livre: true, versao: 2, nome: "Avaliação livre", movimento: String(op.movimento || "").trim(), vista, postura, postura_detectada: ps.dominante,

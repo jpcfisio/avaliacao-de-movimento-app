@@ -12,6 +12,7 @@ import { analisarLivreVideo, rotulosCor, pontosNoQuadro, quadroNoTempo, tempoDoQ
 import * as LV from "../motor/livre.js";
 import { Doc, tabelaLivre, graficosLivre, seriesDoReplay, blocoGoniometria, blocoComparacoes, avisoApp } from "../laudo.js";
 import { Relogio } from "../relogio.js";
+import { figuraMovimento, LEGENDA_CAM } from "../figuras.js";
 
 const MAX_S = 120;
 const fmt = v => (Number.isFinite(v) ? `${Math.round(v)}°` : "—");
@@ -19,9 +20,67 @@ const ORIGEM = { camera: "câmera ao vivo", arquivo: "vídeo enviado", foto: "fo
 const selectHTML = (id, rot, ops, atual = "", ajuda = "") => `<div class="campo"><label for="${id}">${rot}</label><select id="${id}">${ops.map(([v, n]) => `<option value="${esc(v)}" ${v === atual ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>${ajuda ? `<small>${ajuda}</small>` : ""}</div>`;
 const OPS_VISTA = [["", "Detectar sozinho"], ["sagital", "Sagital (de lado)"], ["frontal", "Frontal (de frente ou de costas)"]];
 const OPS_POSTURA = [["", "Detectar sozinho"], ...Object.entries(LV.POSTURAS).map(([k, v]) => [k, cap(v.nome)])];
-const OPS_ALVO = [["", "Reconhecer sozinho (qualquer movimento)"], ...LV.ALVOS.map(a => [a.id, a.nome])];
-const DICA_GERAL = "Corpo inteiro na imagem, câmera parada e boa luz. De lado (vista sagital) para flexão e extensão; de frente ou de costas (vista frontal) para abdução, adução e inclinações. Com o paciente deitado, a câmera fica ao lado da maca, na altura do corpo, com o celular na horizontal.";
-const dicaDe = id => LV.ALVO[id]?.dica || DICA_GERAL;
+const DICA_GERAL = "Corpo inteiro na imagem, câmera parada e boa luz. De lado (vista sagital) para flexão e extensão; de frente ou de costas (vista frontal) para abdução, adução e inclinações. Com o paciente em decúbito, a câmera fica ao lado da maca, na altura do corpo, com o celular na horizontal.";
+// como filmar: a câmera da posição escolhida (catálogo) ou a dica da escolha antiga
+const dicaDe = (id, postura = null) => (LV.MOVIMENTO[id] ? LV.posicaoDe(LV.MOVIMENTO[id], postura).camera : LV.ALVO[id]?.dica || DICA_GERAL);
+// "O que medir": os movimentos do catálogo em grupos por articulação (e a escolha antiga de uma avaliação já guardada)
+function selectAlvoHTML(id, rot, atual = "", ajuda = "") {
+  const op = (v, n) => `<option value="${esc(v)}" ${v === atual ? "selected" : ""}>${esc(n)}</option>`;
+  const antigo = atual && !LV.MOVIMENTO[atual] && LV.ALVO[atual] ? `<optgroup label="Escolha anterior">${op(atual, LV.ALVO[atual].nome)}</optgroup>` : "";
+  return `<div class="campo"><label for="${id}">${rot}</label><select id="${id}">${op("", "Reconhecer sozinho (qualquer movimento)")}${LV.ARTICULACOES.map(A => `<optgroup label="${esc(A.nome)}">${A.movimentos.map(m => op(m.id, cap(m.frase))).join("")}</optgroup>`).join("")}${antigo}</select>${ajuda ? `<small>${ajuda}</small>` : ""}</div>`;
+}
+// escolha guiada: os botões das posições (nome e detalhe) e a articulação de uma escolha antiga
+const POSICAO_BOTAO = { em_pe: ["Em pé", ""], sentado: ["Posição sentada", ""], decubito_dorsal: ["Decúbito dorsal", "de barriga para cima"], decubito_ventral: ["Decúbito ventral", "de bruços"], decubito_lateral: ["Decúbito lateral", "de lado"], quatro_apoios: ["Quatro apoios", ""] };
+const artDoAlvo = id => LV.MOVIMENTO[id]?.art || (LV.ALVO[id] ? LV.ALVO[id].fam.split("_")[0] : "");
+const EM_BREVE_MSG = "Punho e dedos chegam na próxima atualização, com o modelo da mão (21 pontos).";
+// referência do movimento escolhido, na posição (AAOS)
+function refMovimento(m, postura) {
+  const r = LV.def(LV.FAMILIA[m.fam], m.vista, postura)?.ref;
+  if (!r) return "";
+  if (!m.sentido) return Number.isFinite(r.pos) ? `${r.pos}° para cada lado (adultos, AAOS)` : "";
+  const v = m.sentido > 0 ? r.pos : r.neg;
+  if (v === 0) return "0°, a extensão completa (adultos, AAOS)";
+  return Number.isFinite(v) ? `0 a ${v}° (adultos, AAOS)` : "";
+}
+// como medir: a figura (o paciente na tela do celular), a posição, a câmera, o goniômetro, os cuidados e a referência
+function comoMedirHTML(m, postura, { compacto = false } = {}) {
+  const pz = LV.posicaoDe(m, postura);
+  if (!pz) return "";
+  const titulo = `${cap(m.frase)} ${LV.POSTURAS[pz.postura]?.em || ""}`.trim();
+  const fig = figuraMovimento(m.id, pz.postura, pz.cam, `Figura: ${titulo}, ${LEGENDA_CAM[pz.cam].toLowerCase()}`);
+  const ref = refMovimento(m, pz.postura), g = m.gonio, obs = [pz.nota, m.nota].filter(Boolean);
+  return `<div class="como-medir${fig.includes("paisagem") ? " paisagem" : ""}">
+    ${fig ? `<figure>${fig}<figcaption>${esc(LEGENDA_CAM[pz.cam])}</figcaption></figure>` : ""}
+    <div>${compacto ? "" : `<h3>${esc(titulo)}</h3>`}<dl>
+      <dt>Paciente</dt><dd>${esc(pz.paciente)}</dd>
+      <dt>Câmera</dt><dd>${esc(pz.camera)}</dd>
+      ${compacto ? "" : `<dt>Goniômetro</dt><dd><ul><li><b>Eixo:</b> ${esc(g.eixo)}</li><li><b>Braço fixo:</b> ${esc(g.fixo)}</li><li><b>Braço móvel:</b> ${esc(g.movel)}</li></ul></dd>`}
+      ${m.cuidado ? `<dt>Cuidado</dt><dd>${esc(m.cuidado)}</dd>` : ""}
+      ${obs.length ? `<dt>Observação</dt><dd>${esc(obs.join(" "))}</dd>` : ""}
+      ${ref ? `<dt>Referência</dt><dd>${esc(ref)}</dd>` : ""}
+    </dl></div></div>`;
+}
+// botões em que só um fica marcado, como num grupo de rádio (as setas do teclado mudam a escolha).
+// itens: [{v, rot, sub, off}]; off: aviso de quando o botão ainda não funciona
+function chips(raiz, itens, atual, aoEscolher) {
+  raiz.innerHTML = itens.map(it => `<button type="button" role="radio" data-v="${esc(it.v)}" aria-checked="${it.v === atual}"${it.off ? ` aria-disabled="true"` : ""}>${esc(it.rot)}${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</button>`).join("");
+  const bs = [...raiz.querySelectorAll("button")], ativos = bs.filter(b => !b.hasAttribute("aria-disabled"));
+  const tab = () => { const m = ativos.find(b => b.getAttribute("aria-checked") === "true") || ativos[0]; for (const b of bs) b.tabIndex = b === m ? 0 : -1; };
+  const marcar = b => { for (const x of bs) x.setAttribute("aria-checked", String(x === b)); tab(); aoEscolher(b.dataset.v); };
+  bs.forEach((b, i) => {
+    const it = itens[i];
+    b.onclick = () => (it.off ? avisar(it.off) : b.getAttribute("aria-checked") !== "true" && marcar(b));
+    b.onkeydown = e => {
+      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], k = ativos.indexOf(b);
+      if (!d || k < 0) return;
+      e.preventDefault();
+      const n = ativos[(k + d + ativos.length) % ativos.length];
+      n.focus();
+      marcar(n);
+    };
+  });
+  tab();
+}
 // nome curto da posição (para o selo e o subtítulo)
 const POSTURA_CURTA = { em_pe: "em pé", sentado: "posição sentada", decubito_dorsal: "decúbito dorsal", decubito_ventral: "decúbito ventral", decubito_lateral: "decúbito lateral", quatro_apoios: "quatro apoios" };
 const posturaCurta = k => POSTURA_CURTA[k] || "";
@@ -66,18 +125,34 @@ function ligarPainel(raiz, vista, postura, aoMudar) {
 export async function hub(el, p, q) {
   const ps = await db.pacientes();
   const aj = await db.ajustes();
-  const alvo0 = LV.ALVO[q.alvo] ? q.alvo : "";
-  el.innerHTML = `${abre({ titulo: "Avaliação livre", sub: "Filme qualquer movimento, em qualquer posição: em pé, sentado ou deitado. O app reconhece a posição e o movimento, desenha o goniômetro na articulação, mede a amplitude e compara com a referência e com o outro lado. E mostra os ângulos de todas as articulações, ao vivo ou num vídeo." })}
+  // a escolha: articulação, movimento e posição (vem do endereço quando volta da câmera)
+  const sel = { art: "", mov: "", pos: "" };
+  const m0 = LV.MOVIMENTO[q.alvo];
+  if (m0) Object.assign(sel, { art: m0.art, mov: m0.id, pos: LV.posicaoDe(m0, q.postura).postura });
+  else if (LV.ALVO[q.alvo]) sel.art = artDoAlvo(q.alvo);
+  el.innerHTML = `${abre({ titulo: "Avaliação livre", sub: "Escolha a articulação, o movimento e a posição do paciente: o app mostra como posicionar o paciente e a câmera e mede a amplitude, com o goniômetro na articulação e a comparação com a referência e com o outro lado. Ou deixe o app reconhecer sozinho qualquer movimento, em qualquer posição." })}
   <section class="band"><div class="miolo">
     <div class="grade2">
       <div class="campo"><label for="pac">Paciente</label><select id="pac"><option value="">Sem paciente (só ver, sem guardar)</option>${ps.map(x => `<option value="${esc(x.id)}" ${x.id === q.p ? "selected" : ""}>${esc(x.nome)}</option>`).join("")}</select><small>Para guardar no laudo, escolha o paciente. <a href="#/paciente/novo">Cadastrar paciente</a></small></div>
-      ${selectHTML("alvo", "O que medir", OPS_ALVO, alvo0, "Sem escolher, o app reconhece a articulação que se moveu.")}
-      ${selectHTML("postura", "Posição do paciente", OPS_POSTURA, LV.POSTURAS[q.postura] ? q.postura : "", "Deitado, entram só os ângulos entre os segmentos do corpo.")}
-      ${selectHTML("vista", "Vista da câmera", OPS_VISTA, LV.VISTAS.includes(q.vista) ? q.vista : (LV.ALVO[alvo0]?.vista || ""), "Muda o nome e o sinal de cada ângulo.")}
-      <div class="campo"><label for="mov">Nome do movimento (opcional)</label><input id="mov" autocomplete="off" placeholder="Ex.: agachamento, arremesso, corrida" value="${esc(q.mov || "")}"></div>
       <div class="campo"><label for="data">Data</label><input id="data" type="date" value="${hoje()}"></div>
     </div>
-    <p class="info-caixa dica-filmar"><b>Como filmar:</b> <span id="dica-txt">${esc(dicaDe(alvo0))}</span></p>
+    <div class="escolha">
+      <h2 class="passo-tit" id="t-art"><span aria-hidden="true">1</span> Articulação</h2>
+      <div class="chips" role="radiogroup" aria-labelledby="t-art" id="ch-art"></div>
+      <div id="passo-mov" hidden><h2 class="passo-tit" id="t-mov"><span aria-hidden="true">2</span> Movimento</h2><div class="chips" role="radiogroup" aria-labelledby="t-mov" id="ch-mov"></div></div>
+      <div id="passo-pos" hidden><h2 class="passo-tit" id="t-pos"><span aria-hidden="true">3</span> Posição do paciente</h2><div class="chips" role="radiogroup" aria-labelledby="t-pos" id="ch-pos"></div></div>
+      <div id="como-medir" aria-live="polite"></div>
+    </div>
+    <div class="grade2">
+      <div class="campo"><label for="mov">Nome da avaliação (opcional)</label><input id="mov" autocomplete="off" placeholder="Ex.: agachamento, arremesso, corrida" value="${esc(q.mov || "")}"></div>
+    </div>
+    <div id="auto">
+      <div class="grade2">
+        ${selectHTML("postura", "Posição do paciente", OPS_POSTURA, LV.POSTURAS[q.postura] ? q.postura : "", "Em decúbito, entram só os ângulos entre os segmentos do corpo.")}
+        ${selectHTML("vista", "Vista da câmera", OPS_VISTA, LV.VISTAS.includes(q.vista) ? q.vista : (LV.ALVO[q.alvo]?.vista || ""), "Muda o nome e o sinal de cada ângulo.")}
+      </div>
+      <p class="info-caixa dica-filmar"><b>Como filmar:</b> ${esc(DICA_GERAL)}</p>
+    </div>
     <label class="check"><input type="checkbox" id="desfocar" ${aj.desfocar ? "checked" : ""}><span>Desfocar o rosto nas imagens do laudo</span></label>
     <div id="cons"></div>
     <div class="cartoes" style="margin-top:14px">
@@ -114,16 +189,33 @@ export async function hub(el, p, q) {
   };
   $("#pac", el).onchange = atualizar;
   arq.onchange = atualizar;
-  // a medida escolhida diz a vista para filmar
-  $("#alvo", el).onchange = () => {
-    const a = LV.ALVO[val("alvo")];
-    if (a) $("#vista", el).value = a.vista;
-    $("#dica-txt", el).textContent = dicaDe(val("alvo"));
+  // passo a passo: cada escolha mostra o passo seguinte; o movimento já marca a posição recomendada
+  const pintarCartao = () => {
+    const A = LV.ARTICULACOES.find(a => a.id === sel.art), m = LV.MOVIMENTO[sel.mov];
+    $("#como-medir", el).innerHTML = m ? comoMedirHTML(m, sel.pos) : (A ? `<p class="nota">Escolha o movimento para ver como posicionar o paciente e a câmera e onde ficam os pontos do goniômetro.</p>` : "");
+    $("#auto", el).hidden = !!m;
   };
+  const pintarPos = () => {
+    const m = LV.MOVIMENTO[sel.mov];
+    $("#passo-pos", el).hidden = !m;
+    if (m) chips($("#ch-pos", el), m.posicoes.map((pz, i) => {
+      const [rot, det] = POSICAO_BOTAO[pz.postura] || [cap(LV.nomePostura(pz.postura)), ""];
+      return { v: pz.postura, rot, sub: [det, i === 0 ? "recomendada" : ""].filter(Boolean).join(" · ") };
+    }), sel.pos, v => { sel.pos = v; pintarCartao(); });
+  };
+  const pintarMov = () => {
+    const A = LV.ARTICULACOES.find(a => a.id === sel.art);
+    $("#passo-mov", el).hidden = !A;
+    if (A) chips($("#ch-mov", el), A.movimentos.map(m => ({ v: m.id, rot: m.nome })), sel.mov, v => { sel.mov = v; sel.pos = LV.MOVIMENTO[v].posicoes[0].postura; pintarPos(); pintarCartao(); });
+  };
+  chips($("#ch-art", el), [{ v: "", rot: "Reconhecer sozinho", sub: "qualquer movimento" }, ...LV.ARTICULACOES.map(A => ({ v: A.id, rot: A.nome })),
+    ...LV.EM_BREVE.map(A => ({ v: A.id, rot: A.nome, sub: "em breve", off: EM_BREVE_MSG }))], sel.art, v => { sel.art = v; sel.mov = ""; sel.pos = ""; pintarMov(); pintarPos(); pintarCartao(); });
+  pintarMov(); pintarPos(); pintarCartao();
   await atualizar();
   const opcoes = () => {
-    const op = { movimento: val("mov") };
-    for (const k of ["vista", "postura", "alvo"]) if (val(k)) op[k] = val(k);
+    const op = { movimento: val("mov") }, m = LV.MOVIMENTO[sel.mov];
+    if (m) Object.assign(op, { alvo: m.id, vista: m.vista, postura: sel.pos });
+    else for (const k of ["vista", "postura"]) if (val(k)) op[k] = val(k);
     return op;
   };
   $("#ir-camera", el).onclick = () => {
@@ -170,7 +262,7 @@ export async function hub(el, p, q) {
 export async function camera(el, p, q) {
   const x = q.p ? await db.paciente(q.p) : null;
   const mov = (q.mov || "").trim(), data = q.data || hoje(), desfocar = q.desfocar !== "0";
-  const alvoId = LV.ALVO[q.alvo] ? q.alvo : "", alvo = LV.ALVO[alvoId] || null;
+  const alvoId = LV.ALVO[q.alvo] ? q.alvo : "", alvo = LV.ALVO[alvoId] || null, movCat = LV.MOVIMENTO[alvoId] || null;
   const posturaFixa = LV.POSTURAS[q.postura] ? q.postura : null;
   let vista = LV.VISTAS.includes(q.vista) ? q.vista : (alvo ? alvo.vista : "sagital");
   let vistaEscolhida = LV.VISTAS.includes(q.vista) || !!alvo;
@@ -186,7 +278,7 @@ export async function camera(el, p, q) {
   const volta = new URLSearchParams(Object.entries({ p: x?.id, mov, alvo: alvoId, postura: posturaFixa, vista: LV.VISTAS.includes(q.vista) ? q.vista : "" }).filter(([, v]) => v));
   el.innerHTML = `<section class="band"><div class="miolo">
     <p><a href="#/livre?${volta}">← Avaliação livre</a></p>
-    <h1 style="font-size:clamp(26px,4vw,38px)">Avaliação livre <small style="font:400 18px Archivo,sans-serif;color:var(--ink2)">${x ? esc(x.nome) : "sem paciente"}${mov ? ` · ${esc(mov)}` : ""}${alvo ? ` · ${esc(alvo.nome.split(" (")[0])}` : ""}</small></h1>
+    <h1 style="font-size:clamp(26px,4vw,38px)">Avaliação livre <small style="font:400 18px Archivo,sans-serif;color:var(--ink2)">${x ? esc(x.nome) : "sem paciente"}${mov ? ` · ${esc(mov)}` : ""}${alvo ? ` · ${esc(alvo.titulo)}${movCat && posturaFixa ? ` ${esc(LV.POSTURAS[posturaFixa].em)}` : ""}` : ""}</small></h1>
     <div class="palco">
       <div>
         <div class="tela-video espelho" id="tv"><video id="v" playsinline muted autoplay></video><canvas id="c" width="16" height="9"></canvas>
@@ -201,7 +293,7 @@ export async function camera(el, p, q) {
         </div>
         ${x ? `<label class="check"><input type="checkbox" id="conta3" checked><span>Contagem de 3 segundos antes de gravar</span></label>`
     : `<p class="info-caixa">Sem paciente, a câmera só mostra o movimento e os ângulos. Para gravar e guardar no laudo, <a href="#/livre?${volta}">escolha um paciente</a>.</p>`}
-        <p class="nota"><b>Como filmar:</b> ${esc(dicaDe(alvoId))}</p>
+        ${movCat ? `<details class="como-pos"><summary>Como posicionar o paciente e a câmera</summary>${comoMedirHTML(movCat, posturaFixa, { compacto: true })}</details>` : `<p class="nota"><b>Como filmar:</b> ${esc(dicaDe(alvoId, posturaFixa))}</p>`}
       </div>
       <aside class="painel" id="painel">
         <div class="mov-vivo">
@@ -307,7 +399,7 @@ export async function camera(el, p, q) {
     const c = pts ? contexto.atualizar(pts, vista) : null;
     if (c && c.postura !== posturaDet) atualizarPostura(c.postura);
     const m = pts ? LV.medirQuadro(pts, vista, c, null, postura) : null;
-    const mv = m ? movVivo.passo(m, vista, postura, alvoFam()) : null;
+    const mv = m ? movVivo.passo(m, vista, postura, alvoFam(), alvoFam() ? alvo.sentido || 0 : 0) : null;
     if (mv) ultimoMv = mv;
     if (pts) {
       const k = pxTela(cv), esp = espelhado(), fonte = Math.round(15 * k);
@@ -494,6 +586,12 @@ function cartaoMovHTML(m, k) {
       const dif = Number.isFinite(m.adm) && Number.isFinite(o.adm) ? Math.round(Math.abs(m.adm - o.adm)) : null;
       det.push(`${lado}: ${ampTxt({ ...m, pico: o.pico, adm: o.adm })}${o.confiavel ? "" : " (estimado: mais longe da câmera)"}${dif !== null ? ` · diferença de ${dif}°` : ""}`);
     } else det.push(`${lado}: parado neste vídeo. Para comparar os lados, filme o outro lado também.`);
+  }
+  // pescoço e tronco: o outro sentido (para a esquerda, para trás); a diferença só entre a direita e a esquerda
+  if (m.oposto?.moveu) {
+    const o = m.oposto, lat = /direita|esquerda/.test(o.suf);
+    const dif = lat && Number.isFinite(m.adm) && Number.isFinite(o.adm) ? Math.round(Math.abs(m.adm - o.adm)) : null;
+    det.push(`${cap(o.suf || o.mov)}: ${ampTxt({ ...m, dir: o.dir, mov: o.mov, pico: o.pico, adm: o.adm })}${dif !== null ? ` · diferença de ${dif}°` : ""}`);
   }
   const alertas = [];
   if (!m.confiavel && m.motivo) alertas.push(m.motivo);
@@ -698,9 +796,9 @@ export async function resultadoLivre(el, rec) {
   await detalhes();
   // mais opções
   corpo.insertAdjacentHTML("beforeend", `<section class="so-tela"><h2>Mais opções</h2>
-    <div class="grade2" style="align-items:end"><div class="campo"><label for="nmov">Nome do movimento</label><input id="nmov" value="${esc(d.movimento || "")}" placeholder="Ex.: agachamento" autocomplete="off"></div><div class="campo"><button id="renomear" type="button">Salvar o nome</button></div></div>
+    <div class="grade2" style="align-items:end"><div class="campo"><label for="nmov">Nome da avaliação</label><input id="nmov" value="${esc(d.movimento || "")}" placeholder="Ex.: agachamento" autocomplete="off"></div><div class="campo"><button id="renomear" type="button">Salvar o nome</button></div></div>
     ${temPose ? `<h3>Medir de novo <small>com os pontos já marcados: o vídeo não é rastreado de novo</small></h3>
-    <div class="grade2">${selectHTML("r-alvo", "O que medir", OPS_ALVO, d.alvo || "")}${selectHTML("r-postura", "Posição do paciente", OPS_POSTURA, d.postura_escolhida || "", d.postura_detectada ? `Detectada no vídeo: ${esc(LV.nomePostura(d.postura_detectada))}.` : "")}
+    <div class="grade2">${selectAlvoHTML("r-alvo", "O que medir", d.alvo || "")}${selectHTML("r-postura", "Posição do paciente", OPS_POSTURA, d.postura_escolhida || "", d.postura_detectada ? `Detectada no vídeo: ${esc(LV.nomePostura(d.postura_detectada))}.` : "")}
       ${selectHTML("r-vista", "Vista da câmera", OPS_VISTA, d.opcoes?.vista || "", `Detectada no vídeo: ${esc(d.vista_detectada === "obliqua" ? "oblíqua (na diagonal)" : d.vista_detectada || "—")}.`)}</div>
     <div class="botoes"><button id="remedir" type="button">Medir de novo</button></div>` : ""}
     <div class="botoes">${temPose && url ? `<button id="exportar" type="button">Baixar vídeo anotado</button>` : ""}${url ? `<button id="baixar-orig" type="button">Baixar vídeo original</button>` : ""}

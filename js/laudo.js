@@ -286,39 +286,54 @@ export function tabelaMovimentos(d) {
       const dif = Number.isFinite(m.adm) && Number.isFinite(o.adm) ? ` · diferença ${f(Math.abs(m.adm - o.adm), 0)}°` : "";
       outro = `${LADO_TXT[o.lado]}: ${ampTexto({ ...m, pico: o.pico, adm: o.adm })}${o.confiavel ? "" : " (estimado)"}${dif}`;
     } else if (o) outro = `${LADO_TXT[o.lado]}: não se moveu`;
+    else if (m.oposto?.moveu) {   // pescoço e tronco: o outro sentido (a diferença só entre a direita e a esquerda)
+      const op = m.oposto, lat = /direita|esquerda/.test(op.suf || "");
+      const dif = lat && Number.isFinite(m.adm) && Number.isFinite(op.adm) ? ` · diferença ${f(Math.abs(m.adm - op.adm), 0)}°` : "";
+      outro = `${op.suf || op.mov}: ${ampTexto({ ...m, dir: op.dir, mov: op.mov, pico: op.pico, adm: op.adm })}${dif}`;
+    }
     const avisos = [!m.confiavel && m.motivo ? m.motivo : null, m.plano !== null && m.plano < 0.6 ? "saiu do plano da câmera" : null].filter(Boolean);
-    return `<tr><td data-l="Movimento"><b>${esc(fraseMovimento(m))}</b>${avisos.length ? `<br><small class="nota">⚠ ${esc(avisos.join("; "))}</small>` : ""}</td><td data-l="Amplitude"><b>${esc(ampTexto(m))}</b>${m.reps > 1 ? `<br><small class="nota">${m.reps} repetições</small>` : ""}</td><td data-l="Referência">${m.ref === null ? "—" : `${m.ref}°`}${cr.texto ? `<br><small class="nota">${esc(cr.texto)}</small>` : ""}</td><td data-l="Outro lado">${esc(outro)}</td></tr>`;
+    return `<tr><td data-l="Movimento"><b>${esc(fraseMovimento(m))}</b>${avisos.length ? `<br><small class="nota">⚠ ${esc(avisos.join("; "))}</small>` : ""}</td><td data-l="Amplitude"><b>${esc(ampTexto(m))}</b>${m.reps > 1 ? `<br><small class="nota">${m.reps} repetições</small>` : ""}</td><td data-l="Referência">${m.ref === null ? "—" : `${m.ref}°`}${cr.texto ? `<br><small class="nota">${esc(cr.texto)}</small>` : ""}</td><td data-l="Outro lado ou sentido">${esc(outro)}</td></tr>`;
   });
-  return `<div class="rolar"><table class="stack"><thead><tr><th>Movimento</th><th>Amplitude</th><th>Referência</th><th>Outro lado</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div>`;
+  return `<div class="rolar"><table class="stack"><thead><tr><th>Movimento</th><th>Amplitude</th><th>Referência</th><th>Outro lado ou sentido</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div>`;
 }
 // amplitude de movimento de várias avaliações livres juntas: cada movimento (articulação e sentido) com o melhor
 // valor de cada lado (o confiável ganha; entre iguais, a maior amplitude)
 export function goniometriaSessao(livres) {
   const por = new Map();
   for (const r of livres) {
-    for (const m of r.resultado?.movimentos || []) {
-      const chave = [m.id, m.mov, m.suf || "", m.modo].join("|");
-      if (!por.has(chave)) por.set(chave, { chave, id: m.id, nome: m.nome, mov: m.mov, suf: m.suf || "", modo: m.modo, pos: m.pos, neg: m.neg, dir: m.dir, ref: m.ref, D: null, E: null, G: null, posturas: new Set() });
-      const lin = por.get(chave);
-      const cands = [{ lado: m.lado, adm: m.adm, pico: m.pico, confiavel: m.confiavel !== false, data: r.data }];
-      if (m.outro?.moveu) cands.push({ lado: m.outro.lado, adm: m.outro.adm, pico: m.outro.pico, confiavel: m.outro.confiavel !== false, data: r.data });
-      for (const c of cands) {
-        if (!Number.isFinite(c.adm)) continue;
-        const a = lin[c.lado];
-        if (!a || (c.confiavel && !a.confiavel) || (c.confiavel === a.confiavel && c.adm > a.adm)) lin[c.lado] = c;
+    for (const m0 of r.resultado?.movimentos || []) {
+      const itens = [m0];
+      if (m0.lado === "G" && m0.oposto?.moveu) {
+        const o = m0.oposto;
+        itens.push({ ...m0, dir: o.dir, mov: o.mov, suf: o.suf, pico: o.pico, adm: o.adm, ref: o.ref !== undefined ? o.ref : m0.ref, outro: null, oposto: null });
       }
-      if (m.postura) lin.posturas.add(m.postura);
+      for (const m of itens) {
+        const lat = m.lado === "G" && /direita|esquerda/.test(m.suf || "");
+        const chave = [m.id, m.mov, lat ? "lat" : m.suf || "", m.modo].join("|");
+        if (!por.has(chave)) por.set(chave, { chave, id: m.id, nome: m.nome, mov: m.mov, suf: lat ? "" : m.suf || "", modo: m.modo, pos: m.pos, neg: m.neg, dir: m.dir, ref: m.ref, lat, D: null, E: null, G: null, posturas: new Set() });
+        const lin = por.get(chave);
+        const cands = [{ lado: lat ? (/direita/.test(m.suf) ? "D" : "E") : m.lado, dir: m.dir, adm: m.adm, pico: m.pico, confiavel: m.confiavel !== false, data: r.data }];
+        if (m.outro?.moveu) cands.push({ lado: m.outro.lado, dir: m.dir, adm: m.outro.adm, pico: m.outro.pico, confiavel: m.outro.confiavel !== false, data: r.data });
+        for (const c of cands) {
+          if (!Number.isFinite(c.adm)) continue;
+          const a = lin[c.lado];
+          if (!a || (c.confiavel && !a.confiavel) || (c.confiavel === a.confiavel && c.adm > a.adm)) lin[c.lado] = c;
+        }
+        if (m.postura) lin.posturas.add(m.postura);
+      }
     }
   }
   return [...por.values()].filter(l => l.D || l.E || l.G);
 }
 const nomeMov = l => cap(fraseMovimento({ ...l, lado: "G" }));
+// o valor de um lado na tabela da sessão: "128° de flexão"; na inclinação (direita e esquerda na mesma linha), só os graus
+const grausSessao = (l, c) => (l.lat ? `${f(c.adm, 0)}°` : ampTexto({ ...l, dir: c.dir ?? l.dir, pico: c.pico, adm: c.adm }));
 export function tabelaGoniometria(linhas) {
   if (!linhas.length) return "";
   const cel = (l, c, rot, span = 1) => {
     if (!c) return `<td data-l="${rot}"${span > 1 ? ` colspan="${span}"` : ""}>—</td>`;
-    const cr = comparaReferencia({ ...l, pico: c.pico, adm: c.adm });
-    return `<td data-l="${rot}"${span > 1 ? ` colspan="${span}"` : ""}><b>${esc(ampTexto({ ...l, pico: c.pico, adm: c.adm }))}</b>${cr.pct !== null ? ` <small class="nota">(${cr.pct}%)</small>` : (cr.texto && l.ref === 0 ? `<br><small class="nota">${esc(cr.texto)}</small>` : "")}${c.confiavel ? "" : `<br><small class="nota">⚠ estimado</small>`}</td>`;
+    const cr = comparaReferencia({ ...l, dir: c.dir ?? l.dir, pico: c.pico, adm: c.adm });
+    return `<td data-l="${rot}"${span > 1 ? ` colspan="${span}"` : ""}><b>${esc(grausSessao(l, c))}</b>${cr.pct !== null ? ` <small class="nota">(${cr.pct}%)</small>` : (cr.texto && l.ref === 0 ? `<br><small class="nota">${esc(cr.texto)}</small>` : "")}${c.confiavel ? "" : `<br><small class="nota">⚠ estimado</small>`}</td>`;
   };
   const lin = linhas.map(l => {
     const pos = [...l.posturas].map(k => POSTURAS[k]?.em).filter(Boolean).join(", ");
@@ -480,9 +495,9 @@ export function devolutiva(D, { paciente, recs, aj, data, imgs, publico = "pacie
   }
   const gonio = goniometriaSessao(livres);
   if (gonio.length) {
-    const lado = (l, c, nome) => (c ? `${nome}${ampTexto({ ...l, pico: c.pico, adm: c.adm })}` : null);
+    const lado = (l, c, nome) => (c ? `${nome}${grausSessao(l, c)}` : null);
     D.add(`<h2>${treinador ? "Amplitude de movimento" : "Amplitude dos seus movimentos"}</h2><ul class="lista">${gonio.map(l => {
-      const vals = l.G ? [lado(l, l.G, "")] : [lado(l, l.D, "direito "), lado(l, l.E, "esquerdo ")].filter(Boolean);
+      const vals = l.G ? [lado(l, l.G, "")] : [lado(l, l.D, l.lat ? "para a direita " : "direito "), lado(l, l.E, l.lat ? "para a esquerda " : "esquerdo ")].filter(Boolean);
       const ref = l.ref === null || l.ref === undefined ? "" : (l.ref === 0 ? " · referência: extensão completa (0°)" : ` · referência de adultos: ${l.ref}°`);
       return `<li><b>${esc(nomeMov(l))}</b>: ${esc(vals.join(" · "))}${esc(ref)}</li>`;
     }).join("")}</ul><p class="nota">${treinador ? "Medido por vídeo; a interpretação e as metas são do fisioterapeuta." : "Medido pelo vídeo. O seu fisioterapeuta explica o que esses números significam para você."}</p>`);

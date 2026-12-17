@@ -277,6 +277,50 @@ figcaption input.leg{font-size:13px;padding:6px 8px;min-height:36px;margin:4px 0
 
 /* avaliação livre: movimento reconhecido (ao vivo e no resultado) */
 .dica-filmar{margin:6px 0 12px}
+/* avaliação livre: escolha em passos (articulação, movimento, posição) e "como medir" */
+.escolha{margin:2px 0 16px}
+.passo-tit{display:flex;align-items:center;gap:10px;font-size:17px;margin:18px 0 8px}
+.passo-tit span{width:28px;height:28px;border-radius:50%;background:var(--acento);color:var(--acento-ink);display:grid;place-items:center;font-size:14px;font-weight:800;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{background:var(--sup);border:1.5px solid var(--linha);padding:8px 16px;min-height:44px;font-size:15px;display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;text-align:left;line-height:1.2}
+.chips button small{font-size:12.5px;font-weight:400;color:var(--ink2)}
+.chips button:hover{border-color:var(--acento)}
+.chips button[aria-checked=true]{background:light-dark(var(--verde),var(--creme));color:light-dark(var(--creme),var(--verde));border-color:transparent}
+.chips button[aria-checked=true] small{color:inherit;opacity:.85}
+.chips button[aria-disabled=true]{background:transparent;border-style:dashed;color:var(--ink2);cursor:not-allowed}
+.chips button[aria-disabled=true]:hover{border-color:var(--linha)}
+.como-medir{display:grid;grid-template-columns:minmax(140px,210px) minmax(0,1fr);gap:16px 22px;align-items:start;background:var(--sup);border:1px solid var(--linha);border-radius:var(--raio);padding:16px;margin-top:16px;box-shadow:var(--sombra)}
+.como-medir.paisagem{grid-template-columns:minmax(200px,300px) minmax(0,1fr)}
+.como-medir figure{margin:0}
+.como-medir h3{margin:0 0 10px;font-size:19px}
+.como-medir dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px}
+.como-medir dt{font-weight:800;font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);padding-top:3px}
+.como-medir dd{margin:0}
+.como-medir ul{margin:0;padding-left:1.1em}
+@media(max-width:640px){.como-medir,.como-medir.paisagem{grid-template-columns:1fr}.como-medir figure{width:100%;max-width:300px;margin:0 auto}.como-medir dl{grid-template-columns:1fr;gap:0}.como-medir dd{margin-bottom:10px}}
+details.como-pos{margin-top:10px}
+details.como-pos summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+details.como-pos .como-medir{margin-top:4px;box-shadow:none}
+/* figura do movimento: o paciente na tela do celular */
+.fig-adm-svg{display:block;width:100%;height:auto;max-height:300px}
+.fig-adm-svg .tela{fill:var(--sup);stroke:var(--linha);stroke-width:2}
+.fig-adm-svg .notch{fill:var(--linha)}
+.fig-adm-svg .apoio{fill:var(--trilho)}
+.fig-adm-svg .apoio.cl{fill:var(--sup2)}
+.fig-adm-svg .apoio-l{stroke:var(--linha);stroke-width:2}
+.fig-adm-svg .corpo{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.fig-adm-svg .corpo.cab{fill:var(--sup)}
+.fig-adm-svg .corpo.ponta{fill:var(--ink)}
+.fig-adm-svg .corpo.tronco-v{fill:var(--sup2)}
+.fig-adm-svg .corpo.nariz{stroke-width:3}
+.fig-adm-svg .longe{opacity:.38}
+.fig-adm-svg .halo{fill:none;stroke:var(--sup);stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+.fig-adm-svg .halo.fino{stroke-width:6.5}
+.fig-adm-svg .mov{fill:none;stroke:var(--acento);stroke-width:3.5;stroke-dasharray:6 5;stroke-linecap:round;stroke-linejoin:round}
+.fig-adm-svg .mov.nariz{stroke-dasharray:none;stroke-width:3}
+.fig-adm-svg .mov.ponta{fill:var(--acento);stroke:none}
+.fig-adm-svg .arco{fill:none;stroke:var(--acento);stroke-width:2.5}
+.fig-adm-svg .seta{fill:var(--acento);stroke:var(--sup);stroke-width:1.5;paint-order:stroke}
 .mov-vivo{border:2px solid var(--acento);border-radius:12px;padding:10px 12px;display:grid;gap:6px;background:var(--sup)}
 .mv-topo{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .mv-topo .pequeno{padding:5px 12px;min-height:34px;font-size:13.5px}

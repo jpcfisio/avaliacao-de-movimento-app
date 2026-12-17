@@ -81,15 +81,23 @@ Configuration* no painel do Supabase.
 5. **Resultado:** replay quadro a quadro com o esqueleto, variáveis por repetição, imagens da pior e da
    melhor repetição e vídeo anotado para baixar.
 6. **Avaliação livre (menu *Livre*):** para qualquer movimento, sem protocolo, em qualquer posição: em pé,
-   sentado, deitado de costas (decúbito dorsal), de bruços (decúbito ventral) ou de lado (decúbito
-   lateral) e em quatro apoios.
+   na posição sentada, em decúbito dorsal (de barriga para cima), ventral (de bruços) ou lateral (de lado)
+   e em quatro apoios.
+   - *Escolha em 3 passos:* **1. Articulação** (ombro, cotovelo, quadril, joelho, tornozelo, pescoço ou
+     tronco; punho e dedos em breve), **2. Movimento** (por exemplo flexão, extensão, abdução, adução,
+     rotação externa e interna, dorsiflexão, inclinação lateral) e **3. Posição do paciente** (a
+     recomendada vem marcada). O cartão *Como medir* mostra uma figura do paciente na tela do celular, com o
+     movimento tracejado, e diz como posicionar o paciente, onde fica a câmera, os pontos do goniômetro
+     (eixo, braço fixo e braço móvel), os cuidados e a referência (AAOS). Posições e pontos de referência:
+     Norkin & White (2016). O app mede só o sentido escolhido (a extensão, por exemplo) e avisa se ele não
+     aparece no vídeo. Na inclinação lateral do pescoço e do tronco entram os dois lados, com a diferença.
+     Em *Reconhecer sozinho*, o app descobre a articulação e o movimento.
    - *Reconhecimento:* o app detecta a posição do paciente e o movimento feito (articulação, sentido e
      lado, por exemplo *flexão do joelho direito em decúbito ventral*), desenha o goniômetro na articulação
      (eixo, braço fixo, braço móvel e os pontos anatômicos), mede a amplitude no pico do movimento, conta
-     as repetições e compara com a referência de adultos (AAOS) e com o outro lado. Em *O que medir* dá
-     para escolher a medida (por exemplo *Ombro: abdução*); o app sugere a vista e mostra como filmar.
-     Com o paciente deitado, as inclinações em relação à vertical saem da lista. Rotação do quadril:
-     sentado ou de bruços, joelho a 90°; rotação do ombro: braço e cotovelo a 90°.
+     as repetições e compara com a referência de adultos (AAOS) e com o outro lado.
+     Com o paciente em decúbito, as inclinações em relação à vertical saem da lista. Rotação do quadril: na
+     posição sentada ou de bruços, joelho a 90°; rotação do ombro: braço e cotovelo a 90°.
    - *Câmera ao vivo:* esqueleto, goniômetro e ângulos na tela, com o lado direito em azul e o esquerdo em
      laranja. A caixa do movimento mostra o valor agora e o máximo (*Zerar* recomeça).
      Escolha no painel o que aparece no vídeo (membro inferior, superior, tronco e cabeça ou tudo) e a
@@ -145,7 +153,7 @@ Configuration* no painel do Supabase.
 - Na câmera ao vivo os números são uma leitura aproximada (modelo leve). Os números do laudo saem da
   análise completa feita depois de gravar.
 - Na avaliação livre os ângulos são medidos no plano da imagem. As rotações só aparecem nas posições
-  próprias (quadril sentado ou de bruços com o joelho a 90°; ombro com braço e cotovelo a 90°, filmado na
+  próprias (quadril na posição sentada ou de bruços, com o joelho a 90°; ombro com braço e cotovelo a 90°, filmado na
   linha do braço); rotação do tronco, pronação e supinação não aparecem num vídeo 2D. Filme bem de lado ou
   bem de frente; na diagonal o app avisa, e também quando o segmento sai do plano da câmera. O punho é
   estimativa, porque o modelo marca poucos pontos da mão.
@@ -158,7 +166,9 @@ Configuration* no painel do Supabase.
 ## 7. Para quem for mexer nos arquivos
 
 - `js/motor/`: análise dos testes, com a mesma lógica da skill em Python, conferida por testes de paridade.
-  `js/motor/livre.js` tem o catálogo de ângulos da avaliação livre (fórmula, sinal e pontos de cada um).
+  `js/motor/livre.js` tem o catálogo de ângulos da avaliação livre (fórmula, sinal e pontos de cada um);
+  `js/motor/adm.js`, os movimentos por articulação (posições, câmera, goniômetro e cuidados); e
+  `js/figuras.js`, as figuras do *Como medir*.
 - `conteudo/*.json`: textos do método (achados, testes, baterias e referências).
 - `js/telas/`, `css/`: telas e visual. `modelos/` e `vendor/mediapipe/`: modelos e biblioteca de pose.
 - Conta e nuvem: `js/nuvem.js` (login e chamadas ao Supabase; a chave que está ali é pública por natureza),
