@@ -1,6 +1,6 @@
 // Service worker: guarda o app para abrir sem internet. Gerado por gerar_sw.py; a versão muda quando
 // qualquer arquivo do app muda, e então o navegador baixa tudo de novo e apaga o cache antigo.
-const VERSAO = "cc77283aef";
+const VERSAO = "90b2787de4";
 const APP = `app-${VERSAO}`, PESADOS = "modelos-v1";
 const ARQUIVOS = [
 "./",
@@ -22,6 +22,7 @@ const ARQUIVOS = [
 "js/motor/calculadora.js",
 "js/motor/conteudo.js",
 "js/motor/evolucao.js",
+"js/motor/livre.js",
 "js/motor/np.js",
 "js/motor/pose.js",
 "js/motor/protocolos/ckcuest.js",
@@ -35,10 +36,14 @@ const ARQUIVOS = [
 "js/motor/protocolos/step_down.js",
 "js/motor/protocolos/y_balance.js",
 "js/rastreio.js",
+"js/relogio.js",
 "js/telas/avaliar.js",
 "js/telas/camera.js",
+"js/telas/comparar.js",
 "js/telas/comum.js",
 "js/telas/documentos.js",
+"js/telas/goniometro.js",
+"js/telas/livre.js",
 "js/telas/medidas.js",
 "js/telas/pacientes.js",
 "js/telas/resultado.js",

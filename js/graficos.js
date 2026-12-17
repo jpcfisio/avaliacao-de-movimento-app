@@ -34,7 +34,18 @@ export function montar(el, desenhar) {
   const ro = new ResizeObserver(pintar);
   ro.observe(el);
   pintar();
-  return { redesenhar() { vivos.delete(el); pintar(); }, parar() { ro.disconnect(); } };
+  return {
+    redesenhar() { vivos.delete(el); pintar(); },
+    parar() { ro.disconnect(); },
+    // linha do momento atual (replay): t em segundos
+    marcar(t) {
+      const v = vivos.get(el), ln = el.querySelector(".agora");
+      if (!v?.r.xDe || !ln) return;
+      const x = v.r.xDe(t);
+      if (!Number.isFinite(x)) { ln.setAttribute("opacity", 0); return; }
+      ln.setAttribute("x1", x); ln.setAttribute("x2", x); ln.setAttribute("opacity", 1);
+    },
+  };
 }
 
 function escala(d0, d1, r0, r1) { const k = (r1 - r0) / ((d1 - d0) || 1); return v => r0 + (v - d0) * k; }
@@ -93,6 +104,63 @@ export function serieTempo(s, fps, reps = [], { altura = 220, aoClicar = null, u
         return { x: X(i / fps), html: `<b>${f(i / fps, 2)} s</b> · ${esc(s.rotulo)}: ${v === null ? "—" : esc(f(v, 1) + (s.unid === "°" ? "°" : ` ${s.unid}`))}${r ? `<br>${esc(unidRep)} ${r.n}${r.lado ? ` (${NOME_L[r.lado]})` : ""} · nota ${r.nota ?? "—"}` : ""}` };
       },
       aoClicar: aoClicar ? x => { const t = (x - m.e) / ((w - m.e - m.d) || 1) * T; if (t >= 0 && t <= T) aoClicar(t); } : null,
+    };
+  };
+}
+
+// ------------------------------------------------------------------ ângulo ao longo do vídeo, um traço por lado
+// linhas: [{lado: "D" | "E" | "G", serie}] (NaN ou null = sem dado); fps; aoClicar(t) leva o vídeo ao momento
+const COR_TRACO = { D: "var(--cor-d)", E: "var(--cor-e)", G: "var(--ink)" };
+const NOME_TRACO = { D: "dir.", E: "esq.", G: "" };
+export function seriesLados(linhas, fps, { altura = 190, aoClicar = null, unid = "°", nome = "" } = {}) {
+  return w => {
+    const n = Math.max(0, ...linhas.map(l => l.serie.length));
+    let lo = Infinity, hi = -Infinity;
+    for (const l of linhas) for (const v of l.serie) if (v !== null && Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (!Number.isFinite(lo)) return { svg: `<p class="nota">Sem dados para o gráfico.</p>` };
+    const minimo = unid === "°" ? 10 : 0;            // 1° de ruído não pode parecer um movimento grande
+    if (hi - lo < minimo) { const c = (hi + lo) / 2; lo = c - minimo / 2; hi = c + minimo / 2; }
+    if (lo > 0 && lo < (hi - lo) * 0.6) lo = 0;       // mostra o zero quando está perto
+    if (hi < 0 && -hi < (hi - lo) * 0.6) hi = 0;
+    const pad = (hi - lo) * 0.08 || 2; lo -= pad; hi += pad;
+    const dois = linhas.length > 1;
+    const un = unid === "°" ? "°" : ` ${unid}`;
+    const m = { e: 42, d: dois ? 40 : 12, t: 12, b: 28 };
+    const T = Math.max(1 / fps, (n - 1) / fps);
+    const X = escala(0, T, m.e, w - m.d), Y = escala(lo, hi, altura - m.b, m.t);
+    let g = "";
+    for (const v of marcas(lo, hi, 4)) g += `<line x1="${m.e}" x2="${w - m.d}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grade)"/><text x="${m.e - 6}" y="${Y(v) + 4}" text-anchor="end" class="gt">${f(v, Number.isInteger(v) ? 0 : 1)}${un}</text>`;
+    if (lo < 0 && hi > 0) g += `<line x1="${m.e}" x2="${w - m.d}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink2)" stroke-opacity=".55"/>`;
+    for (const v of marcas(0, T, Math.max(2, Math.floor(w / 90)))) g += `<text x="${X(v)}" y="${altura - 9}" text-anchor="middle" class="gt">${f(v, 1)} s</text>`;
+    const fins = [];
+    for (const l of linhas) {
+      let d = "", ab = false, ult = null;
+      for (let i = 0; i < l.serie.length; i++) {
+        const v = l.serie[i];
+        if (v === null || !Number.isFinite(v)) { ab = false; continue; }
+        d += `${ab ? "L" : "M"}${X(i / fps).toFixed(1)},${Y(v).toFixed(1)}`; ab = true; ult = [i, v];
+      }
+      if (d) g += `<path d="${d}" fill="none" stroke="${COR_TRACO[l.lado] || COR_TRACO.G}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      if (ult && dois) fins.push({ l: l.lado, x: X(ult[0] / fps), y: Y(ult[1]) });
+    }
+    if (dois) {   // nome de cada lado na ponta da linha, sem sobrepor
+      fins.sort((a, b) => a.y - b.y);
+      for (let k = 1; k < fins.length; k++) if (fins[k].y - fins[k - 1].y < 14) fins[k].y = fins[k - 1].y + 14;
+      for (const p of fins) g += `<text x="${p.x + 6}" y="${p.y + 4}" class="gt gb">${NOME_TRACO[p.l]}</text>`;
+    }
+    g += `<line class="agora" x1="0" x2="0" y1="${m.t}" y2="${altura - m.b}" stroke="var(--ink)" stroke-opacity=".6" stroke-width="1.5" opacity="0"/>`;
+    g += `<line class="mira" x1="0" x2="0" y1="${m.t}" y2="${altura - m.b}" stroke="var(--ink2)" stroke-dasharray="3 3" opacity="0"/>`;
+    const tDe = x => (x - m.e) / ((w - m.e - m.d) || 1) * T;
+    return {
+      svg: `<svg width="${w}" height="${altura}" viewBox="0 0 ${w} ${altura}" role="img" aria-label="${esc(nome)} ao longo do vídeo">${g}</svg>`,
+      aoMover(x) {
+        const i = Math.round(tDe(x) * fps);
+        if (i < 0 || i >= n) return null;
+        const itens = linhas.map(l => { const v = l.serie[i]; return v === null || !Number.isFinite(v) ? null : `${l.lado !== "G" ? `<span class="pt" style="--c:${COR_TRACO[l.lado]}"></span>${NOME_TRACO[l.lado]} ` : ""}<b>${esc(f(v, 1))}${un}</b>`; }).filter(Boolean);
+        return { x: X(i / fps), html: `<b>${f(i / fps, 2)} s</b>${itens.length ? `<br>${itens.join(" · ")}` : ""}` };
+      },
+      aoClicar: aoClicar ? x => { const t = tDe(x); if (t >= 0 && t <= T) aoClicar(t); } : null,
+      xDe: t => (t >= 0 && t <= T ? X(t) : NaN),
     };
   };
 }

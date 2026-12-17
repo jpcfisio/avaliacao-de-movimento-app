@@ -24,6 +24,10 @@ rota("/evolucao/:pid", () => import("./telas/documentos.js").then(m => m.evoluca
 rota("/biblioteca", () => import("./telas/documentos.js").then(m => m.biblioteca));
 rota("/biblioteca/:cod", () => import("./telas/documentos.js").then(m => m.aula));
 rota("/ajustes", () => import("./telas/documentos.js").then(m => m.ajustes));
+rota("/livre", () => import("./telas/livre.js").then(m => m.hub));
+rota("/livre/camera", () => import("./telas/livre.js").then(m => m.camera));
+rota("/goniometro", () => import("./telas/goniometro.js").then(m => m.goniometro));
+rota("/comparar", () => import("./telas/comparar.js").then(m => m.comparar));
 
 let sair = null;   // limpeza da tela atual (câmera, vídeos)
 async function navegar() {
@@ -34,7 +38,7 @@ async function navegar() {
   if (sair) { try { await sair(); } catch (e) { console.warn(e); } sair = null; }
   const r = rotas.map(r => ({ r, m: r.re.exec(caminho) })).find(x => x.m);
   const sec = caminho.split("/")[1] || "";
-  for (const a of $$(".nav a")) a.toggleAttribute("aria-current", a.dataset.nav === ({ "": "inicio", paciente: "inicio", avaliar: "avaliar", teste: "avaliar", camera: "avaliar", medidas: "avaliar", bateria: "avaliar", biblioteca: "biblioteca", ajustes: "ajustes" }[sec] || ""));
+  for (const a of $$(".nav a")) a.toggleAttribute("aria-current", a.dataset.nav === ({ "": "inicio", paciente: "inicio", avaliar: "avaliar", teste: "avaliar", camera: "avaliar", medidas: "avaliar", bateria: "avaliar", livre: "livre", goniometro: "livre", comparar: "livre", biblioteca: "biblioteca", ajustes: "ajustes" }[sec] || ""));
   for (const a of $$(".nav a[aria-current]")) a.setAttribute("aria-current", "page");
   if (!r) { main.innerHTML = `<section class="band"><div class="miolo"><h1>Página não encontrada</h1><p><a href="#/">Voltar ao início</a></p></div></section>`; return; }
   try {

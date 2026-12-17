@@ -3,6 +3,8 @@
 App para fisioterapeutas avaliarem o movimento com a câmera ou com vídeos. Ele mostra o esqueleto e os
 ângulos em tempo real, registra os testes medidos (fita, cronômetro, dinamômetro) e gera laudo,
 devolutiva, evolução e baterias de critérios de retorno, com as referências científicas de cada teste.
+Tem também a **avaliação livre** (qualquer movimento, sem protocolo, com os ângulos de todas as
+articulações dos dois lados), um **goniômetro** na tela e a **comparação de dois vídeos** lado a lado.
 Funciona no navegador do celular, do tablet ou do computador e também sem internet. Os dados ficam só no
 aparelho de quem usa.
 
@@ -55,7 +57,30 @@ Depois abra http://localhost:8000. A câmera funciona nesse computador. Para usa
      calcanhar, CKCUEST, arremessos (SSPT/SMBT), ASH, GIRD e força com dinamômetro ou isocinético.
 5. **Resultado:** replay quadro a quadro com o esqueleto, variáveis por repetição, imagens da pior e da
    melhor repetição e vídeo anotado para baixar.
-6. **Documentos (na página do paciente):** laudo para o profissional, devolutiva para paciente, atleta ou
+6. **Avaliação livre (menu *Livre*):** para qualquer movimento, sem protocolo nem critérios.
+   - *Câmera ao vivo:* esqueleto e ângulos na tela, com o lado direito em azul e o esquerdo em laranja.
+     Escolha no painel o que aparece no vídeo (membro inferior, superior, tronco e cabeça ou tudo) e a
+     vista: **sagital** (de lado: flexão e extensão de ombro, cotovelo, quadril, joelho e tornozelo;
+     inclinação do tronco, da coxa, da tíbia e do pé; anteriorização da cabeça) ou **frontal** (de frente
+     ou de costas: abdução do ombro e do quadril, valgo e varo do joelho, inclinação lateral do tronco e da
+     cabeça, linha dos ombros e obliquidade da pelve). O app detecta a vista sozinho, mas você pode trocar.
+     *Congelar* pausa a imagem para ler os números. Com paciente escolhido, grave para guardar.
+   - *Vídeo do celular:* análise completa, quadro a quadro.
+   - *Resultado:* replay com os ângulos, um gráfico por ângulo ao longo do vídeo (toque no gráfico para ir
+     ao momento), tabela com mínimo, máximo, amplitude e média de cada lado (toque no valor para ver o
+     quadro), *Marcar este momento* (a imagem entra no laudo), *Medir como vista frontal/sagital* e vídeo
+     anotado. Os ângulos marcados como estimativa (punho) ou com aviso (lado longe da câmera, pontos pouco
+     visíveis) pedem conferência.
+7. **Goniômetro:** numa foto, num vídeo do celular ou em *Goniômetro neste quadro* (no resultado de
+   qualquer avaliação gravada). Toque em três pontos (ex.: quadril, joelho, tornozelo) ou meça um segmento
+   *com a vertical* ou *com a horizontal*. Arraste os pontos para ajustar, com lupa sob o dedo, e use
+   *Sugerir pelo esqueleto* para o app marcar a articulação. O ângulo e o complemento (180° − ângulo) vão
+   para o laudo com a imagem.
+8. **Comparar dois vídeos:** duas avaliações gravadas (ou vídeos do celular) lado a lado e tocando juntas.
+   *Alinhar pelo pico do movimento* acerta os dois no momento de maior flexão; *◀ só B* e *só B ▶* ajustam
+   à mão, quadro a quadro. *Espelhar* ajuda a comparar o lado direito com o esquerdo. *Guardar no laudo*
+   salva a imagem lado a lado do instante atual.
+9. **Documentos (na página do paciente):** laudo para o profissional, devolutiva para paciente, atleta ou
    treinador, evolução em gráficos e baterias por objetivo (LCA, corredor, tornozelo, ombro overhead,
    triagem de pré-temporada). Use *Imprimir ou salvar PDF*.
 
@@ -68,7 +93,8 @@ Depois abra http://localhost:8000. A câmera funciona nesse computador. Para usa
   *Ajustes → Baixar backup* e depois *Restaurar*.
 - Limpar os dados do navegador ou desinstalar o app **apaga tudo**. Faça backup com frequência.
 - O backup é um arquivo com dados de saúde: guarde em local protegido e não envie por canais abertos.
-- O rosto pode ser desfocado nas imagens dos documentos e no vídeo anotado (opção em Ajustes).
+- O rosto pode ser desfocado nas imagens dos documentos e no vídeo anotado (opção em Ajustes). Na
+  comparação, vídeos do celular sem análise entram sem desfoque, porque não há esqueleto para achar o rosto.
 
 ## 5. Limites
 
@@ -76,6 +102,9 @@ Depois abra http://localhost:8000. A câmera funciona nesse computador. Para usa
   perpendicular ao movimento, boa luz, corpo inteiro no quadro e roupa que mostre as articulações.
 - Na câmera ao vivo os números são uma leitura aproximada (modelo leve). Os números do laudo saem da
   análise completa feita depois de gravar.
+- Na avaliação livre os ângulos são medidos no plano da imagem: rotação (do quadril, do ombro, do
+  tronco), pronação e supinação não aparecem num vídeo 2D. Filme bem de lado ou bem de frente; na diagonal
+  o app avisa. O punho é estimativa, porque o modelo marca poucos pontos da mão.
 - O laudo é apoio à decisão: quem decide e assina é o profissional, junto com o exame clínico. O app não
   é dispositivo médico certificado.
 - Vídeos do iPhone em HEVC podem não abrir em alguns navegadores. No iPhone, use
@@ -85,6 +114,7 @@ Depois abra http://localhost:8000. A câmera funciona nesse computador. Para usa
 ## 6. Para quem for mexer nos arquivos
 
 - `js/motor/`: análise dos testes, com a mesma lógica da skill em Python, conferida por testes de paridade.
+  `js/motor/livre.js` tem o catálogo de ângulos da avaliação livre (fórmula, sinal e pontos de cada um).
 - `conteudo/*.json`: textos do método (achados, testes, baterias e referências).
 - `js/telas/`, `css/`: telas e visual. `modelos/` e `vendor/mediapipe/`: modelos e biblioteca de pose.
 - **Depois de alterar qualquer arquivo**, rode `python3 ferramentas/gerar_sw.py .` dentro da pasta. Sem

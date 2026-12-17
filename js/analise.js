@@ -4,7 +4,8 @@ import { analisarPose, achar, seriesReplay } from "./motor/analisar.js";
 import { NOME_LADO } from "./motor/pose.js";
 import { UNID_REP } from "./motor/conteudo.js";
 import { rastrearArquivo, abrirVideo, buscar } from "./rastreio.js";
-import { capturarQuadro } from "./desenho.js";
+import { capturarQuadro, COR_ROTULO } from "./desenho.js";
+import { analisarLivre, rotulosQuadro, ladoDe, valorTexto } from "./motor/livre.js";
 import * as db from "./db.js";
 import { cap } from "./util.js";
 
@@ -77,4 +78,57 @@ export async function analisarVideo({ blob, cod, op = {}, paciente, data, origem
   const rec = await db.salvarAvaliacao({ paciente: paciente.id, data, tipo: "video", teste: R.teste, nome: R.nome, origem,
     resultado, video: videoId, videoNome: nomeArquivo, replay, quadros, legendas, quadrosDesfocados: !!desfocar });
   return rec;
+}
+
+// ------------------------------------------------------------------ avaliação livre
+// rótulos com a cor de cada lado (azul = direito, laranja = esquerdo, verde = corpo todo)
+export const rotulosCor = itens => itens.map(it => ({ ...it, cor: COR_ROTULO[it.lado] || COR_ROTULO.C }));
+
+// momento de maior valor (em módulo) do ângulo que mais se moveu entre os escolhidos
+export function momentoPrincipal(resultado) {
+  const ids = resultado.selecionados || [];
+  let melhor = null;
+  for (const id of ids) {
+    for (const a of resultado.angulos.filter(a => a.id === id && a.amplitude !== null && a.confiavel !== false)) {
+      if (!melhor || a.amplitude > melhor.amplitude) melhor = a;
+    }
+    if (melhor) break;
+  }
+  if (!melhor) return null;
+  const usarMax = Math.abs(melhor.max) >= Math.abs(melhor.min);
+  return { a: melhor, i: usarMax ? melhor.i_max : melhor.i_min, valor: usarMax ? melhor.max : melhor.min };
+}
+export const legendaMomento = (m, t) => `${m.a.pos ? m.a.nome : `${m.a.nome} (${m.a.medida})`}${m.a.lado !== "G" ? ` ${ladoDe(m.a.id, m.a.lado)}` : ""}: ${valorTexto(m.a, m.valor)} · ${(Math.round(t * 100) / 100).toFixed(2).replace(".", ",")} s`;
+
+// vídeo -> pontos -> ângulos de todas as articulações -> avaliação guardada (tipo "livre")
+export async function analisarLivreVideo({ blob, op = {}, paciente, data, origem = "arquivo", dadosPose = null, precisao = "normal",
+  camLenta = null, aoProgresso = () => {}, sinal = null, desfocar = true, nomeArquivo = null }) {
+  let dados = dadosPose;
+  if (!dados) dados = await rastrearArquivo(blob, { precisao, fpsMax: 60, quadrosMax: 3600, camLenta, aoProgresso, sinal });
+  aoProgresso({ fase: "analisando" });
+  await new Promise(r => setTimeout(r, 0));
+  const { resultado, xyC, P, ctx } = analisarLivre(dados, op);
+  resultado.opcoes = Object.fromEntries(Object.entries({ ...op, precisao, camera_lenta: camLenta || undefined, desfocar_rosto: !!desfocar }).filter(([, v]) => v !== undefined && v !== null && v !== ""));
+  const desloc = dados.info?.fps_arquivo ? 0.25 / dados.info.fps_arquivo : 0;
+  const replay = { fps: P.fps, passo: dados.passoArquivo || 1 / P.fps, desloc, n: P.n, w: P.w, h: P.h, xy: xyC, info: dados.info };
+  aoProgresso({ fase: "guardando" });
+  const videoId = blob ? await db.guardarArquivo(blob, blob.type || "video/mp4") : null;
+  const quadros = {}, legendas = {};
+  const mp = momentoPrincipal(resultado);
+  if (blob && mp && mp.i !== null) {
+    let V = null;
+    try {
+      V = await abrirVideo(blob);
+      const t = tempoDoQuadro(replay, mp.i);
+      await buscar(V.v, Math.min(t, Math.max(0, V.dur - 0.001)));
+      const pts = pontosNoQuadro(replay, mp.i);
+      const itens = rotulosCor(rotulosQuadro(pts, resultado.vista, { d: ctx.d[mp.i], r: ctx.r[mp.i] }, resultado.selecionados));
+      const img = await capturarQuadro(V.v, pts, { wPts: P.w, rosto: desfocar, rotulosItens: itens });
+      if (img) { quadros.extremo = await db.guardarArquivo(img, "image/jpeg"); legendas.extremo = legendaMomento(mp, mp.i / P.fps); }
+    } catch (e) { console.warn("não consegui capturar o quadro principal", e); }
+    finally { V?.fechar(); }
+  }
+  const nome = resultado.movimento ? `Avaliação livre · ${resultado.movimento}` : "Avaliação livre";
+  return db.salvarAvaliacao({ paciente: paciente.id, data, tipo: "livre", teste: "livre", nome, origem, resultado, video: videoId,
+    videoNome: nomeArquivo, replay, quadros, legendas, momentos: [], goniometria: [], quadrosDesfocados: !!desfocar });
 }

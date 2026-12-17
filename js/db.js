@@ -67,12 +67,11 @@ export async function salvarAvaliacao(a) {
   await tx("avaliacoes", "readwrite", s => req(s.put(x)));
   return x;
 }
-function idsArquivos(a) {
-  const ids = [];
-  if (a.video) ids.push(a.video);
-  for (const v of Object.values(a.quadros || {})) if (v) ids.push(v);
-  return ids;
+// vídeo e imagens de uma avaliação (quadros-chave, momentos marcados e medidas do goniômetro)
+export function imagensDe(a) {
+  return [...Object.values(a.quadros || {}), ...(a.momentos || []).map(m => m.imagem), ...(a.goniometria || []).map(g => g.imagem), ...(a.comparacoes || []).map(c => c.imagem)].filter(Boolean);
 }
+function idsArquivos(a) { return [...(a.video ? [a.video] : []), ...(a.foto ? [a.foto] : []), ...imagensDe(a)]; }
 export async function apagarAvaliacao(id) {
   const a = await avaliacao(id);
   if (!a) return;
@@ -117,7 +116,8 @@ export async function exportar({ videos = false } = {}) {
   const ps = await pacientes(), avs = await avaliacoes();
   const arqs = {};
   for (const a of avs) {
-    const ids = Object.values(a.quadros || {}).filter(Boolean);
+    const ids = imagensDe(a);
+    if (a.foto) ids.push(a.foto);
     if (videos && a.video) ids.push(a.video);
     for (const id of ids) {
       const r = await tx("arquivos", "readonly", s => req(s.get(id)));

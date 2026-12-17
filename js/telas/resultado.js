@@ -3,7 +3,7 @@
 import { esc, $, $$, avisar, f, dataBR, horaBR, baixar, nomeArquivo, cap } from "../util.js";
 import * as db from "../db.js";
 import { abre, nomeRec, resumoRec } from "./comum.js";
-import { Doc, blocoVideo, blocoCalculo, blocoBateria, blocoRaciocinio, prep, avisoApp, unidRep } from "../laudo.js";
+import { Doc, blocoVideo, blocoCalculo, blocoBateria, blocoRaciocinio, blocoGoniometria, blocoComparacoes, prep, avisoApp, unidRep } from "../laudo.js";
 import * as C from "../motor/conteudo.js";
 import { pontosNoQuadro, quadroNoTempo, analisarVideo } from "../analise.js";
 import { esqueleto, borrarRosto, pxTela } from "../desenho.js";
@@ -11,6 +11,7 @@ import { statusFaixa } from "../aovivo.js";
 import { montar, serieTempo } from "../graficos.js";
 import { abrirVideo, buscar } from "../rastreio.js";
 import { video as catVideo } from "../catalogo.js";
+import { Relogio } from "../relogio.js";
 
 const COR_ST = { ok: "#3E9A45", atencao: "#C98A00", alterado: "#D23B3B", info: "#283727" };
 const ROT_ST = { ok: "ok", atencao: "atenção", alterado: "alterado", info: "" };
@@ -50,6 +51,7 @@ function painelQuadro(ctx, rec, i, { fonte = null } = {}) {
 export async function resultado(el, p) {
   const rec = await db.avaliacao(p.id);
   if (!rec) throw new Error("avaliação não encontrada");
+  if (rec.tipo === "livre") return (await import("./livre.js")).resultadoLivre(el, rec);
   const x = await db.paciente(rec.paciente);
   const nome = nomeRec(rec);
   const sub = `${esc(x?.nome || "")} · ${dataBR(rec.data)} · ${horaBR(rec.criado)}${rec.tipo === "video" ? ` · ${{ camera: "câmera ao vivo", exemplo: "exemplo (poses sintéticas)" }[rec.origem] || "vídeo enviado"} · vista ${esc(rec.resultado.vista)}` : ""}`;
@@ -64,7 +66,8 @@ export async function resultado(el, p) {
       corpo.insertAdjacentHTML("beforeend", `<div class="palco"><div><div class="tela-video" id="tv"><video id="v" src="${url}" playsinline controls preload="auto"></video><canvas id="c" width="16" height="9"></canvas></div>
         <div class="controles"><div class="seg" role="group" aria-label="Velocidade">${[0.25, 0.5, 1].map(s => `<button type="button" data-vel="${s}" aria-pressed="${s === 1}">${f(s, 2)}×</button>`).join("")}</div>
         <button class="pequeno" id="volta1" type="button" aria-label="Quadro anterior">◀ quadro</button><button class="pequeno" id="vai1" type="button" aria-label="Próximo quadro">quadro ▶</button>
-        <label class="check" style="margin:0"><input type="checkbox" id="esq" checked><span>Esqueleto e valores</span></label></div></div>
+        <label class="check" style="margin:0"><input type="checkbox" id="esq" checked><span>Esqueleto e valores</span></label></div>
+        <div class="botoes" style="margin-top:10px"><button class="pequeno" id="gonio" type="button">Goniômetro neste quadro</button><a class="botao pequeno" href="#/comparar?p=${esc(rec.paciente)}&a=${esc(rec.id)}">Comparar com outro vídeo</a></div></div>
         <aside class="painel"><div><b>Resumo</b><p>${esc(resumoRec(rec))}</p></div><div id="grafs"></div>
         <div class="botoes"><button id="exportar" class="pequeno">Baixar vídeo anotado</button><button id="baixar-orig" class="pequeno">Baixar vídeo original</button></div><div id="exp"></div></aside></div>`);
       limpar = ligarReplay(corpo, rec);
@@ -75,12 +78,23 @@ export async function resultado(el, p) {
         <div class="controles"><button class="pequeno prim" id="tocar" type="button">Tocar</button><input type="range" id="tempo" min="0" max="${relogio.duration.toFixed(3)}" step="0.001" value="0" aria-label="Momento do movimento">
         <div class="seg" role="group" aria-label="Velocidade">${[0.25, 0.5, 1].map(s => `<button type="button" data-vel="${s}" aria-pressed="${s === 1}">${f(s, 2)}×</button>`).join("")}</div>
         <button class="pequeno" id="volta1" type="button" aria-label="Quadro anterior">◀ quadro</button><button class="pequeno" id="vai1" type="button" aria-label="Próximo quadro">quadro ▶</button></div>
+        <div class="botoes" style="margin-top:10px"><button class="pequeno" id="gonio" type="button">Goniômetro neste quadro</button><a class="botao pequeno" href="#/comparar?p=${esc(rec.paciente)}&a=${esc(rec.id)}">Comparar com outro vídeo</a></div>
         <p class="nota">${rec.exemplo ? "Exemplo com poses sintéticas: não há vídeo, só o esqueleto que o motor analisou." : "O vídeo desta avaliação não está guardado neste aparelho (backup sem vídeos). Abaixo, só o esqueleto."}</p></div>
         <aside class="painel"><div><b>Resumo</b><p>${esc(resumoRec(rec))}</p></div><div id="grafs"></div></aside></div>`);
       limpar = ligarReplay(corpo, rec, relogio);
+      corpo._relogio = relogio;
     } else corpo.insertAdjacentHTML("beforeend", `<p class="nota">O vídeo desta avaliação não está guardado neste aparelho (backup sem vídeos).</p>`);
     D.add(`<div class="doc so-relatorio">`);
-    blocoVideo(D, rec, await imagensDe(rec), { titulo: false });
+    const imgs = await imagensDe(rec);
+    blocoVideo(D, rec, imgs, { titulo: false });
+    if ((rec.goniometria || []).length) {
+      blocoGoniometria(D, rec, imgs);
+      D.add(`<div class="botoes so-tela">${rec.goniometria.map((g, k) => `<a class="botao pequeno" href="#/goniometro?a=${esc(rec.id)}&g=${k}">Editar a imagem ${k + 1}</a><button class="pequeno perigo" data-apagar-g="${k}" type="button">Tirar a imagem ${k + 1}</button>`).join("")}</div>`);
+    }
+    if ((rec.comparacoes || []).length) {
+      blocoComparacoes(D, rec, imgs);
+      D.add(`<div class="botoes so-tela">${rec.comparacoes.map((c, k) => `<button class="pequeno perigo" data-apagar-c="${k}" type="button">Tirar a comparação ${rec.comparacoes.length > 1 ? k + 1 : ""}</button>`).join("")}</div>`);
+    }
     const rac = C.raciocinio([prep(rec)]);
     blocoRaciocinio(D, rac);
     D.add(`</div>`);
@@ -98,6 +112,25 @@ export async function resultado(el, p) {
   const box = document.createElement("div");
   corpo.append(box);
   D.montar(box);
+  const gb = $("#gonio", corpo);
+  if (gb) gb.onclick = () => {
+    const v = corpo._relogio || $("#v", corpo);
+    location.hash = `#/goniometro?p=${encodeURIComponent(rec.paciente)}&a=${encodeURIComponent(rec.id)}&t=${(v?.currentTime || 0).toFixed(3)}`;
+  };
+  for (const b of $$("[data-apagar-c]", box)) b.onclick = async () => {
+    if (!confirm("Tirar esta imagem lado a lado?")) return;
+    const [c] = rec.comparacoes.splice(Number(b.dataset.apagarC), 1);
+    await db.salvarAvaliacao(rec);
+    await db.apagarArquivo(c?.imagem);
+    location.hash = `#/resultado/${rec.id}?v=${Date.now()}`;
+  };
+  for (const b of $$("[data-apagar-g]", box)) b.onclick = async () => {
+    if (!confirm("Tirar esta imagem e as medidas do goniômetro?")) return;
+    const [g] = rec.goniometria.splice(Number(b.dataset.apagarG), 1);
+    await db.salvarAvaliacao(rec);
+    await db.apagarArquivo(g?.imagem);
+    location.hash = `#/resultado/${rec.id}?v=${Date.now()}`;
+  };
   corpo.insertAdjacentHTML("beforeend", `<section class="so-tela"><h2>Mais opções</h2><div class="botoes">
     ${rec.tipo === "video" && rec.video ? `<button id="refazer">Analisar de novo com outras opções</button>` : ""}
     ${rec.tipo === "calculo" ? `<a class="botao" href="#/medidas/${esc(rec.resultado.teste)}?p=${esc(rec.paciente)}&editar=${esc(rec.id)}">Corrigir valores</a>` : ""}
@@ -115,33 +148,11 @@ export async function resultado(el, p) {
 
 async function imagensDe(rec) {
   const m = new Map();
-  for (const id of Object.values(rec.quadros || {})) if (id) { const u = await db.urlArquivo(id); if (u) m.set(id, u); }
+  for (const id of db.imagensDe(rec)) if (id) { const u = await db.urlArquivo(id); if (u) m.set(id, u); }
   return m;
 }
 
 // ------------------------------------------------------------------ replay
-// relógio com a mesma interface que o replay usa de um <video>, para tocar só o esqueleto
-class Relogio extends EventTarget {
-  constructor(R) {
-    super();
-    this.videoWidth = R.w; this.videoHeight = R.h;
-    this.duration = Math.max(0, (R.n - 1) * R.passo + (R.desloc || 0));
-    this._t = 0; this._base = 0; this._vel = 1; this.paused = true; this.ended = false;
-  }
-  _avanca() {
-    if (this.paused) return;
-    const agora = performance.now();
-    this._t += (agora - this._base) / 1000 * this._vel; this._base = agora;
-    if (this._t >= this.duration) { this._t = this.duration; this.paused = true; this.ended = true; this.dispatchEvent(new Event("pause")); this.dispatchEvent(new Event("ended")); }
-  }
-  get currentTime() { this._avanca(); return this._t; }
-  set currentTime(t) { this._t = Math.max(0, Math.min(this.duration, Number(t) || 0)); this._base = performance.now(); this.ended = false; this.dispatchEvent(new Event("seeked")); }
-  get playbackRate() { return this._vel; }
-  set playbackRate(r) { this._avanca(); this._vel = r; }
-  play() { if (this._t >= this.duration) this._t = 0; this.ended = false; this.paused = false; this._base = performance.now(); this.dispatchEvent(new Event("play")); return Promise.resolve(); }
-  pause() { if (this.paused) return; this._avanca(); this.paused = true; this.dispatchEvent(new Event("pause")); }
-}
-
 function ligarReplay(raiz, rec, relogio = null) {
   const v = relogio || $("#v", raiz), cv = $("#c", raiz), ctx = cv.getContext("2d"), R = rec.replay;
   let mostrar = true, vivo = true;
