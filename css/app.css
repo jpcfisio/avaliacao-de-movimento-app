@@ -211,6 +211,7 @@ table.compacta td,table.compacta th{padding:5px 7px;white-space:nowrap}
 .aviso{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:50;transition:transform .25s;max-width:min(92vw,560px)}
 .aviso.mostrar{transform:translate(-50%,0)}
 .aviso.erro{background:var(--al);color:#fff}
+body.carregando::after{content:"Carregando…";position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font:600 14px/1.2 Archivo,sans-serif;z-index:60;pointer-events:none}
 .progresso{background:var(--sup);border:1px solid var(--linha);border-radius:var(--raio);padding:18px;display:grid;gap:10px;max-width:640px}
 .erro-caixa{border-left:5px solid var(--al);background:var(--al-f);padding:12px 16px;border-radius:10px;color:var(--ink)}
 .info-caixa{border-left:5px solid var(--acento);background:var(--sup2);padding:12px 16px;border-radius:10px}
@@ -330,3 +331,36 @@ details.como{margin-top:16px}
   .comp-grade:not(.empilhado) .comp-linha small{display:none}
   .comp-grade:not(.empilhado) .comp-ajuste button{padding:4px 8px;font-size:12px}
 }
+
+/* ------------------------------------------------------------------ conta: entrar, cadastro, espera, acessos */
+body.sem-acesso .nav{display:none}
+.nav a.so-admin{display:none}
+body.admin .nav a.so-admin{display:flex}
+.conta-caixa{max-width:520px}
+.conta-caixa .painel{margin-bottom:14px}
+.conta-caixa .painel h2{margin:4px 0 0;font-size:19px}
+.conta-caixa details.painel>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.conta-links p{margin:6px 0}
+.conta-links a{font-weight:600}
+.erro-txt{color:var(--al);font-weight:600;margin:0}
+.erro-txt:focus{outline:none}
+.antigos-faixa:empty{display:none}
+.antigos-faixa{padding-bottom:0}
+.aviso-antigos{max-width:1240px;margin:0 auto;border-left:5px solid var(--laranja)}
+.aviso-antigos p{margin:0}
+.antigos-aj{margin-top:14px;padding:12px 16px;border-left:5px solid var(--laranja);background:var(--sup2);border-radius:10px}
+.antigos-aj p{margin:0 0 6px}
+.aj-conta{margin-bottom:26px}
+.aj-conta h2{margin-top:0}
+#verif:empty{display:none}
+.acesso-nome .etq{margin-left:6px;vertical-align:2px}
+ul.acessos{list-style:none;margin:0 0 20px;padding:0;background:var(--sup);border:1px solid var(--linha);border-radius:var(--raio);overflow:hidden}
+li.acesso{display:flex;gap:10px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--linha)}
+li.acesso:first-child{border-top:0}
+.acesso-txt{display:flex;flex-direction:column;gap:2px;min-width:min(100%,260px)}
+.acesso-txt span{overflow-wrap:anywhere}
+.acesso .botoes button,.acesso .botoes .botao{padding:9px 14px;font-size:14px;min-height:40px}
+.dica-senha{background:var(--at-f);border-left:5px solid var(--at);border-radius:10px;padding:12px 16px;margin:0 0 16px}
+.dica-senha p{margin:4px 0}
+.senha-temp{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.senha-temp code{font:700 22px/1.2 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.06em;background:var(--sup);padding:6px 12px;border-radius:8px;user-select:all}

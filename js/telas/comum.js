@@ -74,11 +74,7 @@ export function sessoes(recs) {
 }
 
 // URLs das imagens guardadas (pior/melhor repetição) de uma lista de avaliações
-export async function imagens(recs) {
-  const m = new Map();
-  for (const r of recs) for (const id of idsImagens(r)) if (!m.has(id)) { const u = await db.urlArquivo(id); if (u) m.set(id, u); }
-  return m;
-}
+export const imagens = recs => db.urlsArquivos(recs.flatMap(r => idsImagens(r)));
 
 export function nomeFicha(cod) { const [, fi] = C.ficha(cod); return fi?.nome || cod; }
 export const dataTxt = d => dataBR(d);

@@ -1,11 +1,15 @@
-// Início do app: carrega a base de conteúdo, registra o service worker e troca de tela pelo endereço (#/...).
+// Início do app: carrega a base de conteúdo, confere a conta (só entra quem o administrador liberou), liga a
+// sincronização com a nuvem, registra o service worker e troca de tela pelo endereço (#/...).
 import { usarConteudo } from "./motor/conteudo.js";
 import { esc, $$, avisar } from "./util.js";
 import * as db from "./db.js";
+import * as N from "./nuvem.js";
+import * as S from "./sinc.js";
 import { LOGO } from "./telas/comum.js";
 
 const rotas = [];
 const rota = (padrao, carregar) => rotas.push({ re: new RegExp(`^${padrao.replace(/:(\w+)/g, "(?<$1>[^/]+)")}$`), carregar });
+const conta = nome => () => import("./telas/conta.js").then(m => m[nome]);
 rota("/", () => import("./telas/pacientes.js").then(m => m.inicio));
 rota("/paciente/novo", () => import("./telas/pacientes.js").then(m => m.formulario));
 rota("/paciente/:id/editar", () => import("./telas/pacientes.js").then(m => m.formulario));
@@ -28,32 +32,65 @@ rota("/livre", () => import("./telas/livre.js").then(m => m.hub));
 rota("/livre/camera", () => import("./telas/livre.js").then(m => m.camera));
 rota("/goniometro", () => import("./telas/goniometro.js").then(m => m.goniometro));
 rota("/comparar", () => import("./telas/comparar.js").then(m => m.comparar));
+rota("/entrar", conta("entrar"));
+rota("/cadastro", conta("cadastro"));
+rota("/esqueci", conta("esqueci"));
+rota("/nova-senha", conta("novaSenha"));
+rota("/acessos", conta("acessos"));
+
+// quem vê o quê: sem conta, só entrar e criar conta; conta ainda não liberada, a tela de espera; Acessos, só o administrador
+const PUBLICAS = new Set(["/entrar", "/cadastro", "/esqueci"]);
+function portao(caminho) {
+  const c = N.conta(), p = N.perfilGuardado();
+  document.body.classList.toggle("sem-acesso", !c || !p?.aprovado);
+  document.body.classList.toggle("admin", !!(c && p?.aprovado && p.admin));
+  if (!c) return PUBLICAS.has(caminho) ? null : "entrar";
+  if (PUBLICAS.has(caminho)) return "inicio";
+  if (caminho === "/nova-senha") return null;
+  if (!p?.aprovado) return "aguardando";
+  if (caminho === "/acessos" && !p.admin) return "inicio";
+  return null;
+}
 
 let sair = null;   // limpeza da tela atual (câmera, vídeos)
-async function navegar() {
+async function navegar({ manterRolagem = false } = {}) {
   const bruto = location.hash.slice(1) || "/";
   const [caminho, qs] = bruto.split("?");
   const q = Object.fromEntries(new URLSearchParams(qs || ""));
   const main = document.getElementById("tela");
+  const rolagem = window.scrollY;
   if (sair) { try { await sair(); } catch (e) { console.warn(e); } sair = null; }
-  const r = rotas.map(r => ({ r, m: r.re.exec(caminho) })).find(x => x.m);
+  const desvio = portao(caminho);
+  if (desvio === "inicio") { location.replace("#/"); return; }
+  const r = desvio ? { r: { carregar: conta(desvio) }, m: { groups: {} } } : rotas.map(r => ({ r, m: r.re.exec(caminho) })).find(x => x.m);
   const sec = caminho.split("/")[1] || "";
-  for (const a of $$(".nav a")) a.toggleAttribute("aria-current", a.dataset.nav === ({ "": "inicio", paciente: "inicio", avaliar: "avaliar", teste: "avaliar", camera: "avaliar", medidas: "avaliar", bateria: "avaliar", livre: "livre", goniometro: "livre", comparar: "livre", biblioteca: "biblioteca", ajustes: "ajustes" }[sec] || ""));
+  for (const a of $$(".nav a")) a.toggleAttribute("aria-current", a.dataset.nav === ({ "": "inicio", paciente: "inicio", avaliar: "avaliar", teste: "avaliar", camera: "avaliar", medidas: "avaliar", bateria: "avaliar", livre: "livre", goniometro: "livre", comparar: "livre", biblioteca: "biblioteca", ajustes: "ajustes", acessos: "acessos" }[sec] || ""));
   for (const a of $$(".nav a[aria-current]")) a.setAttribute("aria-current", "page");
   if (!r) { main.innerHTML = `<section class="band"><div class="miolo"><h1>Página não encontrada</h1><p><a href="#/">Voltar ao início</a></p></div></section>`; return; }
+  const lento = setTimeout(() => document.body.classList.add("carregando"), 400);
   try {
     const tela = await r.r.carregar();
     const p = Object.fromEntries(Object.entries(r.m.groups || {}).map(([k, v]) => [k, decodeURIComponent(v)]));
     const fim = await tela(main, p, q);
     sair = typeof fim === "function" ? fim : null;
-    if (!q.manter) window.scrollTo(0, 0);
-    main.focus({ preventScroll: true });
+    if (manterRolagem) window.scrollTo(0, rolagem);
+    else if (!q.manter) window.scrollTo(0, 0);
+    if (!manterRolagem) main.focus({ preventScroll: true });
   } catch (e) {
     console.error(e);
     main.innerHTML = `<section class="band"><div class="miolo"><h1>Algo deu errado</h1><div class="erro-caixa"><p>${esc(e.message || e)}</p></div><p><a class="botao" href="#/">Voltar ao início</a></p></div></section>`;
-  }
+  } finally { clearTimeout(lento); document.body.classList.remove("carregando"); }
 }
 
+// dados novos vindos de outro aparelho: redesenha as listas (não mexe em telas com formulário, câmera ou vídeo)
+const REDESENHAR = /^\/($|paciente\/[^/]+$|evolucao\/)/;
+function aoReceberDados() {
+  const caminho = (location.hash.slice(1) || "/").split("?")[0];
+  const digitando = document.activeElement?.matches?.("input, textarea, select");
+  if (REDESENHAR.test(caminho) && !caminho.endsWith("/editar") && !digitando) navegar({ manterRolagem: true });
+}
+
+const espera = ms => new Promise(ok => setTimeout(ok, ms));
 async function iniciar() {
   document.querySelector(".marca").insertAdjacentHTML("afterbegin", LOGO);
   try {
@@ -64,10 +101,30 @@ async function iniciar() {
     document.getElementById("tela").innerHTML = `<section class="band"><div class="miolo"><h1>Não consegui carregar a base de conteúdo</h1><p>Abra o app por um endereço http(s) (servidor local ou hospedagem), não direto do arquivo. Detalhe: ${esc(e.message)}</p></div></section>`;
     return;
   }
-  addEventListener("hashchange", navegar);
+  // volta do link de senha nova enviado por e-mail
+  let retorno = null;
+  try { retorno = await N.capturarRetorno(); } catch (e) { retorno = { erro: e.message }; }
+  if (retorno?.tipo === "recovery") location.replace("#/nova-senha");
+  else if (retorno?.erro) location.replace(`#/entrar?erro=${encodeURIComponent(retorno.erro)}`);
+  // conta: banco local da pessoa e situação do acesso (com internet, confere na nuvem; sem, usa a última resposta)
+  if (N.conta()) {
+    db.usarConta(N.conta().id);
+    const p = await Promise.race([N.atualizarPerfil().catch(e => (e.semInternet ? undefined : null)), espera(5000)]);
+    if (p === null && N.conta() && navigator.onLine !== false && !N.perfilGuardado()) avisar("Não consegui conferir o seu acesso agora.", "erro");
+  }
+  // entrou ou saiu (nesta aba ou em outra): começa de novo, limpo
+  // (replaceState não dispara a troca de tela; assim nada aparece com a conta antiga antes de recarregar)
+  N.aoMudarConta(() => { history.replaceState(null, "", `${location.pathname}${location.search}#/`); location.reload(); });
+  addEventListener("acesso-mudou", () => navegar());
+  addEventListener("dados-da-nuvem", aoReceberDados);
+  addEventListener("hashchange", () => navegar());
   addEventListener("beforeprint", () => { for (const d of $$("details")) { if (!d.open) { d.open = true; d.dataset.fechar = "1"; } } });
   addEventListener("afterprint", () => { for (const d of $$("details[data-fechar]")) { d.open = false; delete d.dataset.fechar; } });
   await navegar();
+  if (N.conta() && N.perfilGuardado()?.aprovado) {
+    S.ligar();
+    N.rpc("marcar_acesso").catch(() => {});
+  }
   if ("serviceWorker" in navigator && location.protocol !== "file:" && !globalThis.claude) {
     navigator.serviceWorker.register("sw.js").catch(e => console.warn("service worker:", e));
   }

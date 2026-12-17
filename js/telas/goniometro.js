@@ -129,7 +129,7 @@ export async function goniometro(el, p, q) {
   el.innerHTML = `${abre({ titulo: "Goniômetro", sub: rec ? `${esc(pac?.nome || "")} · ${esc(rec.nome || "")} · ${dataBR(rec.data)}` : "Toque nos pontos de uma foto ou de um quadro de vídeo para medir ângulos.", volta })}
   <section class="band"><div class="miolo">
     <div id="fonte">${rec ? "" : `<div class="grade2">
-      <div class="campo"><label for="arq">Foto ou vídeo</label><input id="arq" type="file" accept="image/*,video/*"><small>Do celular ou do computador. Tudo fica neste aparelho.</small></div>
+      <div class="campo"><label for="arq">Foto ou vídeo</label><input id="arq" type="file" accept="image/*,video/*"><small>Do celular ou do computador. A imagem é analisada aqui no aparelho.</small></div>
       <div class="campo"><label for="pac">Paciente</label><select id="pac"><option value="">Sem paciente (só medir, sem guardar)</option>${ps.map(x => `<option value="${esc(x.id)}" ${x.id === pac?.id ? "selected" : ""}>${esc(x.nome)}</option>`).join("")}</select></div>
       <div class="campo"><label for="mov">Movimento ou postura (opcional)</label><input id="mov" autocomplete="off" placeholder="Ex.: agachamento, postura em pé"></div>
       <div class="campo"><label for="data">Data</label><input id="data" type="date" value="${hoje()}"></div></div>`}</div>
@@ -394,7 +394,7 @@ export async function goniometro(el, p, q) {
           $("#tq-v", el).onclick = () => { tAtual = Math.max(0, tAtual - R.passo); tq.value = String(tAtual); quadroSoEsqueleto(); };
           $("#tq-a", el).onclick = () => { tAtual = Math.min(dur, tAtual + R.passo); tq.value = String(tAtual); quadroSoEsqueleto(); };
           quadroSoEsqueleto();
-          $("#guardar-nota", el).textContent = "O vídeo desta avaliação não está neste aparelho: a medida é feita sobre o esqueleto.";
+          $("#guardar-nota", el).textContent = "O vídeo desta avaliação ficou no aparelho onde foi gravado: a medida é feita sobre o esqueleto.";
         }
       } else throw new Error("esta avaliação não tem vídeo nem foto para medir.");
     } else {

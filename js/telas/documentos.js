@@ -3,6 +3,7 @@
 import { esc, $, $$, avisar, dataBR, baixar, hoje, plural } from "../util.js";
 import * as db from "../db.js";
 import { abre, imagens } from "./comum.js";
+import { secaoConta } from "./conta.js";
 import * as L from "../laudo.js";
 import * as C from "../motor/conteudo.js";
 import { PROTOCOLOS } from "../motor/analisar.js";
@@ -109,8 +110,10 @@ export async function ajustes(el) {
   const aj = await db.ajustes();
   const est = await db.espaco();
   const mb = b => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} GB` : `${(b / 1024 ** 2).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB`);
-  el.innerHTML = `${abre({ titulo: "Ajustes", sub: "Seus dados nos documentos, padrões da análise e cópia de segurança." })}
-  <section class="band"><div class="miolo grade2" style="align-items:start;gap:16px 40px">
+  el.innerHTML = `${abre({ titulo: "Ajustes", sub: "Sua conta, seus dados nos documentos, padrões da análise e cópia de segurança." })}
+  <section class="band"><div class="miolo">
+    <div id="conta" class="painel aj-conta"></div>
+    <div class="grade2" style="align-items:start;gap:16px 40px">
     <form id="f" novalidate>
       <h2>Nos documentos</h2>
       <div class="campo"><label for="profissional">Nome do profissional</label><input id="profissional" autocomplete="name" value="${esc(aj.profissional)}"></div>
@@ -124,7 +127,7 @@ export async function ajustes(el) {
     </form>
     <div>
       <h2>Cópia de segurança</h2>
-      <p>Os dados ficam só neste aparelho (navegador). Faça cópias com frequência; limpar os dados do navegador apaga tudo.</p>
+      <p>Os dados ficam neste aparelho e na nuvem da sua conta. O backup em arquivo é uma cópia extra, que você guarda onde quiser.</p>
       ${est?.usage ? `<p class="nota">Em uso: ${mb(est.usage)}${est.quota ? ` de ${mb(est.quota)} disponíveis` : ""}.</p>` : ""}
       <div class="botoes"><button id="exp">Baixar backup (sem vídeos)</button><button id="expv">Baixar backup com vídeos</button></div>
       <div class="campo" style="margin-top:14px"><label for="imp">Restaurar de um backup (.json)</label><input id="imp" type="file" accept="application/json,.json"></div>
@@ -132,9 +135,10 @@ export async function ajustes(el) {
       <h2>Sobre</h2>
       <p class="nota">Rastreamento de pose: MediaPipe Pose Landmarker (Google, licença Apache 2.0), rodando no próprio navegador. Fonte: Archivo (SIL Open Font License). As medidas por vídeo são 2D e estimadas; apoiam a avaliação clínica e não substituem o exame físico. Este app não é um dispositivo médico certificado.</p>
       <h2>Apagar tudo</h2>
+      <p class="nota">Apaga os pacientes e as avaliações desta conta em todos os aparelhos e na nuvem.</p>
       <button class="perigo" id="apagar">Apagar todos os pacientes e avaliações</button>
     </div>
-  </div></section>`;
+  </div></div></section>`;
   $("#f", el).onsubmit = async ev => {
     ev.preventDefault();
     const g = id => $(`#${id}`, el).value.trim();
@@ -158,9 +162,10 @@ export async function ajustes(el) {
     e.target.value = "";
   };
   $("#apagar", el).onclick = async () => {
-    if (!confirm("Apagar TODOS os pacientes, avaliações e vídeos deste aparelho? Não dá para desfazer.")) return;
+    if (!confirm("Apagar TODOS os pacientes, avaliações e vídeos da sua conta, neste aparelho, nos outros e na nuvem? Não dá para desfazer.")) return;
     for (const x of await db.pacientes()) await db.apagarPaciente(x.id);
     avisar("Tudo apagado.");
     location.hash = "#/";
   };
+  return await secaoConta($("#conta", el));
 }

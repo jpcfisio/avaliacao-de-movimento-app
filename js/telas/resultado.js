@@ -79,11 +79,11 @@ export async function resultado(el, p) {
         <div class="seg" role="group" aria-label="Velocidade">${[0.25, 0.5, 1].map(s => `<button type="button" data-vel="${s}" aria-pressed="${s === 1}">${f(s, 2)}×</button>`).join("")}</div>
         <button class="pequeno" id="volta1" type="button" aria-label="Quadro anterior">◀ quadro</button><button class="pequeno" id="vai1" type="button" aria-label="Próximo quadro">quadro ▶</button></div>
         <div class="botoes" style="margin-top:10px"><button class="pequeno" id="gonio" type="button">Goniômetro neste quadro</button><a class="botao pequeno" href="#/comparar?p=${esc(rec.paciente)}&a=${esc(rec.id)}">Comparar com outro vídeo</a></div>
-        <p class="nota">${rec.exemplo ? "Exemplo com poses sintéticas: não há vídeo, só o esqueleto que o motor analisou." : "O vídeo desta avaliação não está guardado neste aparelho (backup sem vídeos). Abaixo, só o esqueleto."}</p></div>
+        <p class="nota">${rec.exemplo ? "Exemplo com poses sintéticas: não há vídeo, só o esqueleto que o motor analisou." : "O vídeo desta avaliação ficou no aparelho onde foi gravado (para vê-lo aqui, ligue “Guardar também os vídeos na nuvem” em Ajustes naquele aparelho). Abaixo, só o esqueleto."}</p></div>
         <aside class="painel"><div><b>Resumo</b><p>${esc(resumoRec(rec))}</p></div><div id="grafs"></div></aside></div>`);
       limpar = ligarReplay(corpo, rec, relogio);
       corpo._relogio = relogio;
-    } else corpo.insertAdjacentHTML("beforeend", `<p class="nota">O vídeo desta avaliação não está guardado neste aparelho (backup sem vídeos).</p>`);
+    } else corpo.insertAdjacentHTML("beforeend", `<p class="nota">O vídeo desta avaliação ficou no aparelho onde foi gravado (para vê-lo aqui, ligue “Guardar também os vídeos na nuvem” em Ajustes naquele aparelho).</p>`);
     D.add(`<div class="doc so-relatorio">`);
     const imgs = await imagensDe(rec);
     blocoVideo(D, rec, imgs, { titulo: false });
@@ -146,11 +146,7 @@ export async function resultado(el, p) {
   return () => limpar?.();
 }
 
-async function imagensDe(rec) {
-  const m = new Map();
-  for (const id of db.imagensDe(rec)) if (id) { const u = await db.urlArquivo(id); if (u) m.set(id, u); }
-  return m;
-}
+const imagensDe = rec => db.urlsArquivos(db.imagensDe(rec));
 
 // ------------------------------------------------------------------ replay
 function ligarReplay(raiz, rec, relogio = null) {

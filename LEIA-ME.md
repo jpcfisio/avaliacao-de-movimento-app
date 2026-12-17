@@ -5,8 +5,9 @@ App para fisioterapeutas avaliarem o movimento com a câmera ou com vídeos. Ele
 devolutiva, evolução e baterias de critérios de retorno, com as referências científicas de cada teste.
 Tem também a **avaliação livre** (qualquer movimento, sem protocolo, com os ângulos de todas as
 articulações dos dois lados), um **goniômetro** na tela e a **comparação de dois vídeos** lado a lado.
-Funciona no navegador do celular, do tablet ou do computador e também sem internet. Os dados ficam só no
-aparelho de quem usa.
+Funciona no navegador do celular, do tablet ou do computador, também sem internet. Cada profissional
+entra com e-mail e senha, depois que o administrador libera o acesso. Os dados ficam no aparelho e na nuvem
+da conta (Supabase, servidor em São Paulo), sincronizados entre os aparelhos do mesmo profissional.
 
 ## 1. Como colocar no ar
 
@@ -31,6 +32,10 @@ Com o Python 3 instalado, abra o terminal dentro da pasta do app e rode:
 `python3 -m http.server 8000` (no Windows: `py -m http.server 8000`).
 Depois abra http://localhost:8000. A câmera funciona nesse computador. Para usar no celular, use A ou B.
 
+O login e a nuvem usam o projeto Supabase indicado em `js/nuvem.js`. Num endereço novo, o login funciona
+direto; só o link de "esqueci a senha" precisa que o endereço esteja em *Authentication → URL
+Configuration* no painel do Supabase.
+
 ## 2. Instalar no celular ou tablet
 
 - **Android (Chrome):** menu ⋮ → *Instalar app* ou *Adicionar à tela inicial*.
@@ -39,10 +44,27 @@ Depois abra http://localhost:8000. A câmera funciona nesse computador. Para usa
 - Depois da primeira visita o app abre sem internet. Os modelos de pose (cerca de 15 MB) são guardados
   na primeira vez que são usados. Por isso, com internet, abra a câmera e analise um vídeo uma vez.
 
-## 3. Primeiros passos
+## 3. Contas e acesso
 
-1. **Ajustes:** preencha nome, registro profissional, clínica e nome do método. Esses dados aparecem
-   na assinatura e na faixa dos documentos.
+- **Criar conta:** na tela *Entrar*, toque em *Criar conta* (nome, registro opcional, e-mail e senha de
+  pelo menos 8 caracteres). A pessoa fica em *Aguardando liberação* até o administrador liberar.
+- **Administrador:** a primeira conta digita o código de administrador em *Sou o administrador*, na tela
+  de espera. O código vale uma vez só; depois disso a opção some.
+- **Acessos** (menu, só para administradores): *Liberar* ou *Recusar* quem se cadastrou (recusar apaga o
+  cadastro novo), *Senha temporária*, *Tornar administrador* e *Tirar acesso* (a conta e os dados ficam
+  guardados; *Liberar de novo* devolve o acesso). A lista se atualiza sozinha. O administrador não vê os
+  pacientes dos outros.
+- **Esqueci a senha:** o profissional pede ao administrador uma senha temporária, entra com ela e troca
+  em *Ajustes → Conta → Trocar a senha*. O administrador pode receber um link por e-mail (vem em inglês,
+  "Reset your password").
+- **Sair:** *Ajustes → Conta → Sair*. Num aparelho que não é seu, escolha apagar a cópia dos dados dele.
+- **Dados de antes do login:** se o aparelho tinha pacientes da versão sem login, o início oferece
+  *Levar para a minha conta* (também em *Ajustes → Conta*).
+
+## 4. Primeiros passos
+
+1. **Ajustes:** o nome e o registro do cadastro já vêm preenchidos; complete clínica e nome do método.
+   Esses dados aparecem na assinatura e na faixa dos documentos e valem em todos os seus aparelhos.
 2. **Pacientes → "Ver um exemplo pronto":** cria a *Paciente exemplo*, com dados sintéticos de
    pós-operatório de LCA. São duas sessões, com step down, drop jump, hop tests, Y-Balance, força e a
    bateria de retorno ao esporte. É o jeito mais rápido de conhecer o laudo, a devolutiva, a evolução e a
@@ -84,19 +106,26 @@ Depois abra http://localhost:8000. A câmera funciona nesse computador. Para usa
    treinador, evolução em gráficos e baterias por objetivo (LCA, corredor, tornozelo, ombro overhead,
    triagem de pré-temporada). Use *Imprimir ou salvar PDF*.
 
-## 4. Dados e privacidade (LGPD)
+## 5. Dados e privacidade (LGPD)
 
-- Pacientes, vídeos e laudos ficam **só no aparelho**, no armazenamento do navegador. O app não tem
-  servidor e bloqueia qualquer conexão com outros sites. O envio de métricas de uso da biblioteca de
-  pose do Google (MediaPipe) foi desativado.
-- Cada aparelho tem os próprios dados, sem sincronizar. Para levar para outro aparelho, use
-  *Ajustes → Baixar backup* e depois *Restaurar*.
-- Limpar os dados do navegador ou desinstalar o app **apaga tudo**. Faça backup com frequência.
-- O backup é um arquivo com dados de saúde: guarde em local protegido e não envie por canais abertos.
+- Pacientes, avaliações e imagens ficam **no aparelho** (o app funciona sem internet) e **na nuvem da
+  conta** (Supabase, servidor em São Paulo). Cada profissional só vê os próprios pacientes; as regras do
+  banco impedem qualquer outra conta, inclusive a do administrador, de ler esses dados.
+- A sincronização é sozinha: ao abrir o app, a cada mudança e quando a internet volta. Sem internet, as
+  mudanças esperam no aparelho (*Ajustes → Conta* mostra quantas). Vale a mudança mais recente; apagar num
+  aparelho apaga nos outros.
+- **Vídeos** só vão para a nuvem com a opção *Guardar também os vídeos na nuvem* (até 50 MB cada). Sem
+  ela, os outros aparelhos mostram a análise com o esqueleto, sem o vídeo.
+- Plano grátis do Supabase: 500 MB de banco e 1 GB de arquivos. O projeto pausa depois de 7 dias sem
+  uso; o app continua funcionando no aparelho e volta a sincronizar quando o projeto é reativado no painel.
+- O app só conversa com o servidor da conta e bloqueia conexões com outros sites. O envio de métricas de
+  uso da biblioteca de pose do Google (MediaPipe) foi desativado.
+- O backup em arquivo (*Ajustes → Baixar backup*) continua como cópia extra. É um arquivo com dados de
+  saúde: guarde em local protegido e não envie por canais abertos.
 - O rosto pode ser desfocado nas imagens dos documentos e no vídeo anotado (opção em Ajustes). Na
   comparação, vídeos do celular sem análise entram sem desfoque, porque não há esqueleto para achar o rosto.
 
-## 5. Limites
+## 6. Limites
 
 - As medidas são estimativas 2D feitas por um modelo de pose. A qualidade depende de câmera parada e
   perpendicular ao movimento, boa luz, corpo inteiro no quadro e roupa que mostre as articulações.
@@ -111,12 +140,16 @@ Depois abra http://localhost:8000. A câmera funciona nesse computador. Para usa
   *Ajustes → Câmera → Formatos → Mais compatível*. Para vídeo em câmera lenta já desacelerado, informe
   a taxa (120 ou 240 qps) no envio.
 
-## 6. Para quem for mexer nos arquivos
+## 7. Para quem for mexer nos arquivos
 
 - `js/motor/`: análise dos testes, com a mesma lógica da skill em Python, conferida por testes de paridade.
   `js/motor/livre.js` tem o catálogo de ângulos da avaliação livre (fórmula, sinal e pontos de cada um).
 - `conteudo/*.json`: textos do método (achados, testes, baterias e referências).
 - `js/telas/`, `css/`: telas e visual. `modelos/` e `vendor/mediapipe/`: modelos e biblioteca de pose.
+- Conta e nuvem: `js/nuvem.js` (login e chamadas ao Supabase; a chave que está ali é pública por natureza),
+  `js/sinc.js` (sincronização), `js/telas/conta.js` (telas de conta e Acessos) e `supabase/esquema.sql`
+  (tabelas, regras de acesso e funções do administrador; rode no *SQL Editor* do Supabase para recriar o
+  banco num projeto novo).
 - **Depois de alterar qualquer arquivo**, rode `python3 ferramentas/gerar_sw.py .` dentro da pasta. Sem
   isso, os aparelhos continuam com a versão antiga guardada.
 - Licenças: MediaPipe Tasks Vision 1.2.3 e modelos de pose, do Google, sob Apache 2.0

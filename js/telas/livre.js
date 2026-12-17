@@ -374,7 +374,7 @@ export async function resultadoLivre(el, rec) {
         <label class="check" style="margin:0"><input type="checkbox" id="esq" checked><span>Esqueleto e ângulos</span></label></div>
       <div class="botoes" style="margin-top:10px"><button class="pequeno" id="marcar" type="button">Marcar este momento</button>
         <button class="pequeno" id="gonio" type="button">Goniômetro neste quadro</button><a class="botao pequeno" href="#/comparar?p=${esc(rec.paciente)}&a=${esc(rec.id)}">Comparar com outro vídeo</a></div>
-      ${!url ? `<p class="nota">O vídeo desta avaliação não está guardado neste aparelho (backup sem vídeos). Acima, só o esqueleto.</p>` : ""}
+      ${!url ? `<p class="nota">O vídeo desta avaliação ficou no aparelho onde foi gravado (para vê-lo aqui, ligue “Guardar também os vídeos na nuvem” em Ajustes naquele aparelho). Acima, só o esqueleto.</p>` : ""}
       </div>
       <aside class="painel"><div class="agora-lin"><b>Neste quadro</b> <span class="nota" id="instante">0,00 s</span></div><div id="angs"></div></aside></div>`);
     const A = $("#angs", corpo);

@@ -135,7 +135,7 @@ export async function comparar(el, p, q) {
         o.v.addEventListener("pause", () => { $("#tocar", el).textContent = "Tocar os dois"; lados.B.v?.pause(); });
       }
       $(`#nome${L}`, el).textContent = o.nome + (o.rec && !o.rec.video ? " · só esqueleto" : "") + (!o.R ? " · sem esqueleto" : "");
-      $(`#nome${L}`, el).title = o.rec && !o.rec.video ? "O vídeo desta avaliação não está neste aparelho: aparece só o esqueleto." : "";
+      $(`#nome${L}`, el).title = o.rec && !o.rec.video ? "O vídeo desta avaliação ficou no aparelho onde foi gravado: aparece só o esqueleto." : "";
       $(`#aj${L}`, el).hidden = false;
       $(`#rec${L}`, el).value = o.rec?.id || "";
     } catch (e) {

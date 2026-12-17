@@ -3,6 +3,7 @@ import { esc, $, $$, hoje, agora, dataBR, horaBR, avisar } from "../util.js";
 import * as db from "../db.js";
 import { abre, descPaciente, resumoRec, stRec, iconeRec, nomeRec, sessoes } from "./comum.js";
 import { listar as listarBaterias } from "../motor/bateria.js";
+import { avisoBaseAntiga } from "./conta.js";
 
 const ILUSTRA = `<svg viewBox="0 0 420 380" role="img" aria-label="Celular filmando uma descida do degrau com o esqueleto e o ângulo do joelho marcados">
   <defs><linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34482f"/><stop offset="1" stop-color="#1d2a1c"/></linearGradient>
@@ -39,9 +40,9 @@ const ILUSTRA = `<svg viewBox="0 0 420 380" role="img" aria-label="Celular filma
 export async function inicio(el, p, q) {
   const ps = await db.pacientes();
   if (!ps.length) {
-    el.innerHTML = `<section class="band abre"><div class="miolo inicio-vazio"><div>
+    el.innerHTML = `<div class="band antigos-faixa" id="antigos"></div><section class="band abre"><div class="miolo inicio-vazio"><div>
       <h1>Avaliação de movimento por vídeo</h1>
-      <p>Filme o paciente ao vivo ou envie um vídeo. O app marca os pontos do corpo, mede ângulos, tempos e simetria, e gera o laudo com o raciocínio clínico, a devolutiva e a evolução. Tudo fica guardado só neste aparelho.</p>
+      <p>Filme o paciente ao vivo ou envie um vídeo. O app marca os pontos do corpo, mede ângulos, tempos e simetria, e gera o laudo com o raciocínio clínico, a devolutiva e a evolução. Tudo fica na sua conta: neste aparelho e na nuvem.</p>
       <ol class="passos"><li>Cadastre o paciente, com o consentimento para filmar.</li><li>Escolha o teste: câmera ao vivo, vídeo do celular ou medidas de fita e dinamômetro.</li><li>Abra o laudo, a devolutiva e, nas sessões seguintes, a evolução.</li></ol>
       <div class="botoes"><a class="botao prim" href="#/paciente/novo">Cadastrar paciente</a><button class="sec" id="exemplo">Ver um exemplo pronto</button></div>
       </div>${ILUSTRA}</div></section>
@@ -56,14 +57,15 @@ export async function inicio(el, p, q) {
       try { const { carregarExemplo } = await import("../exemplo.js"); const id = await carregarExemplo(); location.hash = `#/paciente/${id}`; }
       catch (e) { console.error(e); avisar(`Não consegui carregar o exemplo: ${e.message}`, "erro"); $("#exemplo", el).disabled = false; }
     };
+    avisoBaseAntiga($("#antigos", el));
     return;
   }
   const avs = await db.avaliacoes();
   const ult = new Map(), cont = new Map();
   for (const a of avs) { cont.set(a.paciente, (cont.get(a.paciente) || 0) + 1); if (!ult.has(a.paciente) || a.data > ult.get(a.paciente)) ult.set(a.paciente, a.data); }
-  el.innerHTML = `${abre({ titulo: "Pacientes", sub: `${ps.length} paciente${ps.length > 1 ? "s" : ""} · ${avs.length} avaliações guardadas neste aparelho`,
+  el.innerHTML = `${abre({ titulo: "Pacientes", sub: `${ps.length} paciente${ps.length > 1 ? "s" : ""} · ${avs.length} ${avs.length === 1 ? "avaliação" : "avaliações"}`,
     acoes: `<a class="botao prim" href="#/paciente/novo">Novo paciente</a><a class="botao sec" href="#/avaliar">Nova avaliação</a>` })}
-    <section class="band"><div class="miolo"><div class="campo busca"><label for="busca">Buscar</label><input id="busca" type="search" placeholder="Nome, esporte ou queixa" autocomplete="off"></div>
+    <div class="band antigos-faixa" id="antigos"></div><section class="band"><div class="miolo"><div class="campo busca"><label for="busca">Buscar</label><input id="busca" type="search" placeholder="Nome, esporte ou queixa" autocomplete="off"></div>
     <div class="cartoes" id="lista"></div></div></section>`;
   const desenhar = filtro => {
     const t = (filtro || "").toLowerCase();
@@ -74,6 +76,7 @@ export async function inicio(el, p, q) {
   };
   desenhar("");
   $("#busca", el).oninput = e => desenhar(e.target.value);
+  avisoBaseAntiga($("#antigos", el));
 }
 
 // ------------------------------------------------------------------ cadastro
@@ -96,9 +99,9 @@ export async function formulario(el, p) {
     <div class="campo"><label for="queixa">Queixa ou objetivo</label><input id="queixa" autocomplete="off" value="${esc(x.queixa || "")}" placeholder="Ex.: dor anterior no joelho ao correr; pós-operatório de LCA (7 meses)"></div>
     <div class="campo"><label for="obs">Observações</label><textarea id="obs">${esc(x.obs || "")}</textarea></div>
     <fieldset><legend>Consentimento (LGPD)</legend>
-      <label class="check"><input type="checkbox" id="c_video" ${x.consentimento?.video ? "checked" : ""}><span>O paciente (ou responsável) autorizou filmar e guardar os vídeos e as medidas neste aparelho para a avaliação.</span></label>
+      <label class="check"><input type="checkbox" id="c_video" ${x.consentimento?.video ? "checked" : ""}><span>O paciente (ou responsável) autorizou filmar e guardar os vídeos, as imagens e as medidas para a avaliação (neste aparelho e na nuvem da conta do profissional).</span></label>
       <label class="check"><input type="checkbox" id="c_imagens" ${x.consentimento?.imagens ? "checked" : ""}><span>Autorizou usar imagens com o rosto desfocado em materiais para o treinador e de ensino.</span></label>
-      <p class="lgpd">${x.consentimento?.data ? `Registrado em ${dataBR(x.consentimento.data)}. ` : ""}Vídeo do paciente é dado de saúde: fica só neste aparelho e sai apenas pelo backup ou pelos documentos que você imprimir.</p>
+      <p class="lgpd">${x.consentimento?.data ? `Registrado em ${dataBR(x.consentimento.data)}. ` : ""}Vídeo e medidas do paciente são dados de saúde: ficam neste aparelho e na nuvem da sua conta (servidor em São Paulo), visíveis só para você, e saem apenas pelo backup ou pelos documentos que você imprimir ou enviar.</p>
     </fieldset>
     <div class="botoes"><button class="prim" type="submit">Salvar</button><a class="botao" href="${p.id ? `#/paciente/${esc(p.id)}` : "#/"}">Cancelar</a>
       ${p.id ? `<button type="button" class="perigo" id="apagar">Apagar paciente</button>` : ""}</div>
