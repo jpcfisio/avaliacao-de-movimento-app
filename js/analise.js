@@ -4,7 +4,7 @@ import { analisarPose, achar, seriesReplay } from "./motor/analisar.js";
 import { NOME_LADO } from "./motor/pose.js";
 import { UNID_REP } from "./motor/conteudo.js";
 import { rastrearArquivo, rastrearMaoArquivo, abrirVideo, buscar } from "./rastreio.js";
-import { capturarQuadro, COR_ROTULO, gonioPunho } from "./desenho.js";
+import { capturarQuadro, COR_ROTULO, gonioPunho, desenharQuadroCiclo, recortesCorpo } from "./desenho.js";
 import { analisarMao, quadroMao, nomeMao, legendaMao, MEDIDA_MAO, DEDO, juntasDo, grausJunta } from "./motor/mao.js";
 import { analisarLivre, rotulosQuadro, ladoDe, valorTexto, goniometroQuadro, fraseMovimento, comparaReferencia } from "./motor/livre.js";
 import * as db from "./db.js";
@@ -37,6 +37,33 @@ export function repsChave(R) {
 }
 export const legendaRep = (R, r, rotulo) => `${cap((UNID_REP[R.unidade_rep] || ["repetição"])[0])} ${r.n}${rotulo ? ` (${rotulo})` : ""} · nota ${r.nota} · ${NOME_LADO[r.lado] || ""}`.replace(/ · $/, "");
 
+// marcha e corrida: imagens do ciclo, quadradas e recortadas em volta do corpo. A primeira mostra os marcadores
+// reconhecidos com os nomes (no apoio médio); as outras, os quadros-chave com os ângulos e o centro de massa.
+// [chave em rec.quadros, quadro-chave, opções do desenho]
+export function imagensCiclo(C) {
+  if (!C?.quadros?.length) return [];
+  const base = C.quadros.find(q => q.id === "apoio_medio") || C.quadros[0];
+  return [["ciclo_marcadores", base, { nomes: true, angulos: false }], ...C.quadros.map(q => [`ciclo_${q.id}`, q, { nomes: false, angulos: true }])];
+}
+const grauTxt = v => (Number.isFinite(v) ? `${Math.round(v) === 0 ? 0 : Math.round(v)}°` : "—");
+const LADO_ADJ = { D: "direito", E: "esquerdo" };
+export function legendaCiclo(C, q, chave) {
+  if (chave === "ciclo_marcadores") return C.vista === "frontal" ? "Marcadores reconhecidos nos dois lados e o centro de massa"
+    : `Marcadores reconhecidos do lado ${LADO_ADJ[q.lado]} (perto da câmera) e o centro de massa`;
+  if (C.vista === "frontal") {
+    const V = q.valores || {};
+    const p = [V.cpd && `queda da pelve ${grauTxt(V.cpd.valor)}`, V.valgo && `valgo ${grauTxt(V.valgo.valor)}`, V.tronco_lateral && `tronco ${grauTxt(V.tronco_lateral.valor)}`].filter(Boolean);
+    return `${q.nome}${p.length ? ` · ${p.join(" · ")} (maiores valores do apoio)` : ""}`;
+  }
+  const A = q.angulos || {};
+  let t = `${q.nome} · ${Math.round(q.pct ?? 0)}% do ciclo · lado ${LADO_ADJ[q.lado]} · joelho ${grauTxt(A.joelho)} · quadril ${grauTxt(A.quadril)} · tornozelo ${grauTxt(A.tornozelo)}`;
+  if (C.modo === "corrida" && q.id === "contato") {
+    t += ` · canela ${grauTxt(A.perna)}`;
+    if (Number.isFinite(q.calc_cm)) t += ` · calcanhar ${Math.round(Math.abs(q.calc_cm))}${C.unid === "cm" ? " cm" : "% da perna"} ${q.calc_cm >= 0 ? "à frente do" : "atrás do"} centro de massa`;
+  }
+  return t;
+}
+
 // op: {vista, perna, altura, massa, variante, teste_pedido, velocidade_esteira, ...}
 export async function analisarVideo({ blob, cod, op = {}, paciente, data, origem = "arquivo", dadosPose = null, precisao = "normal",
   camLenta = null, aoProgresso = () => {}, sinal = null, desfocar = true, nomeArquivo = null }) {
@@ -47,6 +74,8 @@ export async function analisarVideo({ blob, cod, op = {}, paciente, data, origem
   aoProgresso({ fase: "analisando" });
   await new Promise(r => setTimeout(r, 0));
   const opc = { ...op, paciente: paciente.nome, data };
+  // marcha e corrida: o centro de massa usa a tabela de de Leva do sexo do cadastro (sem ele, a média das duas)
+  if (["marcha", "corrida"].includes(mod.CODIGO) && ["feminino", "masculino"].includes(paciente.sexo) && !opc.sexo) opc.sexo = paciente.sexo;
   if (precisao) opc.precisao = precisao;
   if (camLenta) opc.camera_lenta = camLenta;
   opc.desfocar_rosto = !!desfocar;
@@ -74,6 +103,23 @@ export async function analisarVideo({ blob, cod, op = {}, paciente, data, origem
         }
       }
     } catch (e) { console.warn("não consegui capturar os quadros-chave", e); }
+    finally { V?.fechar(); }
+  }
+  // marcha e corrida: marcadores reconhecidos e quadros-chave do ciclo com ângulos e centro de massa
+  const ciclo = imagensCiclo(resultado.ciclo);
+  if (blob && ciclo.length) {
+    let V = null;
+    try {
+      V = await abrirVideo(blob);
+      const cortes = recortesCorpo(ciclo.map(([, q]) => pontosNoQuadro(replay, q.i)));
+      for (const [k, [chave, q, o]] of ciclo.entries()) {
+        await buscar(V.v, Math.min(tempoDoQuadro(replay, q.i), Math.max(0, V.dur - 0.001)));
+        const pts = pontosNoQuadro(replay, q.i);
+        const img = await capturarQuadro(V.v, pts, { wPts: P.w, rosto: desfocar, largura: 720, esqueletoAlfa: 0.3, qualidade: 0.8, recorte: cortes[k],
+          extra: (ctx, e, dx, dy) => desenharQuadroCiclo(ctx, pts, resultado.ciclo, q, { esc: e, dx, dy, ...o }) });
+        if (img) { quadros[chave] = await db.guardarArquivo(img, "image/jpeg"); legendas[chave] = legendaCiclo(resultado.ciclo, q, chave); }
+      }
+    } catch (e) { console.warn("não consegui capturar os quadros do ciclo", e); }
     finally { V?.fechar(); }
   }
   const rec = await db.salvarAvaliacao({ paciente: paciente.id, data, tipo: "video", teste: R.teste, nome: R.nome, origem,

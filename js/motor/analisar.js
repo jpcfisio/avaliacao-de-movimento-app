@@ -12,6 +12,7 @@ import * as saltos_horizontais from "./protocolos/saltos_horizontais.js";
 import * as y_balance from "./protocolos/y_balance.js";
 import * as corrida from "./protocolos/corrida.js";
 import * as marcha from "./protocolos/marcha.js";
+import { analisarCiclo } from "./ciclo.js";
 
 export const PROTOCOLOS = { step_down, ombro_elevacao, elevacao_calcanhar, ckcuest, lunge_test, salto_vertical, saltos_horizontais, y_balance, corrida, marcha };
 export { ErroAnalise, NOME_LADO };
@@ -43,6 +44,11 @@ export function analisarPose(dados, teste, op = {}) {
   try { R = mod.analisar(P, op); }
   catch (e) { if (e instanceof ErroAnalise) throw e; if (e && e.name === "ValueError") throw new ErroAnalise(e.message); throw e; }
   if (P.cobertura < 0.85) (R.avisos = R.avisos || []).push(`O corpo não foi encontrado em ${np.fixoPy(100 * (1 - P.cobertura), 0)}% dos quadros.`);
+  // marcha e corrida: marcadores, centro de massa, fases e curvas do ciclo (bloco à parte, não muda o protocolo)
+  if (mod.CODIGO === "marcha" || mod.CODIGO === "corrida") {
+    try { const c = analisarCiclo(P, R, op); if (c) R.ciclo = c; }
+    catch (e) { console.warn("ciclo da marcha/corrida não calculado", e); }
+  }
   const resultado = limpar(R);
   resultado.opcoes = Object.fromEntries(Object.entries(op).filter(([, v]) => v !== null && v !== undefined));
   resultado.calibrado_cm = !!P.cm_por_px;

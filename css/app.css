@@ -25,6 +25,9 @@ h1{font:800 clamp(30px,5vw,46px)/1.05 "Archivo Largo",Archivo,sans-serif;letter-
 h2{font-size:22px;font-weight:800;margin-top:1.4em}
 h3{font-size:17px;font-weight:600;margin-top:1.2em}
 h2 small,h3 small{font-weight:400;color:var(--ink2);font-size:.75em}
+h4{font-size:15.5px;font-weight:700;margin:1.2em 0 .45em;line-height:1.2}
+h5{font-size:14.5px;font-weight:700;margin:0 0 4px;line-height:1.2}
+h4 small,h5 small{font-weight:400;color:var(--ink2);font-size:.85em}
 p{margin:.4em 0 .8em}
 :focus-visible{outline:3px solid var(--acento);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -178,6 +181,9 @@ td.st-ok,td.st-atencao,td.st-alterado,td.st-sem_dado{color:var(--ink)}
 .quadros figure{margin:0;flex:1 1 240px;max-width:420px}
 .quadros img,.fig-dev img{border-radius:10px;display:block;max-height:340px;width:auto;margin:0 auto}
 figcaption{font-size:13px;color:var(--ink2);text-align:center;margin-top:4px}
+.apoios-vid{margin-top:8px}
+.apoios-vid .nota{margin:0 0 2px;font-size:13px}
+figcaption .obs{display:block;text-align:left;margin-top:6px;font-size:12.5px;line-height:1.4;border-left:3px solid var(--laranja);padding-left:8px}
 .fig-dev{margin:10px 0}
 .assina{margin:32px 0 8px;max-width:520px}
 .assina .linha{display:block;border-top:1.5px solid var(--ink);margin-bottom:6px}
@@ -401,6 +407,10 @@ details.como-pos .como-medir{margin-top:4px;box-shadow:none}
 details.como{margin-top:16px}
 .quadros.largos figure{flex:1 1 100%;max-width:100%}
 .quadros.largos img{max-height:460px}
+.quadros.ciclo figure{flex:1 1 300px;max-width:480px}
+.quadros.ciclo img{max-height:440px}
+.fig-dev.grande img{max-height:460px}
+@media print{.quadros.ciclo figure{flex:1 1 30%}.quadros.ciclo img{max-height:230px}.quadros.largos.marc img,.fig-dev.grande img{max-height:300px}}
 @media(max-width:560px){
   .comp-grade:not(.empilhado){gap:6px}
   .comp-grade:not(.empilhado) .comp-lado{padding:6px}

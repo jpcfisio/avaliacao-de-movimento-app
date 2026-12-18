@@ -69,9 +69,9 @@ Configuration* no painel do Supabase.
 1. **Ajustes:** o nome e o registro do cadastro já vêm preenchidos; complete clínica e nome do método.
    Esses dados aparecem na assinatura e na faixa dos documentos e valem em todos os seus aparelhos.
 2. **Pacientes → "Ver um exemplo pronto":** cria a *Paciente exemplo*, com dados sintéticos de
-   pós-operatório de LCA. São duas sessões, com step down, drop jump, hop tests, Y-Balance, força e a
-   bateria de retorno ao esporte. É o jeito mais rápido de conhecer o laudo, a devolutiva, a evolução e a
-   bateria. Pode apagar depois.
+   pós-operatório de LCA. São duas sessões, com step down, drop jump, corrida na esteira filmada de lado,
+   hop tests, Y-Balance, força e a bateria de retorno ao esporte. É o jeito mais rápido de conhecer o laudo,
+   a devolutiva, a evolução e a bateria. Pode apagar depois.
 3. **Cadastrar paciente:** registre o consentimento para vídeo e imagens.
 4. **Avaliar:** escolha o teste. Depois, *Abrir a câmera* (esqueleto, ângulos e contagem de
    repetições ao vivo; grava e analisa) ou envie um vídeo e toque em *Analisar o vídeo*.
@@ -82,6 +82,23 @@ Configuration* no painel do Supabase.
      calcanhar, CKCUEST, arremessos (SSPT/SMBT), ASH, GIRD e força com dinamômetro ou isocinético.
 5. **Resultado:** replay quadro a quadro com o esqueleto, variáveis por repetição, imagens da pior e da
    melhor repetição e vídeo anotado para baixar.
+   - *Marcha e corrida:* filme de lado, com o corpo inteiro e os pés na imagem, pelo menos 3 passadas
+     completas de cada pé (na esteira é mais fácil; para a corrida, 120 ou 240 qps dão tempos de contato
+     mais finos). O app marca os **marcadores biomecânicos** do lado perto da câmera (acrômio, trocânter
+     maior, epicôndilo lateral do fêmur, maléolo lateral, calcâneo e antepé) e calcula o **centro de massa**
+     pela massa de cada segmento (de Leva, 1996; usa o sexo do cadastro). No replay, a caixa *Marcadores e
+     centro de massa* mostra os marcadores, o rastro do centro de massa e a linha do apoio de cada pé (toque
+     nela para ir ao momento). A seção *Ciclo* traz: a imagem dos marcadores com os nomes; os quadros-chave
+     do ciclo mais típico (contato inicial, apoio médio, retirada do pé e balanço) com os ângulos e *o que
+     observar*; as fases do ciclo de cada lado (apoio, balanço e duplo apoio na marcha; tempo de contato,
+     tempo de voo, fator de carga e padrão de pisada na corrida); os ângulos-chave com a diferença entre os
+     lados; e as **curvas do ciclo** de 0% a 100% (média ± desvio entre os ciclos) do joelho, quadril,
+     tornozelo e centro de massa, com a faixa da marcha normal e mais curvas do pé, da canela e do tronco.
+     Na corrida entram também a distância do calcanhar ao centro de massa no contato (sobrepasso) e a
+     oscilação vertical do centro de massa. Filmado de frente ou de costas: queda da pelve, valgo e tronco
+     em cada apoio e o deslocamento do centro de massa para os lados. Laudo, devolutiva (*Como você
+     caminha* / *Como você corre*), evolução entre as sessões e aula da biblioteca trazem o ciclo. Atalho:
+     *Livre → Marcha e corrida*.
 6. **Avaliação livre (menu *Livre*):** para qualquer movimento, sem protocolo, em qualquer posição: em pé,
    na posição sentada, em decúbito dorsal (de barriga para cima), ventral (de bruços) ou lateral (de lado)
    e em quatro apoios.
@@ -178,6 +195,13 @@ Configuration* no painel do Supabase.
   imagem quando ela dobra de frente para a câmera; quando dobra na direção da câmera, é a estimativa 3D do
   modelo, menos precisa, marcada no app. Abdução dos dedos, oposição do polegar, pronação e supinação não
   são medidas. Nessas avaliações o rosto não é desfocado: enquadre só a mão e o punho.
+- Marcha e corrida: os marcadores são o centro de cada articulação estimado pelo modelo, não marcadores
+  colados na pele. Em vídeo comum filmado de lado, os ângulos do quadril e do joelho ficam perto dos de
+  laboratório; o tornozelo e o lado longe da câmera (marcado como *estimado*) são menos precisos. De
+  frente, a queda da pelve em 2D concorda só em parte com a medida 3D. O centro de massa e as distâncias
+  em cm são aproximados (a distância até a câmera muda). Contato e retirada do pé vêm do movimento dos pés
+  na imagem: cada quadro vale 1/qps (8 ms a 120 qps). Use para acompanhar a mudança do mesmo paciente,
+  sempre filmado do mesmo jeito.
 - O laudo é apoio à decisão: quem decide e assina é o profissional, junto com o exame clínico. O app não
   é dispositivo médico certificado.
 - Vídeos do iPhone em HEVC podem não abrir em alguns navegadores. No iPhone, use
@@ -190,7 +214,9 @@ Configuration* no painel do Supabase.
   `js/motor/livre.js` tem o catálogo de ângulos da avaliação livre (fórmula, sinal e pontos de cada um);
   `js/motor/adm.js`, os movimentos por articulação (posições, câmera, goniômetro e cuidados);
   `js/motor/mao.js`, os ângulos do punho e dos dedos com o modelo da mão (e `js/telas/mao.js`, a câmera e
-  o resultado da mão); e `js/figuras.js`, as figuras do *Como medir*.
+  o resultado da mão); `js/motor/ciclo.js`, o ciclo da marcha e da corrida (marcadores, centro de massa de
+  de Leva, eventos, fases, curvas normalizadas de 0% a 100% e quadros-chave); e `js/figuras.js`, as
+  figuras do *Como medir*.
 - `conteudo/*.json`: textos do método (achados, testes, baterias e referências).
 - `js/telas/`, `css/`: telas e visual. `modelos/` e `vendor/mediapipe/`: modelos e biblioteca de pose.
 - Conta e nuvem: `js/nuvem.js` (login e chamadas ao Supabase; a chave que está ali é pública por natureza),

@@ -5,7 +5,8 @@ import * as db from "../db.js";
 import { video } from "../catalogo.js";
 import { RastreioAoVivo, reamostrar } from "../rastreio.js";
 import { PainelAoVivo, razaoVista } from "../aovivo.js";
-import { esqueleto, rotulos, pxTela } from "../desenho.js";
+import { esqueleto, rotulos, pxTela, marcadores, simboloCM } from "../desenho.js";
+import { centroMassa, tabelaCM } from "../motor/ciclo.js";
 import { medidor } from "../graficos.js";
 import { analisarVideo } from "../analise.js";
 import { avisoApp } from "../laudo.js";
@@ -47,6 +48,22 @@ export async function camera(el, p, q) {
   let vistaEscolhida = !!op.vista;
   let stream = null, facing = "environment", RT = null, gravador = null, partes = [], t0 = 0, relogio = null, ultimoPainel = 0, ocupado = false, ativo = true;
   const mostrar = (m) => { msg.hidden = !m; msg.textContent = m || ""; };
+  // marcha e corrida: marcadores biomecânicos e centro de massa (com o rastro dos últimos 0,7 s) por cima do esqueleto.
+  // O lado perto da câmera é o da perna mais visível para o modelo (média suavizada).
+  const ciclo = ["marcha", "corrida"].includes(t.cod), TCM = ciclo ? tabelaCM(x?.sexo) : null, rastroCM = [];
+  const VIS_PERNA = { E: [23, 25, 27, 29, 31], D: [24, 26, 28, 30, 32] };
+  let difVis = 0;
+  function desenharCiclo(a, k) {
+    if (a.vis) {
+      const m = l => VIS_PERNA[l].reduce((s, i) => s + (Number.isFinite(a.vis[i]) ? a.vis[i] : 0), 0) / 5;
+      difVis = 0.85 * difVis + 0.15 * (m("E") - m("D"));
+    }
+    marcadores(ctx, a.xy, { vista, perto: difVis >= 0 ? "E" : "D", raio: Math.max(3, 4.5 * k) });
+    const cm = centroMassa(a.xy, x?.sexo, TCM), agora = performance.now();
+    if (Number.isFinite(cm[0]) && Number.isFinite(cm[1])) rastroCM.push([cm[0], cm[1], agora]);
+    while (rastroCM.length && agora - rastroCM[0][2] > 700) rastroCM.shift();
+    simboloCM(ctx, cm, { raio: Math.max(5, 7 * k), rastro: rastroCM });
+  }
 
   async function abrirCamera() {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error(window.isSecureContext ? "este navegador não dá acesso à câmera." : "a câmera só funciona com o app aberto por https ou localhost.");
@@ -86,7 +103,8 @@ export async function camera(el, p, q) {
     const res = painel.atualizar(a);
     if (a.xy) {
       const k = pxTela(cv);
-      esqueleto(ctx, a.xy, { vis: a.vis, espessura: Math.max(2, 3 * k) });
+      esqueleto(ctx, a.xy, { vis: a.vis, espessura: Math.max(2, 3 * k), alfa: ciclo ? 0.45 : 1 });
+      if (ciclo) desenharCiclo(a, k);
       rotulos(ctx, a.xy, res.rotulos, { espelhado: $("#tv", el).classList.contains("espelho"), fonte: Math.round(15 * k) });
     }
     const agora = performance.now();

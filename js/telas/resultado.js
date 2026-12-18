@@ -6,9 +6,10 @@ import { abre, nomeRec, resumoRec } from "./comum.js";
 import { Doc, blocoVideo, blocoCalculo, blocoBateria, blocoRaciocinio, blocoGoniometria, blocoComparacoes, prep, avisoApp, unidRep } from "../laudo.js";
 import * as C from "../motor/conteudo.js";
 import { pontosNoQuadro, quadroNoTempo, analisarVideo } from "../analise.js";
-import { esqueleto, borrarRosto, pxTela } from "../desenho.js";
+import { esqueleto, borrarRosto, pxTela, marcadores, simboloCM } from "../desenho.js";
 import { statusFaixa } from "../aovivo.js";
-import { montar, serieTempo } from "../graficos.js";
+import { montar, serieTempo, linhaApoios } from "../graficos.js";
+import { centroMassa, tabelaCM } from "../motor/ciclo.js";
 import { abrirVideo, buscar } from "../rastreio.js";
 import { video as catVideo } from "../catalogo.js";
 import { Relogio } from "../relogio.js";
@@ -48,6 +49,22 @@ function painelQuadro(ctx, rec, i, { fonte = null } = {}) {
   ctx.restore();
 }
 
+// marcha e corrida: centro de massa de cada quadro do replay (com cache) e o rastro dos últimos 0,6 s
+function cmReplay(R, C) {
+  const T = tabelaCM(C?.sexo_cm), memo = new Map(), n = Math.max(2, Math.round(0.6 / (R?.passo || 1 / 30)));
+  const de = i => {
+    if (!memo.has(i)) { const p = pontosNoQuadro(R, i); memo.set(i, p ? centroMassa(p, C?.sexo_cm, T) : [NaN, NaN]); }
+    return memo.get(i);
+  };
+  return { de, rastro: i => { const o = []; for (let k = Math.max(0, i - n); k <= i; k++) o.push(de(k)); return o; } };
+}
+// marcadores biomecânicos (nomes só com o vídeo parado) e o centro de massa por cima do esqueleto claro
+function desenharCiclo(ctx, pts, C, CM, i, { e, k = 1, nomes = false, espessura = null } = {}) {
+  esqueleto(ctx, pts, { esc: e, espessura, alfa: 0.35 });
+  marcadores(ctx, pts, { esc: e, vista: C.vista, perto: C.lado_perto, direcao: C.direcao || 1, nomes, fonte: Math.round(12 * k), raio: Math.max(3, 4.5 * k) });
+  simboloCM(ctx, CM.de(i), { esc: e, raio: Math.max(5, 7 * k), rastro: CM.rastro(i) });
+}
+
 export async function resultado(el, p) {
   const rec = await db.avaliacao(p.id);
   if (!rec) throw new Error("avaliação não encontrada");
@@ -57,6 +74,9 @@ export async function resultado(el, p) {
   const nome = nomeRec(rec);
   const sub = `${esc(x?.nome || "")} · ${dataBR(rec.data)} · ${horaBR(rec.criado)}${rec.tipo === "video" ? ` · ${{ camera: "câmera ao vivo", exemplo: "exemplo (poses sintéticas)" }[rec.origem] || "vídeo enviado"} · vista ${esc(rec.resultado.vista)}` : ""}`;
   const acoes = `<a class="botao prim" href="#/laudo/${esc(rec.paciente)}/${esc(rec.data)}">Laudo da sessão</a><a class="botao sec" href="#/paciente/${esc(rec.paciente)}">Paciente</a>`;
+  const Cc = rec.tipo === "video" ? rec.resultado?.ciclo : null;
+  const chkMarc = Cc ? `<label class="check" style="margin:0"><input type="checkbox" id="marc" checked><span>Marcadores e centro de massa</span></label>` : "";
+  const boxApoios = Cc && (Cc.apoios?.E?.length || Cc.apoios?.D?.length) ? `<div class="apoios-vid"><p class="nota">Apoio de cada pé ao longo do vídeo · toque para ir ao momento</p><div id="apoios"></div></div>` : "";
   el.innerHTML = `${abre({ titulo: nome, sub, volta: [`#/paciente/${rec.paciente}`, x?.nome || "Paciente"], acoes })}<section class="band"><div class="miolo" id="corpo"></div></section>`;
   const corpo = $("#corpo", el);
   const D = new Doc();
@@ -67,7 +87,7 @@ export async function resultado(el, p) {
       corpo.insertAdjacentHTML("beforeend", `<div class="palco"><div><div class="tela-video" id="tv"><video id="v" src="${url}" playsinline controls preload="auto"></video><canvas id="c" width="16" height="9"></canvas></div>
         <div class="controles"><div class="seg" role="group" aria-label="Velocidade">${[0.25, 0.5, 1].map(s => `<button type="button" data-vel="${s}" aria-pressed="${s === 1}">${f(s, 2)}×</button>`).join("")}</div>
         <button class="pequeno" id="volta1" type="button" aria-label="Quadro anterior">◀ quadro</button><button class="pequeno" id="vai1" type="button" aria-label="Próximo quadro">quadro ▶</button>
-        <label class="check" style="margin:0"><input type="checkbox" id="esq" checked><span>Esqueleto e valores</span></label></div>
+        <label class="check" style="margin:0"><input type="checkbox" id="esq" checked><span>Esqueleto e valores</span></label>${chkMarc}</div>${boxApoios}
         <div class="botoes" style="margin-top:10px"><button class="pequeno" id="gonio" type="button">Goniômetro neste quadro</button><a class="botao pequeno" href="#/comparar?p=${esc(rec.paciente)}&a=${esc(rec.id)}">Comparar com outro vídeo</a></div></div>
         <aside class="painel"><div><b>Resumo</b><p>${esc(resumoRec(rec))}</p></div><div id="grafs"></div>
         <div class="botoes"><button id="exportar" class="pequeno">Baixar vídeo anotado</button><button id="baixar-orig" class="pequeno">Baixar vídeo original</button></div><div id="exp"></div></aside></div>`);
@@ -78,7 +98,7 @@ export async function resultado(el, p) {
       corpo.insertAdjacentHTML("beforeend", `<div class="palco"><div><div class="tela-video so-esqueleto" id="tv"><canvas id="c" width="${R.w}" height="${R.h}"></canvas></div>
         <div class="controles"><button class="pequeno prim" id="tocar" type="button">Tocar</button><input type="range" id="tempo" min="0" max="${relogio.duration.toFixed(3)}" step="0.001" value="0" aria-label="Momento do movimento">
         <div class="seg" role="group" aria-label="Velocidade">${[0.25, 0.5, 1].map(s => `<button type="button" data-vel="${s}" aria-pressed="${s === 1}">${f(s, 2)}×</button>`).join("")}</div>
-        <button class="pequeno" id="volta1" type="button" aria-label="Quadro anterior">◀ quadro</button><button class="pequeno" id="vai1" type="button" aria-label="Próximo quadro">quadro ▶</button></div>
+        <button class="pequeno" id="volta1" type="button" aria-label="Quadro anterior">◀ quadro</button><button class="pequeno" id="vai1" type="button" aria-label="Próximo quadro">quadro ▶</button>${chkMarc}</div>${boxApoios}
         <div class="botoes" style="margin-top:10px"><button class="pequeno" id="gonio" type="button">Goniômetro neste quadro</button><a class="botao pequeno" href="#/comparar?p=${esc(rec.paciente)}&a=${esc(rec.id)}">Comparar com outro vídeo</a></div>
         <p class="nota">${rec.exemplo ? "Exemplo com poses sintéticas: não há vídeo, só o esqueleto que o motor analisou." : "O vídeo desta avaliação ficou no aparelho onde foi gravado (para vê-lo aqui, ligue “Guardar também os vídeos na nuvem” em Ajustes naquele aparelho). Abaixo, só o esqueleto."}</p></div>
         <aside class="painel"><div><b>Resumo</b><p>${esc(resumoRec(rec))}</p></div><div id="grafs"></div></aside></div>`);
@@ -153,6 +173,8 @@ const imagensDe = rec => db.urlsArquivos(db.imagensDe(rec));
 function ligarReplay(raiz, rec, relogio = null) {
   const v = relogio || $("#v", raiz), cv = $("#c", raiz), ctx = cv.getContext("2d"), R = rec.replay;
   let mostrar = true, vivo = true;
+  const C = rec.resultado?.ciclo, CM = C && R ? cmReplay(R, C) : null;
+  let marc = !!CM, gA = null;
   const rng = $("#tempo", raiz), tocar = $("#tocar", raiz);
   const pintar = () => {
     if (!vivo) return;
@@ -162,18 +184,24 @@ function ligarReplay(raiz, rec, relogio = null) {
       g.addColorStop(0, "#33452f"); g.addColorStop(1, "#1c261b");
       ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
     } else ctx.clearRect(0, 0, cv.width, cv.height);
-    if (!mostrar || !R) return;
+    if (!R) return;
     const t = v.currentTime;
+    gA?.marcar((t - (R.desloc || 0)) / (R.passo || 1 / 30) / (R.fps || 30));
+    if (rng && document.activeElement !== rng) rng.value = String(t);
+    if (!mostrar) return;
     const i = quadroNoTempo(R, t);
     const pts = pontosNoQuadro(R, i);
-    const naTela = pxTela(cv);
-    if (pts) esqueleto(ctx, pts, { esc: cv.width / R.w, espessura: Math.max(2, 3 * naTela) });
+    const naTela = pxTela(cv), e = cv.width / R.w, espessura = Math.max(2, 3 * naTela);
+    if (pts) {
+      if (marc) desenharCiclo(ctx, pts, C, CM, i, { e, k: naTela, nomes: v.paused, espessura });
+      else esqueleto(ctx, pts, { esc: e, espessura });
+    }
     painelQuadro(ctx, rec, i, { fonte: 13 * naTela });
-    if (rng && document.activeElement !== rng) rng.value = String(t);
   };
   const laco = () => { if (!vivo) return; pintar(); if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(laco); else requestAnimationFrame(laco); };
   v.addEventListener("loadeddata", pintar);
   v.addEventListener("seeked", pintar);
+  v.addEventListener("pause", pintar);
   laco();
   if (rng) rng.oninput = () => { v.pause(); v.currentTime = Number(rng.value); };
   if (tocar) {
@@ -187,6 +215,11 @@ function ligarReplay(raiz, rec, relogio = null) {
   $("#vai1", raiz).onclick = () => passo(1);
   const esq = $("#esq", raiz);
   if (esq) esq.onchange = e => { mostrar = e.target.checked; pintar(); };
+  const mc = $("#marc", raiz);
+  if (mc) mc.onchange = e => { marc = e.target.checked && !!CM; pintar(); };
+  // marcha e corrida: apoios de cada pé ao longo do vídeo; tocar leva o vídeo ao momento
+  const ap = $("#apoios", raiz);
+  if (ap && C && R) gA = montar(ap, linhaApoios(C.apoios, R.n, R.fps, { aoClicar: tt => { v.pause(); v.currentTime = tt * (R.passo * R.fps) + (R.desloc || 0); } }));
   // gráficos das séries; tocar leva o vídeo ao momento
   const G = $("#grafs", raiz);
   const series = R?.series || [];
@@ -208,7 +241,7 @@ function ligarReplay(raiz, rec, relogio = null) {
     if (b) baixar(b, nomeArquivo(`${rec.nome} ${rec.data}.${(b.type || "").includes("mp4") ? "mp4" : "webm"}`));
   };
   if (ex) ex.onclick = () => exportarAnotado($("#exp", raiz), rec);
-  return () => { vivo = false; v.pause(); };
+  return () => { vivo = false; v.pause(); gA?.parar(); };
 }
 
 // ------------------------------------------------------------------ vídeo anotado (gravado do canvas, em tempo real)
@@ -227,6 +260,7 @@ async function exportarAnotado(box, rec) {
     c.width = Math.round(V.w * e / 2) * 2; c.height = Math.round(V.h * e / 2) * 2;
     const ctx = c.getContext("2d");
     const lento = (R.fps || 30) > 50 ? 0.5 : 1;
+    const Cc = rec.resultado?.ciclo, CM = Cc ? cmReplay(R, Cc) : null;
     const mime = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find(m => MediaRecorder.isTypeSupported(m)) || "";
     const fluxo = c.captureStream(30);
     const mr = new MediaRecorder(fluxo, mime ? { mimeType: mime, videoBitsPerSecond: 8_000_000 } : undefined);
@@ -236,7 +270,12 @@ async function exportarAnotado(box, rec) {
       ctx.drawImage(v, 0, 0, c.width, c.height);
       const i = quadroNoTempo(R, v.currentTime);
       const pts = pontosNoQuadro(R, i);
-      if (pts) { if (aj.desfocar) borrarRosto(ctx, pts, { esc: c.width / R.w }); esqueleto(ctx, pts, { esc: c.width / R.w }); }
+      if (pts) {
+        const e = c.width / R.w;
+        if (aj.desfocar) borrarRosto(ctx, pts, { esc: e });
+        if (CM) desenharCiclo(ctx, pts, Cc, CM, i, { e, k: Math.max(1, c.width / 960) });
+        else esqueleto(ctx, pts, { esc: e });
+      }
       painelQuadro(ctx, rec, i);
       const fs = Math.max(12, Math.round(c.width / 70));
       ctx.font = `600 ${fs}px Archivo, sans-serif`; ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.textAlign = "right";

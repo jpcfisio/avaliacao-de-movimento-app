@@ -5,8 +5,8 @@ import * as db from "./db.js";
 import { analisarPose, seriesReplay } from "./motor/analisar.js";
 import { calcular } from "./motor/calculadora.js";
 import * as B from "./motor/bateria.js";
-import { compactar, repsChave, legendaRep, pontosNoQuadro } from "./analise.js";
-import { esqueleto } from "./desenho.js";
+import { compactar, repsChave, legendaRep, pontosNoQuadro, imagensCiclo, legendaCiclo } from "./analise.js";
+import { esqueleto, desenharQuadroCiclo, recortesCorpo } from "./desenho.js";
 import { FORM, limparDados } from "./catalogo.js";
 import { prep } from "./laudo.js";
 import { isoLocal, hoje, dataBR } from "./util.js";
@@ -15,7 +15,7 @@ const diasAtras = n => { const d = new Date(); d.setDate(d.getDate() - n); retur
 const anosAtras = n => { const d = new Date(); d.setFullYear(d.getFullYear() - n); d.setMonth(2, 14); return isoLocal(d); };
 
 // ------------------------------------------------------------------ poses guardadas em exemplos/
-async function lerPoses() {
+export async function lerPoses() {
   const base = new URL("../exemplos/", import.meta.url);
   const [ind, bin] = await Promise.all([
     fetch(new URL("poses.json", base)).then(r => { if (!r.ok) throw new Error("exemplos/poses.json"); return r.json(); }),
@@ -40,13 +40,15 @@ async function lerPoses() {
   return casos;
 }
 
-// quadro-chave desenhado só com o esqueleto (não há vídeo de verdade)
-async function quadroSintetico(replay, i) {
+// quadro-chave desenhado só com o esqueleto (não há vídeo de verdade); extra(ctx, escala, dx, dy) desenha por cima;
+// recorte: {x, y, w, h} nas unidades dos pontos (sem ele, o quadro inteiro)
+export async function quadroSintetico(replay, i, { extra = null, esqueletoAlfa = 1, recorte = null } = {}) {
   const pts = pontosNoQuadro(replay, i);
   if (!pts) return null;
-  const e = 720 / Math.max(replay.w, replay.h);
+  const R = recorte || { x: 0, y: 0, w: replay.w, h: replay.h };
+  const e = 720 / Math.max(R.w, R.h), dx = -R.x * e, dy = -R.y * e;
   const c = document.createElement("canvas");
-  c.width = Math.round(replay.w * e); c.height = Math.round(replay.h * e);
+  c.width = Math.round(R.w * e); c.height = Math.round(R.h * e);
   const ctx = c.getContext("2d");
   const g = ctx.createLinearGradient(0, 0, 0, c.height);
   g.addColorStop(0, "#33452f"); g.addColorStop(1, "#1c261b");
@@ -54,12 +56,13 @@ async function quadroSintetico(replay, i) {
   // chão na altura dos tornozelos mais baixos
   const ys = [27, 28, 29, 30, 31, 32].map(k => pts[2 * k + 1]).filter(Number.isFinite);
   if (ys.length) {
-    const y = Math.max(...ys) * e + 6;
+    const y = Math.max(...ys) * e + dy + 6;
     ctx.strokeStyle = "rgba(244,240,230,.25)"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(c.width, y); ctx.stroke();
   }
-  esqueleto(ctx, pts, { esc: e, espessura: Math.max(3, Math.round(c.width / 130)) });
-  const fs = Math.round(c.width / 28);
+  esqueleto(ctx, pts, { esc: e, dx, dy, espessura: Math.max(3, Math.round(c.width / 130)), alfa: esqueletoAlfa });
+  if (extra) extra(ctx, e, dx, dy);
+  const fs = Math.round(Math.max(c.width, c.height) / 40);
   ctx.font = `600 ${fs}px Archivo, system-ui, sans-serif`;
   ctx.fillStyle = "rgba(244,240,230,.75)"; ctx.textAlign = "right";
   ctx.fillText("exemplo · poses sintéticas", c.width - fs * 0.8, c.height - fs * 0.8);
@@ -76,6 +79,15 @@ async function videoExemplo(x, data, casos, caso, cod, op) {
     const i = Math.max(0, Math.min(P.n - 1, r.quadro_chave ?? r.fundo ?? r.ini));
     const img = await quadroSintetico(replay, i);
     if (img) { quadros[tipo] = await db.guardarArquivo(img, "image/jpeg"); legendas[tipo] = legendaRep(R, r, rotulo); }
+  }
+  // marcha e corrida: marcadores e quadros-chave do ciclo, como na análise de um vídeo
+  const ciclo = imagensCiclo(resultado.ciclo);
+  const cortes = recortesCorpo(ciclo.map(([, q]) => pontosNoQuadro(replay, q.i)));
+  for (const [k, [chave, q, o]] of ciclo.entries()) {
+    const pts = pontosNoQuadro(replay, q.i);
+    const img = await quadroSintetico(replay, q.i, { esqueletoAlfa: 0.3, recorte: cortes[k],
+      extra: (ctx, e, dx, dy) => desenharQuadroCiclo(ctx, pts, resultado.ciclo, q, { esc: e, dx, dy, ...o }) });
+    if (img) { quadros[chave] = await db.guardarArquivo(img, "image/jpeg"); legendas[chave] = legendaCiclo(resultado.ciclo, q, chave); }
   }
   return db.salvarAvaliacao({ paciente: x.id, data, tipo: "video", teste: R.teste, nome: R.nome, origem: "exemplo", exemplo: true,
     resultado, video: null, videoNome: null, replay, quadros, legendas, quadrosDesfocados: true });
@@ -105,6 +117,8 @@ export async function carregarExemplo() {
   // ---------------- sessão 1: cerca de 7 meses de cirurgia
   await videoExemplo(x, s1, casos, "sd_s1D", "step_down", { perna: "D", altura: 170 });
   await videoExemplo(x, s1, casos, "sd_s1E", "step_down", { perna: "E", altura: 170 });
+  // corrida na esteira (de lado, lado esquerdo perto da câmera): joelho operado mais esticado no contato e passo à frente
+  await videoExemplo(x, s1, casos, "co_ex1", "corrida", { vista: "sagital", altura: 170, sexo: "feminino", velocidade_esteira: 10 });
   await medidaExemplo(x, s1, "saltos", { single: tent([150, 155, 158], [118, 122, 123]), triple: tent([480, 492, 495], [380, 390, 388]),
     crossover: tent([430, 445, 440], [335, 350, 345]), "6m": tent([1.85, 1.8, 1.82], [2.3, 2.25, 2.28]), acometido: "esquerda" });
   await medidaExemplo(x, s1, "y_balance", { comp: par(88, 88), anterior: tent([66, 67, 68], [60, 61, 62]),
@@ -115,6 +129,7 @@ export async function carregarExemplo() {
   const v2 = [];
   v2.push(await videoExemplo(x, s2, casos, "sd_s2E", "step_down", { perna: "E", altura: 170 }));
   v2.push(await videoExemplo(x, s2, casos, "sv_drop", "salto_vertical", { variante: "drop jump", teste_pedido: "drop jump", altura: 170 }));
+  await videoExemplo(x, s2, casos, "co_ex2", "corrida", { vista: "sagital", altura: 170, sexo: "feminino", velocidade_esteira: 10 });
   v2.push(await medidaExemplo(x, s2, "saltos", { single: tent([156, 160, 158], [142, 146, 147]), triple: tent([495, 500, 498], [450, 458, 462]),
     crossover: tent([445, 450, 452], [410, 418, 415]), "6m": tent([1.78, 1.75, 1.8], [1.9, 1.88, 1.92]), acometido: "esquerda" }));
   v2.push(await medidaExemplo(x, s2, "y_balance", { comp: par(88, 88), anterior: tent([67, 68, 68], [65, 66, 66]),

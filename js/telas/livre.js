@@ -171,12 +171,19 @@ export async function hub(el, p, q) {
         <div class="rod"><button class="prim" id="analisar" disabled>Analisar o vídeo</button></div></div>
       <div class="card"><h3>Goniômetro manual</h3><p class="meta">Toque em três pontos de uma foto ou de um quadro do vídeo para medir um ângulo.</p><div class="rod"><a class="botao prim" id="ir-gonio" href="#/goniometro">Abrir o goniômetro</a></div></div>
       <div class="card"><h3>Comparar dois vídeos</h3><p class="meta">Lado a lado e sincronizados: antes e depois, lado direito e esquerdo, paciente e modelo.</p><div class="rod"><a class="botao prim" id="ir-comp" href="#/comparar">Comparar</a></div></div>
+      <div class="card" id="card-ciclo"><h3>Marcha e corrida</h3><p class="meta">Ciclo completo com os marcadores biomecânicos (acrômio, trocânter maior, epicôndilo lateral, maléolo lateral, calcâneo e antepé), o centro de massa, as fases e as curvas de cada lado.</p><div class="rod"><button class="prim" type="button" data-ciclo="marcha">Marcha</button><button type="button" data-ciclo="corrida">Corrida</button></div></div>
     </div>
     <div id="andamento"></div>
     <div id="lista"></div>
   </div></section>`;
   const val = id => $(`#${id}`, el)?.value?.trim() || "";
   const paciente = () => ps.find(x => x.id === val("pac")) || null;
+  // marcha e corrida usam os protocolos (eventos do ciclo, critérios e laudo): precisam do paciente
+  for (const b of $$("[data-ciclo]", el)) b.onclick = () => {
+    const x = paciente();
+    if (!x) { avisar("Escolha o paciente para avaliar a marcha ou a corrida."); $("#pac", el).focus(); return; }
+    location.hash = `#/teste/${b.dataset.ciclo}?p=${encodeURIComponent(x.id)}`;
+  };
   const arq = $("#arquivo", el);
   const atualizar = async () => {
     const x = paciente();

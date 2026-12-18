@@ -227,3 +227,144 @@ export function medidor(v, fx, { min = 0, max = null } = {}) {
   }
   return `<div class="medidor" style="background:${fundo}">${Number.isFinite(v) ? `<i style="left:${pos(Math.abs(v))}%"></i>` : ""}</div>`;
 }
+
+// ------------------------------------------------------------------ ciclo da marcha e da corrida
+const COR_C = { D: "var(--cor-d)", E: "var(--cor-e)" };
+const NOME_C = { D: "dir.", E: "esq." };
+const LADO_C = { D: "direito", E: "esquerdo" };
+// curva média (± desvio entre ciclos) de uma variável de 0 a 100% do ciclo, um traço por lado, com a retirada do pé
+// (fim do apoio) de cada lado. refs: [{pct, valor, nome}] (referências por fase, desenhadas como losangos)
+export function curvaCiclo(curvas, v, { altura = 200, refs = null, unid = "°", nome = "", rotuloRef = "referência" } = {}) {
+  return w => {
+    const lados = ["D", "E"].filter(l => curvas?.[l]?.[v]?.m?.some(x => x !== null && x !== undefined));
+    if (!lados.length) return { svg: `<p class="nota">Sem dados para a curva.</p>` };
+    let lo = Infinity, hi = -Infinity;
+    const num = x => (x === null || x === undefined ? NaN : x);
+    for (const l of lados) {
+      const { m, dp } = curvas[l][v];
+      m.forEach((x, k) => { const a = num(x), s = Number.isFinite(num(dp?.[k])) ? dp[k] : 0; if (Number.isFinite(a)) { lo = Math.min(lo, a - s); hi = Math.max(hi, a + s); } });
+    }
+    for (const r of refs || []) if (Number.isFinite(r.valor)) { lo = Math.min(lo, r.valor); hi = Math.max(hi, r.valor); }
+    const minimo = unid === "°" ? 10 : 2;
+    if (hi - lo < minimo) { const c = (hi + lo) / 2; lo = c - minimo / 2; hi = c + minimo / 2; }
+    const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+    const un = unid === "°" ? "°" : (unid ? ` ${unid}` : "");
+    const m = { e: 44, d: 34, t: 10, b: 30 };
+    const X = escala(0, 100, m.e, w - m.d), Y = escala(lo, hi, altura - m.b, m.t);
+    let g = "";
+    for (const val of marcas(lo, hi, 4)) g += `<line x1="${m.e}" x2="${w - m.d}" y1="${Y(val)}" y2="${Y(val)}" stroke="var(--grade)"/><text x="${m.e - 6}" y="${Y(val) + 4}" text-anchor="end" class="gt">${f(val, Number.isInteger(val) ? 0 : 1)}${unid === "°" ? "°" : ""}</text>`;
+    if (lo < 0 && hi > 0) g += `<line x1="${m.e}" x2="${w - m.d}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink2)" stroke-opacity=".55"/>`;
+    for (const p of [0, 20, 40, 60, 80, 100]) g += `<text x="${X(p)}" y="${altura - 10}" text-anchor="middle" class="gt">${p}%</text>`;
+    // retirada do pé de cada lado: o apoio fica à esquerda da linha, o balanço à direita
+    for (const l of lados) {
+      const to = curvas[l].to_pct;
+      if (!Number.isFinite(to)) continue;
+      g += `<line x1="${X(to)}" x2="${X(to)}" y1="${m.t}" y2="${altura - m.b}" stroke="${COR_C[l]}" stroke-dasharray="4 4" stroke-opacity=".8"/>`;
+    }
+    // faixas (média ± desvio) e médias
+    const fins = [];
+    for (const l of lados) {
+      const { m: me, dp } = curvas[l][v];
+      if (dp && dp.some(x => Number.isFinite(num(x)))) {
+        const up = [], dn = [];
+        me.forEach((x, k) => { const a = num(x), s = num(dp[k]); if (Number.isFinite(a) && Number.isFinite(s)) { up.push(`${X(k).toFixed(1)},${Y(a + s).toFixed(1)}`); dn.unshift(`${X(k).toFixed(1)},${Y(a - s).toFixed(1)}`); } });
+        if (up.length > 1) g += `<polygon points="${up.join(" ")} ${dn.join(" ")}" fill="${COR_C[l]}" fill-opacity=".15" stroke="none"/>`;
+      }
+      let d = "", ab = false, ult = null;
+      me.forEach((x, k) => { const a = num(x); if (!Number.isFinite(a)) { ab = false; return; } d += `${ab ? "L" : "M"}${X(k).toFixed(1)},${Y(a).toFixed(1)}`; ab = true; ult = a; });
+      if (d) g += `<path d="${d}" fill="none" stroke="${COR_C[l]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      if (ult !== null) fins.push({ l, y: Y(ult) });
+    }
+    if (lados.length > 1) {
+      fins.sort((a, b) => a.y - b.y);
+      for (let k = 1; k < fins.length; k++) if (fins[k].y - fins[k - 1].y < 14) fins[k].y = fins[k - 1].y + 14;
+    }
+    for (const p of fins) g += `<text x="${w - m.d + 4}" y="${p.y + 4}" class="gt gb">${NOME_C[p.l]}</text>`;
+    // referências por fase
+    for (const r of refs || []) {
+      if (!Number.isFinite(r.valor)) continue;
+      const cx = X(r.pct), cy = Y(r.valor), s = 5;
+      g += `<path d="M${cx},${cy - s}L${cx + s},${cy}L${cx},${cy + s}L${cx - s},${cy}Z" fill="var(--sup)" stroke="var(--ink)" stroke-width="1.5"/>`;
+    }
+    g += `<line class="mira" x1="0" x2="0" y1="${m.t}" y2="${altura - m.b}" stroke="var(--ink2)" stroke-dasharray="3 3" opacity="0"/>`;
+    const pctDe = x => Math.round((x - m.e) / ((w - m.e - m.d) || 1) * 100);
+    return {
+      svg: `<svg width="${w}" height="${altura}" viewBox="0 0 ${w} ${altura}" role="img" aria-label="${esc(nome)}: média do ciclo, de 0 a 100%">${g}</svg>`,
+      aoMover(x) {
+        const k = pctDe(x);
+        if (k < 0 || k > 100) return null;
+        const itens = lados.map(l => {
+          const a = num(curvas[l][v].m[k]), s = num(curvas[l][v].dp?.[k]);
+          if (!Number.isFinite(a)) return null;
+          const fase = Number.isFinite(curvas[l].to_pct) ? (k < curvas[l].to_pct ? "apoio" : "balanço") : "";
+          return `<span class="pt" style="--c:${COR_C[l]}"></span>${NOME_C[l]} <b>${esc(f(a, 1))}${esc(un)}</b>${Number.isFinite(s) ? ` ± ${esc(f(s, 1))}` : ""}${fase ? ` <small>(${fase})</small>` : ""}`;
+        }).filter(Boolean);
+        const r = (refs || []).find(r => Math.abs(r.pct - k) <= 2);
+        if (r) itens.push(`◇ ${esc(rotuloRef)}: <b>${esc(f(r.valor, 0))}${esc(un)}</b> <small>(${esc(r.nome)})</small>`);
+        return { x: X(k), html: `<b>${k}% do ciclo</b>${itens.length ? `<br>${itens.join("<br>")}` : ""}` };
+      },
+    };
+  };
+}
+
+// fases do ciclo de cada lado numa barra de 0 a 100%: apoio (cheio) e balanço (vazio); na marcha, os dois períodos
+// de duplo apoio (mais escuros). fases: ciclo.curvas (to_pct, oto_pct, oic_pct)
+export function barrasFases(curvas, { marcha = true, altura = null } = {}) {
+  return w => {
+    const lados = ["D", "E"].filter(l => Number.isFinite(curvas?.[l]?.to_pct));
+    if (!lados.length) return { svg: "" };
+    const lin = 30, m = { e: 64, d: 12, t: 6, b: 26 };
+    const H = altura || m.t + lados.length * lin + m.b;
+    const X = escala(0, 100, m.e, w - m.d);
+    let g = "";
+    lados.forEach((l, k) => {
+      const c = curvas[l], y = m.t + k * lin + 4, h = lin - 10;
+      g += `<text x="${m.e - 8}" y="${y + h / 2 + 4}" text-anchor="end" class="gt gb">${LADO_C[l]}</text>`;
+      g += `<rect x="${X(0)}" y="${y}" width="${X(100) - X(0)}" height="${h}" rx="4" fill="none" stroke="${COR_C[l]}" stroke-width="1.5"/>`;
+      g += `<rect x="${X(0)}" y="${y}" width="${X(c.to_pct) - X(0)}" height="${h}" rx="4" fill="${COR_C[l]}" fill-opacity=".55"/>`;
+      if (marcha && Number.isFinite(c.oto_pct) && Number.isFinite(c.oic_pct) && c.oic_pct < c.to_pct) {
+        g += `<rect x="${X(0)}" y="${y}" width="${X(c.oto_pct) - X(0)}" height="${h}" rx="4" fill="${COR_C[l]}"/>`;
+        g += `<rect x="${X(c.oic_pct)}" y="${y}" width="${X(c.to_pct) - X(c.oic_pct)}" height="${h}" fill="${COR_C[l]}"/>`;
+      }
+      const meioA = (X(0) + X(c.to_pct)) / 2, meioB = (X(c.to_pct) + X(100)) / 2;
+      if (X(c.to_pct) - X(0) > 70) g += `<text x="${meioA}" y="${y + h / 2 + 4}" text-anchor="middle" class="gt gb" style="fill:var(--ink)">apoio ${f(c.to_pct, 0)}%</text>`;
+      if (X(100) - X(c.to_pct) > 70) g += `<text x="${meioB}" y="${y + h / 2 + 4}" text-anchor="middle" class="gt">balanço ${f(100 - c.to_pct, 0)}%</text>`;
+    });
+    for (const p of [0, 20, 40, 60, 80, 100]) g += `<text x="${X(p)}" y="${H - 8}" text-anchor="middle" class="gt">${p}%</text>`;
+    return { svg: `<svg width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" role="img" aria-label="Fases do ciclo: apoio e balanço de cada lado">${g}</svg>` };
+  };
+}
+
+// linha do tempo dos apoios no vídeo (uma faixa por lado), com o momento atual; tocar leva o vídeo ao momento.
+// apoios: {E: [[ini, fim]], D: [...]} em quadros
+export function linhaApoios(apoios, n, fps, { aoClicar = null } = {}) {
+  return w => {
+    const lados = ["D", "E"].filter(l => apoios?.[l]?.length);
+    if (!lados.length || !n) return { svg: "" };
+    const lin = 22, m = { e: 64, d: 10, t: 4, b: 22 };
+    const H = m.t + lados.length * lin + m.b, T = Math.max(1 / fps, (n - 1) / fps);
+    const X = escala(0, T, m.e, w - m.d);
+    let g = "";
+    lados.forEach((l, k) => {
+      const y = m.t + k * lin + 3, h = lin - 8;
+      g += `<text x="${m.e - 8}" y="${y + h / 2 + 4}" text-anchor="end" class="gt gb">${LADO_C[l]}</text>`;
+      g += `<rect x="${m.e}" y="${y + h / 2 - 1}" width="${w - m.e - m.d}" height="2" fill="var(--grade)"/>`;
+      for (const [a, b] of apoios[l]) g += `<rect x="${X(a / fps).toFixed(1)}" y="${y}" width="${Math.max(1.5, X((b + 1) / fps) - X(a / fps)).toFixed(1)}" height="${h}" rx="3" fill="${COR_C[l]}" fill-opacity=".8"/>`;
+    });
+    for (const v of marcas(0, T, Math.max(2, Math.floor(w / 90)))) g += `<text x="${X(v)}" y="${H - 6}" text-anchor="middle" class="gt">${f(v, 1)} s</text>`;
+    g += `<line class="agora" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink)" stroke-width="2" opacity="0"/>`;
+    g += `<line class="mira" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink2)" stroke-dasharray="3 3" opacity="0"/>`;
+    const tDe = x => (x - m.e) / ((w - m.e - m.d) || 1) * T;
+    return {
+      svg: `<svg width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" role="img" aria-label="Apoios de cada pé ao longo do vídeo">${g}</svg>`,
+      aoMover(x) {
+        const t = tDe(x), i = Math.round(t * fps);
+        if (t < 0 || t > T) return null;
+        const em = lados.filter(l => apoios[l].some(([a, b]) => i >= a && i <= b));
+        return { x: X(t), html: `<b>${f(t, 2)} s</b><br>${em.length ? `apoio ${em.map(l => LADO_C[l]).join(" e ")}` : "sem apoio (voo ou fora do ciclo)"}` };
+      },
+      aoClicar: aoClicar ? x => { const t = tDe(x); if (t >= 0 && t <= T) aoClicar(t); } : null,
+      xDe: t => (t >= 0 && t <= T ? X(t) : NaN),
+    };
+  };
+}

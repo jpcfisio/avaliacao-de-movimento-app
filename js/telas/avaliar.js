@@ -59,6 +59,7 @@ export async function preparar(el, p, q) {
       <div>
         <h2>Como filmar</h2>
         <p>${esc(mod.GRAVACAO)}</p>
+        ${["marcha", "corrida"].includes(t.cod) ? `<p class="info-caixa"><b>Ciclo ${t.cod === "marcha" ? "da marcha" : "da corrida"}:</b> de lado, o resultado mostra os marcadores biomecânicos (acrômio, trocânter maior, epicôndilo lateral, maléolo lateral, calcâneo e antepé), o centro de massa, as fases do ciclo, as curvas de cada lado e os quadros-chave. Filme pelo menos 3 passadas completas de cada pé, com o corpo inteiro e os pés na imagem.${x.sexo === "feminino" || x.sexo === "masculino" ? "" : " Com o sexo no cadastro, o centro de massa usa a tabela de cada sexo."}</p>` : ""}
         ${fi?.execucao?.length ? `<details><summary>Execução do teste</summary><ul class="lista">${fi.execucao.map(e => `<li>${esc(e)}</li>`).join("")}</ul></details>` : ""}
         <p><a href="#/biblioteca/${esc(t.cod)}">Aula completa do teste</a></p>
       </div>

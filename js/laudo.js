@@ -6,9 +6,10 @@ import * as B from "./motor/bateria.js";
 import { evolucao } from "./motor/evolucao.js";
 import { PROTOCOLOS } from "./motor/analisar.js";
 import { esc, f, fu, dataBR, cap, plural, idade } from "./util.js";
-import { montar, serieTempo, evolucaoSVG, seriesLados, COR_LADO } from "./graficos.js";
+import { montar, serieTempo, evolucaoSVG, seriesLados, COR_LADO, curvaCiclo, barrasFases } from "./graficos.js";
 import { FAMILIA, GRUPOS, def, seriesLivre, descompactarXY, contextoSerie, ladoDe, POSTURAS, fraseMovimento, comparaReferencia, amplitudeMov } from "./motor/livre.js";
 import * as MAO from "./motor/mao.js";
+import { MARCADORES, QUADROS as QUADROS_CICLO, REF_MARCHA, FASES_MARCHA, VARIAVEIS as VARS_CICLO, REFERENCIAS_CICLO } from "./motor/ciclo.js";
 
 const ROT_ST = { ok: "ok", atencao: "atenção", alterado: "alterado", sem_dado: "sem dado", info: "—" };
 const NOME_L = { D: "direita", E: "esquerda", G: "geral" };
@@ -91,6 +92,7 @@ export function blocoVideo(D, rec, imgs = new Map(), { titulo = true } = {}) {
     D.add(`<h3>Medidas</h3>`, tabela(["Medida", "Valor", "Referência"], res.medidas.map(x =>
       `<tr><td>${esc(x.nome)}</td>${td(`<b>${esc(x.texto || fu(x.valor, x.unid, casasDe(x)))}</b>`, ["ok", "atencao", "alterado"].includes(x.status) ? x.status : null)}<td>${esc(x.ref || "")}</td></tr>`)));
   }
+  if (d.ciclo) blocoCiclo(D, rec, imgs);
   const figs = [["pior", rec.legendas?.pior], ["melhor", rec.legendas?.melhor]].filter(([k]) => rec.quadros?.[k] && imgs.get(rec.quadros[k]));
   if (figs.length) {
     D.add(`<h3>Momentos-chave</h3><div class="quadros">${figs.map(([k, leg]) => `<figure><img src="${imgs.get(rec.quadros[k])}" alt="${esc(leg || k)}"><figcaption>${esc(leg || "")}</figcaption></figure>`).join("")}</div>`);
@@ -150,6 +152,131 @@ export function blocoVideo(D, rec, imgs = new Map(), { titulo = true } = {}) {
   const notas = [...(d.avisos || [])];
   if (notas.length) D.add(`<h3>Observações</h3><ul class="lista nota">${notas.map(n => `<li>${esc(avisoApp(n))}</li>`).join("")}</ul>`);
 }
+// ------------------------------------------------------------------ ciclo da marcha e da corrida
+// Marcadores biomecânicos reconhecidos, quadros-chave do ciclo mais típico, fases, curvas médias de cada lado (0 a 100%
+// do ciclo) e centro de massa. Vem de resultado.ciclo (motor/ciclo.js) e das imagens ciclo_* guardadas na análise.
+const LADO_ADJ = { D: "direito", E: "esquerdo" };
+const LEG_LADOS = `<span><span class="pt" style="--c:var(--cor-d)"></span>direito</span><span><span class="pt" style="--c:var(--cor-e)"></span>esquerdo</span>`;
+const num = v => (typeof v === "number" && Number.isFinite(v) ? v : null);
+// esperado na marcha normal (Perry e Burnfield; quadril = coxa em relação à vertical; tornozelo − = flexão plantar)
+const REF_PICO_MARCHA = { joelho_contato: "≈ 0-5°", joelho_resposta: "≈ 15°", joelho_balanco: "≈ 60°", quadril_extensao: "≈ 20°", quadril_flexao: "≈ 25°", tornozelo_df: "≈ 10°", tornozelo_pf: "≈ −15°" };
+export const refsMarcha = v => (REF_MARCHA[v] ? FASES_MARCHA.map((p, k) => ({ pct: p.fim, valor: REF_MARCHA[v][k], nome: p.nome })) : null);
+export const nomeLadoCiclo = l => LADO_ADJ[l] || "";
+function figurasCiclo(rec, imgs, chaves, obs = {}) {
+  const q = rec.quadros || {}, L = rec.legendas || {};
+  return chaves.filter(k => q[k] && imgs.get(q[k])).map(k => `<figure><img src="${imgs.get(q[k])}" alt="${esc(L[k] || "Quadro do ciclo")}"><figcaption>${esc(L[k] || "")}${obs[k] ? `<span class="obs">${esc(obs[k])}</span>` : ""}</figcaption></figure>`).join("");
+}
+export const tabelaMarcadores = vista => tabela(["Marcador", "Ponto do modelo", "Para que serve"],
+  MARCADORES[vista].map(m => `<tr><td><b>${esc(m.nome)}</b></td><td>${esc(m.modelo)}</td><td>${esc(m.uso)}</td></tr>`), "compacta");
+// uma curva do ciclo num quadro com título e o sentido do sinal
+export function itemCurva(D, C, v, { altura = 190, aoGuardar = null } = {}) {
+  const V = VARS_CICLO[v], cm = v === "cm";
+  if (!V || !Object.values(C.curvas || {}).some(o => o?.[v]?.m?.some(x => x !== null))) return;
+  D.add(`<div class="evo-item"><h5>${esc(V.nome)} <small>(${esc(V.desc)}${cm ? `, ${esc(C.unid === "cm" ? "cm" : "% da perna")}` : ""})</small></h5><p class="sinal-txt">+ ${esc(V.pos)} · − ${esc(V.neg)}</p>`);
+  const h = D.grafico(curvaCiclo(C.curvas, v, { altura, refs: C.modo === "corrida" ? null : refsMarcha(v), unid: cm ? C.unid : "°", nome: V.nome, rotuloRef: "marcha normal" }), `${V.nome} ao longo do ciclo`);
+  aoGuardar?.(h);
+  D.add(`</div>`);
+}
+export function blocoCiclo(D, rec, imgs = new Map(), { imagens = true, graficos = true } = {}) {
+  const C = rec.resultado?.ciclo;
+  if (!C) return;
+  const corrida = C.modo === "corrida", modo = corrida ? "corrida" : "marcha";
+  const uCM = C.unid === "cm" ? "cm" : "% da perna";
+  if (C.vista === "frontal") {
+    D.add(`<h3>Ciclo da ${modo} de frente <small>marcadores e centro de massa</small></h3>`);
+    const obs = "O que observar: a pelve do lado do pé que está no ar não deve cair muito, o joelho de apoio fica alinhado entre o quadril e o pé (sem ir para dentro) e o tronco fica perto da vertical.";
+    const fm = imagens ? figurasCiclo(rec, imgs, ["ciclo_marcadores"]) : "";
+    const figs = imagens ? figurasCiclo(rec, imgs, (C.quadros || []).map(q => `ciclo_${q.id}`), Object.fromEntries((C.quadros || []).map(q => [`ciclo_${q.id}`, obs]))) : "";
+    if (fm) D.add(`<div class="quadros largos marc">${fm}</div>`);
+    if (figs) D.add(`<div class="quadros ciclo">${figs}</div>`);
+    const cm = C.cm || {};
+    if (num(cm.oscilacao) !== null) D.add(`<p>Centro de massa: sobe e desce <b>${f(cm.oscilacao, 1)} ${uCM}</b>${num(cm.lateral) !== null ? ` e vai de um lado ao outro <b>${f(cm.lateral, 1)} ${uCM}</b>` : ""} a cada passada <small>(mediana de ${plural(cm.passadas, "passada", "passadas")})</small>.</p>`);
+    D.add(`<h4>Marcadores biomecânicos <small>vista de frente</small></h4>`, tabelaMarcadores("frontal"));
+    D.add(`<ul class="lista nota"><li>De frente, a câmera mostra bem o que acontece para os lados (pelve, joelho e tronco), mas a queda da pelve medida em 2D concorda só em parte com a medida 3D de laboratório: use para acompanhar a mudança do mesmo paciente.</li><li>A distância até a câmera muda durante a ${modo}: as distâncias do centro de massa são aproximadas.</li>${(C.avisos || []).map(a => `<li>${esc(a)}</li>`).join("")}</ul>`);
+    return;
+  }
+  const F = C.fases || {}, lados = ["D", "E"].filter(l => F[l]);
+  const rotL = l => `${cap(LADO_ADJ[l])}${F[l]?.confiavel === false ? " <small>(estimado)</small>" : ""}`;
+  D.add(`<h3>Ciclo da ${modo} <small>marcadores biomecânicos, fases e centro de massa</small></h3>`);
+  D.add(`<p>Ciclos completos analisados (do contato de um pé até o próximo contato do mesmo pé): ${lados.map(l => `${LADO_ADJ[l]} <b>${F[l].ciclos}</b>`).join(" · ")}. O lado ${LADO_ADJ[C.lado_perto] || ""} estava perto da câmera; o outro é estimado.</p>`);
+  // marcadores
+  const fm = imagens ? figurasCiclo(rec, imgs, ["ciclo_marcadores"]) : "";
+  D.add(`<h4>Marcadores biomecânicos</h4>${fm ? `<div class="quadros largos marc">${fm}</div>` : ""}`, tabelaMarcadores("sagital"),
+    `<p class="nota">O modelo estima o centro de cada articulação na imagem, no lugar dos marcadores colados na pele. Nas imagens: círculo branco com anel colorido = marcador (azul = direito, laranja = esquerdo; o lado longe da câmera fica menor e mais claro); círculo dividido em quatro = centro de massa do corpo, calculado pela massa e pela posição de cada segmento (de Leva, 1996).</p>`);
+  // quadros-chave
+  const repL = LADO_ADJ[C.representativo?.lado] || "";
+  const obs = Object.fromEntries((QUADROS_CICLO[C.modo] || []).map(q => [`ciclo_${q.id}`, `O que observar: ${q.obs}`]));
+  const fq = imagens ? figurasCiclo(rec, imgs, (C.quadros || []).map(q => `ciclo_${q.id}`), obs) : "";
+  if (fq) D.add(`<h4>Quadros-chave <small>do ciclo mais típico do lado ${repL}</small></h4><div class="quadros ciclo">${fq}</div>`);
+  else if ((C.quadros || []).length) {
+    D.add(`<h4>Quadros-chave <small>do ciclo mais típico do lado ${repL}</small></h4>`, tabela(["Momento", "% do ciclo", "Joelho", "Quadril", "Tornozelo", "Tronco"],
+      C.quadros.map(q => `<tr><td><b>${esc(q.nome)}</b></td><td>${f(q.pct, 0)}%</td>${["joelho", "quadril", "tornozelo", "tronco"].map(v => `<td>${fu(q.angulos?.[v], "°", 0)}</td>`).join("")}</tr>`), "compacta"));
+  }
+  // fases e tempos
+  D.add(`<h4>Fases do ciclo</h4>`);
+  if (graficos) D.grafico(barrasFases(C.curvas, { marcha: !corrida }), "Fases do ciclo de cada lado");
+  D.add(`<p class="legenda"><span>parte cheia = apoio (pé no chão)</span><span>parte vazia = balanço (pé no ar)</span>${corrida ? "<span>na corrida não há duplo apoio: entre um apoio e o outro, os dois pés ficam no ar (voo)</span>" : "<span>parte mais escura = duplo apoio (os dois pés no chão)</span>"}</p>`);
+  const sim = Object.fromEntries((C.simetria || []).map(s => [s.id, s]));
+  const LINHAS = [["ciclos", "Ciclos analisados", "", 0], ["passada_s", "Duração da passada", "s", 2], ["variabilidade_pct", "Variação da passada entre os ciclos", "%", 1],
+    ...(corrida ? [
+      ["contato_ms", "Tempo de contato", "ms", 0], ["voo_ms", "Tempo de voo", "ms", 0], ["fator_carga_pct", "Fator de carga (contato ÷ passada)", "%", 1],
+      ["pisada", "Padrão de pisada", "", null], ["cm_osc", "Oscilação vertical do centro de massa", uCM, 1], ["calc_cm", "Calcanhar à frente do centro de massa no contato", uCM, 1],
+    ] : [
+      ["apoio_pct", "Apoio", "% do ciclo", 1, "≈ 60%"], ["balanco_pct", "Balanço", "% do ciclo", 1, "≈ 40%"],
+      ["duplo_apoio_pct", "Duplo apoio (os dois pés no chão)", "% do ciclo", 1, "≈ 20% (2 × 10%)"], ["apoio_simples_pct", "Apoio simples (um pé no chão)", "% do ciclo", 1, "≈ 40%"],
+      ["cm_osc", "Oscilação vertical do centro de massa", uCM, 1],
+    ])];
+  const dois = lados.length === 2;
+  const cab = ["Medida", ...lados.map(rotL), ...(dois ? ["Diferença"] : []), ...(corrida ? [] : ["Marcha normal"])];
+  const lin = LINHAS.filter(([k]) => lados.some(l => F[l][k] !== null && F[l][k] !== undefined)).map(([k, nome, u, casas, ref]) => {
+    const cel = l => {
+      const v = F[l][k];
+      if (k === "pisada") return v ? esc(v) : "—";
+      if (num(v) === null) return "—";
+      return `<b>${f(v, casas)}</b>${k === "passada_s" && num(F[l].passada_dp) !== null ? ` ± ${f(F[l].passada_dp, 2)}` : ""}`;
+    };
+    let difc = "";
+    if (dois) {
+      const s = sim[k], a = F.D[k], b = F.E[k];
+      if (s && s.indice !== null) difc = `<td><b>${f(s.dif, casas)}</b> <small>(${f(s.indice, 1)}%)</small> ${chip(s.status)}</td>`;
+      else if (k === "pisada") difc = `<td>${a && b ? (a === b ? "igual" : "diferente") : "—"}</td>`;
+      else if (k === "ciclos") difc = "<td></td>";
+      else difc = `<td>${num(a) !== null && num(b) !== null ? f(Math.abs(a - b), casas) : "—"}</td>`;
+    }
+    return `<tr><td>${esc(nome)}${u ? ` <small>(${esc(u)})</small>` : ""}</td>${lados.map(l => `<td>${cel(l)}</td>`).join("")}${difc}${corrida ? "" : `<td>${esc(ref || "")}</td>`}</tr>`;
+  });
+  D.add(tabela(cab, lin, "compacta"));
+  if (dois && (C.simetria || []).some(s => s.indice !== null)) D.add(`<p class="nota">Entre parênteses, o índice de assimetria (diferença ÷ média dos dois lados): até 5% ok, de 5% a 10% atenção, acima de 10% alterado.</p>`);
+  // ângulos-chave das curvas médias
+  const Pk = C.picos || {}, NP = C.nomes_picos || {}, ladosP = ["D", "E"].filter(l => Pk[l]);
+  const idsP = ladosP.length ? Object.keys(Pk[ladosP[0]]) : [];
+  if (idsP.length) {
+    const cabP = ["Ângulo", ...ladosP.map(rotL), ...(ladosP.length === 2 ? ["Diferença"] : []), ...(corrida ? [] : ["Marcha normal"])];
+    const linP = idsP.map(k => {
+      const vals = ladosP.map(l => num(Pk[l][k]));
+      return `<tr><td>${esc(NP[k]?.[0] || k)}</td>${vals.map(v => `<td>${v === null ? "—" : `<b>${f(v, 0)}°</b>`}</td>`).join("")}${ladosP.length === 2 ? `<td>${vals.includes(null) ? "—" : `${f(Math.abs(vals[0] - vals[1]), 0)}°`}</td>` : ""}${corrida ? "" : `<td>${esc(REF_PICO_MARCHA[k] || "")}</td>`}</tr>`;
+    });
+    D.add(`<h4>Ângulos-chave <small>da curva média de cada lado</small></h4>`, tabela(cabP, linP, "compacta"));
+  }
+  // curvas
+  if (graficos && C.curvas) {
+    D.add(`<h4>Curvas do ciclo <small>média ± desvio entre os ciclos, de 0% (contato) a 100% (o próximo contato do mesmo pé)</small></h4>`,
+      `<p class="legenda">${LEG_LADOS}<span>faixa clara = ± 1 desvio</span><span>tracejado = retirada do pé (fim do apoio)</span>${corrida ? "" : "<span>◇ marcha normal por fase (Perry e Burnfield)</span>"}</p>`);
+    D.add(`<div class="evo-grade">`);
+    for (const v of ["joelho", "quadril", "tornozelo", "cm"]) itemCurva(D, C, v);
+    D.add(`</div><details class="como"><summary>Mais curvas: pé, canela e tronco</summary><div class="evo-grade">`);
+    for (const v of ["pe", "perna", "tronco"]) itemCurva(D, C, v);
+    D.add(`</div></details>`);
+  }
+  const fps = rec.replay?.fps || 30;
+  const notas = [
+    "Os pontos são estimados pelo modelo a partir da imagem. Em estudos com vídeo comum feito de lado, os ângulos do quadril e do joelho ficam perto dos medidos em laboratório; o tornozelo e o lado longe da câmera são menos precisos.",
+    `O contato e a retirada do pé vêm do movimento dos pés na imagem. Com ${f(fps, 0)} quadros por segundo, cada quadro vale ${f(1000 / fps, 0)} ms: a variação da passada inclui esse erro.`,
+    ...(C.avisos || []),
+  ];
+  D.add(`<ul class="lista nota">${notas.map(n => `<li>${esc(n)}</li>`).join("")}</ul>`);
+}
+
 // números dos critérios vêm no formato do Python ("1.0", "3.5"): no laudo, "1" e "3,5"
 export const decimalBR = t => String(t).replace(/(\d+)\.(\d+)/g, (_, i, d) => (/^0+$/.test(d) ? i : `${i},${d}`));
 // avisos da skill escritos para a linha de comando
@@ -557,13 +684,49 @@ export function laudo(D, { paciente, recs, aj, data, imgs }) {
   if (maos.length) D.add(`<li>${esc(DISCLAIMER_MAO)}</li>`);
   D.add(`<li>Documento de apoio à decisão clínica, gerado automaticamente a partir dos testes e revisado pelo profissional responsável.</li></ul>`);
   assinatura(D, aj);
-  const refs = [...new Set(recs.flatMap(r => r.resultado.referencias || []))];
+  const refs = [...new Set(recs.flatMap(r => [...(r.resultado.referencias || []), ...(r.resultado.ciclo?.referencias || [])]))];
   if (refs.length) D.add(`<h2>Referências</h2><ol class="refs">${refs.map(r => `<li>${esc(r)}</li>`).join("")}</ol>`);
   D.add(`</section>`);
 }
 
 // ------------------------------------------------------------------ devolutiva
 const TITULO = { paciente: "Sua avaliação de movimento", atleta: "Sua avaliação de movimento", treinador: "Avaliação de movimento · resumo para o treinador" };
+// devolutiva: o ciclo da marcha ou da corrida em linguagem simples (ritmo, tempo no chão, centro do corpo), com a imagem
+// dos marcadores. Para o treinador, a imagem só sai com o rosto desfocado ou com o consentimento de uso de imagem.
+const PALAVRA_SIM = { ok: "pequena", atencao: "moderada", alterado: "grande" };
+function devolutivaCiclo(D, recs, imgs, { treinador = false, consentiu = false } = {}) {
+  for (const r of recs.filter(r => r.tipo === "video" && r.resultado?.ciclo?.vista === "sagital")) {
+    const C = r.resultado.ciclo, corrida = C.modo === "corrida", F = C.fases || {}, res = r.resultado.resumo || {};
+    const lados = ["D", "E"].filter(l => F[l]), uCM = C.unid === "cm" ? "cm" : "% do comprimento da perna";
+    const media = k => { const v = lados.map(l => num(F[l][k])).filter(x => x !== null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+    const sim = Object.fromEntries((C.simetria || []).map(x => [x.id, x]));
+    const it = [];
+    if (num(res.cadencia) !== null) it.push(treinador ? `Cadência: <b>${f(res.cadencia, 0)} passos/min</b>.` : `Ritmo: <b>${f(res.cadencia, 0)} passos por minuto</b>.`);
+    if (corrida) {
+      const tc = media("contato_ms"), tv = media("voo_ms");
+      if (tc !== null) it.push(treinador ? `Tempo de contato: <b>${f(tc, 0)} ms</b>${tv !== null ? ` · tempo de voo: <b>${f(tv, 0)} ms</b>` : ""}.`
+        : `Cada pé fica no chão <b>${f(tc, 0)} milésimos de segundo</b> a cada passo${tv !== null ? `, e o corpo fica no ar ${f(tv, 0)} milésimos entre um passo e o outro` : ""}.`);
+      const s1 = sim.contato_ms;
+      if (s1 && PALAVRA_SIM[s1.status]) it.push(`Diferença entre os lados no tempo de contato: ${PALAVRA_SIM[s1.status]} (${f(s1.dif, 0)} ms).`);
+      const cc = media("calc_cm");
+      if (cc !== null) it.push(treinador ? `Calcanhar à frente do centro de massa no contato: <b>${f(cc, 0)} ${uCM}</b> (quanto mais à frente, maior a freada a cada passo).`
+        : `Quando o pé toca o chão, o calcanhar fica <b>${f(Math.abs(cc), 0)} ${uCM}</b> ${cc >= 0 ? "à frente" : "atrás"} do centro do corpo. Quanto mais à frente, mais o passo freia.`);
+    } else {
+      const ap = media("apoio_pct");
+      if (ap !== null) it.push(treinador ? `Apoio: <b>${f(ap, 0)}%</b> do ciclo (o comum é perto de 60%).` : `Cada pé fica no chão <b>${f(ap, 0)}%</b> do tempo de cada passada e no ar o resto do tempo (o comum é perto de 60% no chão).`);
+      const s1 = sim.apoio_pct;
+      if (s1 && PALAVRA_SIM[s1.status]) it.push(`Diferença entre os lados no tempo de apoio: ${PALAVRA_SIM[s1.status]}.`);
+    }
+    const osc = media("cm_osc");
+    if (osc !== null) it.push(treinador ? `Oscilação vertical do centro de massa: <b>${f(osc, 1)} ${uCM}</b> por passada.` : `O centro do seu corpo sobe e desce <b>${f(osc, 1)} ${uCM}</b> a cada passada.`);
+    if (!it.length) continue;
+    D.add(`<h2>${treinador ? `Ciclo da ${C.modo}` : (corrida ? "Como você corre" : "Como você caminha")}</h2><ul class="lista">${it.map(t => `<li>${t}</li>`).join("")}</ul>`);
+    const k = r.quadros?.ciclo_marcadores ? "ciclo_marcadores" : null;
+    if (k && imgs.get(r.quadros[k]) && (!treinador || r.quadrosDesfocados || consentiu))
+      D.add(`<figure class="fig-dev grande"><img src="${imgs.get(r.quadros[k])}" alt="Pontos marcados no corpo durante a ${esc(C.modo)}"><figcaption>${treinador ? esc(r.legendas?.[k] || "") : "Os pontos brancos são as articulações que o programa marcou no vídeo; o círculo dividido em quatro é o centro do corpo (centro de massa)."}</figcaption></figure>`);
+    D.add(`<p class="nota">${treinador ? "Medido por vídeo; a interpretação e as metas são do fisioterapeuta." : "Medido pelo vídeo. O seu fisioterapeuta explica o que esses números significam para você."}</p>`);
+  }
+}
 export function devolutiva(D, { paciente, recs, aj, data, imgs, publico = "paciente" }) {
   const bat = recs.filter(r => r.tipo === "bateria").pop()?.resultado || null;
   const livres = recs.filter(r => !ehProtocolo(r));
@@ -620,6 +783,7 @@ export function devolutiva(D, { paciente, recs, aj, data, imgs, publico = "pacie
     D.add(`<h2>${bat.tipo !== "triagem" ? "Critérios de retorno" : "Triagem"}</h2><p class="decisao-mini st-${esc(bat.decisao.cor)}"><b>${esc(bat.decisao.rotulo)}.</b> ${c.atingido || 0} de ${c.total || 0} critérios atingidos.</p>`);
     blocoBateria(D, bat, { titulo: false });
   }
+  devolutivaCiclo(D, recs, imgs, { treinador, consentiu });
   const gonio = goniometriaSessao(livres);
   if (gonio.length) {
     const lado = (l, c, nome) => (c ? `${nome}${grausSessao(l, c)}` : null);
@@ -675,8 +839,68 @@ export function relatorioBateria(D, { paciente, rec, recsBase, aj }) {
 }
 
 // ------------------------------------------------------------------ evolução
+// evolução do ciclo da marcha e da corrida entre sessões: tempos, fases, centro de massa e ângulos-chave de cada lado
+// (à parte da evolução dos protocolos, que segue a da skill). Com mais de uma avaliação no mesmo dia, vale a última.
+const VARS_EVO_CICLO = {
+  marcha: [["passada_s", "Duração da passada", "s"], ["apoio_pct", "Apoio", "% do ciclo"], ["duplo_apoio_pct", "Duplo apoio", "% do ciclo"],
+    ["cm_osc", "Oscilação vertical do centro de massa", "cm"], ["joelho_balanco", "Flexão máxima do joelho no balanço", "°", "pico"], ["quadril_extensao", "Extensão do quadril", "°", "pico"]],
+  corrida: [["contato_ms", "Tempo de contato", "ms"], ["voo_ms", "Tempo de voo", "ms"], ["cm_osc", "Oscilação vertical do centro de massa", "cm"],
+    ["calc_cm", "Calcanhar à frente do centro de massa no contato", "cm"], ["joelho_contato", "Joelho no contato inicial", "°", "pico"], ["joelho_apoio", "Flexão máxima do joelho no apoio", "°", "pico"]],
+};
+export function evolucaoCiclo(recs) {
+  const grupos = new Map();
+  for (const r of recs) {
+    const C = r.resultado?.ciclo;
+    if (r.tipo !== "video" || !C || !r.data || !VARS_EVO_CICLO[C.modo]) continue;
+    const k = `${C.modo}|${C.vista}`;
+    if (!grupos.has(k)) grupos.set(k, { modo: C.modo, vista: C.vista, porData: new Map() });
+    const g = grupos.get(k);
+    if (!g.porData.has(r.data)) g.porData.set(r.data, []);
+    g.porData.get(r.data).push(r);
+  }
+  const out = [];
+  for (const g of grupos.values()) {
+    const datas = [...g.porData.keys()].sort();
+    if (datas.length < 2) continue;
+    const vars = new Map();
+    const put = (id, nome, unid, l, si, v) => {
+      if (typeof v !== "number" || !Number.isFinite(v)) return;
+      if (!vars.has(id)) vars.set(id, { nome, unid, limite: null, series: {} });
+      const s = vars.get(id).series;
+      (s[l] || (s[l] = [])).push([si, v]);
+    };
+    datas.forEach((dt, si) => {
+      const r = [...g.porData.get(dt)].sort((a, b) => String(a.criado || "").localeCompare(String(b.criado || ""))).at(-1);
+      const C = r.resultado.ciclo, uCM = C.unid === "cm" ? "cm" : "% perna";
+      put("cadencia", "Cadência", "passos/min", "G", si, r.resultado.resumo?.cadencia);
+      if (g.vista === "frontal") {
+        put(`cm_osc|${uCM}`, "Oscilação vertical do centro de massa", uCM, "G", si, C.cm?.oscilacao);
+        put(`cm_lat|${uCM}`, "Deslocamento lateral do centro de massa", uCM, "G", si, C.cm?.lateral);
+        return;
+      }
+      for (const [k, nome, unid, fonte] of VARS_EVO_CICLO[g.modo]) for (const l of ["D", "E"]) {
+        const v = fonte === "pico" ? C.picos?.[l]?.[k] : C.fases?.[l]?.[k];
+        put(unid === "cm" ? `${k}|${uCM}` : k, nome, unid === "cm" ? uCM : unid, l, si, v);
+      }
+    });
+    const grafs = [...vars.values()].filter(v => Object.values(v.series).some(s => s.length >= 2));
+    if (grafs.length) out.push({ nome: `Ciclo da ${g.modo} · vista ${g.vista}`, modo: g.modo, vista: g.vista, datas: datas.map(dataBR), grafs });
+  }
+  return out;
+}
+function secaoEvolucaoCiclo(D, g) {
+  D.add(`<section class="doc-sec"><h2>${esc(g.nome)} <small>${g.datas.length} sessões · ${esc(g.datas[0])} a ${esc(g.datas[g.datas.length - 1])}</small></h2><div class="evo-grade">`);
+  for (const gr of g.grafs) {
+    const lados = Object.keys(gr.series);
+    D.add(`<div class="evo-item"><h3>${esc(gr.nome)}${gr.unid ? ` <small>(${esc(gr.unid)})</small>` : ""}</h3>${lados.length > 1 ? `<p class="legenda">${lados.map(l => `<span><span class="pt" style="--c:${COR_LADO[l]}"></span>${NOME_L[l]}</span>`).join("")}</p>` : ""}`);
+    D.grafico(evolucaoSVG(gr, g.datas), gr.nome);
+    D.add(`<details class="tabela-dados"><summary>Ver em tabela</summary>${tabela(["Data", ...lados.map(l => NOME_L[l])], g.datas.map((dt, i) => `<tr><td>${esc(dt)}</td>${lados.map(l => { const p = gr.series[l].find(q => q[0] === i); return `<td>${p ? esc(fu(p[1], gr.unid)) : "—"}</td>`; }).join("")}</tr>`))}</details></div>`);
+  }
+  D.add(`</div><p class="nota">Valores do ciclo de cada sessão (média dos ciclos completos; ângulos da curva média). Para comparar, filme do mesmo jeito: mesma distância, mesma altura da câmera e, na corrida, a mesma velocidade.</p></section>`);
+}
 export function blocoEvolucao(D, recs, { vazio = true } = {}) {
   const ev = evolucao(recs.filter(r => r.tipo !== "bateria" && ehProtocolo(r)).map(prep));
+  const evC = evolucaoCiclo(recs);
   const adm = evolucaoADM(recs);
   if (adm) {
     D.add(`<section class="doc-sec"><h2>Amplitude de movimento <small>${adm.datas.length} sessões · ${esc(adm.datas[0])} a ${esc(adm.datas[adm.datas.length - 1])}</small></h2><div class="evo-grade">`);
@@ -689,7 +913,8 @@ export function blocoEvolucao(D, recs, { vazio = true } = {}) {
     D.add(`</div><p class="nota">Maior amplitude medida em cada sessão (avaliação livre por vídeo). A linha tracejada é a referência de adultos.</p></section>`);
   }
   if (!ev.length) {
-    if (adm) return ev;
+    for (const g of evC) secaoEvolucaoCiclo(D, g);
+    if (adm || evC.length) return ev;
     if (vazio) D.add(`<div class="vazio"><p><b>A evolução aparece a partir da segunda avaliação do mesmo teste.</b></p><p>Repita os testes em outra data (de preferência filmando do mesmo jeito) para ver os gráficos e a leitura das mudanças.</p></div>`);
     return ev;
   }
@@ -711,6 +936,7 @@ export function blocoEvolucao(D, recs, { vazio = true } = {}) {
     if (so.length) D.add(`<p class="nota">Só uma sessão para: ${esc(so.map(([l, d]) => `${l} (${d})`).join("; "))}.</p>`);
     D.add(`</section>`);
   }
+  for (const g of evC) secaoEvolucaoCiclo(D, g);
   return ev;
 }
 
@@ -728,6 +954,7 @@ export function aula(D, cod, { gabarito = false } = {}) {
   D.add(lista("Execução", F.execucao));
   if (F.registro?.length) D.add(lista("O que anotar", F.registro));
   if (F.biomecanica) D.add(`<h2>Biomecânica</h2><p>${esc(F.biomecanica)}</p>`);
+  if (codigo === "marcha" || codigo === "corrida") aulaCiclo(D, codigo);
   if (F.medidas?.length) D.add(`<h2>Critérios e medidas</h2>`, tabela(["Critério", "Como é medido", "Faixas", "Peso"], F.medidas.map(m =>
     `<tr><td><b>${esc(m.criterio)}</b></td><td>${esc(m.como || "")}</td><td>${esc(m.limites || "")}</td><td>${m.peso ? esc(m.peso) : "—"}</td></tr>`), "stack"));
   const fams = [...new Set(Object.values(F.mapa || {}).concat(Object.values(F.mapa_medidas || {})))].filter(id => A[id] && !A[id].informativo);
@@ -742,8 +969,26 @@ export function aula(D, cod, { gabarito = false } = {}) {
   if (F.perguntas?.length) {
     D.add(`<h2>Perguntas para estudo</h2><ol class="perguntas">${F.perguntas.map(q => `<li><p>${esc(q.p)}</p>${gabarito ? `<p class="gabarito"><b>Resposta:</b> ${esc(q.r)}</p>` : `<details><summary>Ver resposta</summary><p class="gabarito">${esc(q.r)}</p></details>`}</li>`).join("")}</ol>`);
   }
-  const refs = [...(F.referencias || []), ...(mod?.REFERENCIAS || [])];
+  const refs = [...(F.referencias || []), ...(mod?.REFERENCIAS || []), ...(codigo === "marcha" || codigo === "corrida" ? REFERENCIAS_CICLO : [])];
   if (refs.length) D.add(`<h2>Referências</h2><ol class="refs">${[...new Set(refs)].map(r => `<li>${esc(r)}</li>`).join("")}</ol>`);
+}
+// aula: o ciclo, as fases com os ângulos esperados, os quadros-chave, os marcadores e o centro de massa
+function aulaCiclo(D, codigo) {
+  const marcha = codigo === "marcha";
+  D.add(`<h2>O ciclo da ${marcha ? "marcha" : "corrida"}</h2><p>Um ciclo (uma passada) vai do contato de um pé no chão até o próximo contato do mesmo pé. ${marcha
+    ? "Na marcha, cada pé fica perto de 60% do ciclo no chão (apoio) e 40% no ar (balanço). Há dois períodos de duplo apoio, de cerca de 10% cada, com os dois pés no chão."
+    : "Na corrida, cada pé fica menos da metade do ciclo no chão e não há duplo apoio: entre um apoio e o outro, os dois pés ficam no ar (fase de voo)."}</p>`);
+  if (marcha) {
+    D.add(`<h3>Fases e ângulos esperados <small>ao fim de cada fase · Perry e Burnfield</small></h3>`, tabela(["Fase", "Fim (% do ciclo)", "Quadril", "Joelho", "Tornozelo"],
+      FASES_MARCHA.map((p, k) => `<tr><td><b>${esc(p.nome)}</b> <small>(${esc(p.sigla)})</small></td><td>${p.fim}%</td><td>${fu(REF_MARCHA.quadril[k], "°", 0)}</td><td>${fu(REF_MARCHA.joelho[k], "°", 0)}</td><td>${fu(REF_MARCHA.tornozelo[k], "°", 0)}</td></tr>`), "compacta"),
+      `<p class="nota">Quadril: coxa em relação à vertical (+ flexão, − extensão). Joelho: + flexão. Tornozelo: + dorsiflexão, − flexão plantar. Nas curvas do resultado, esses valores aparecem como losangos.</p>`);
+  }
+  D.add(`<h3>Quadros-chave e o que observar</h3><ul class="lista">${QUADROS_CICLO[codigo].map(q => `<li><b>${esc(q.nome)}:</b> ${esc(q.obs)}</li>`).join("")}</ul>`);
+  D.add(`<h3>Marcadores biomecânicos <small>vista de lado</small></h3>`, tabelaMarcadores("sagital"), `<h3>Marcadores biomecânicos <small>vista de frente ou de costas</small></h3>`, tabelaMarcadores("frontal"),
+    `<p class="nota">No laboratório, os marcadores são colados na pele sobre esses pontos. No app, o modelo estima o centro das articulações na imagem: o quadril e o joelho, filmados de lado, ficam perto das medidas de laboratório; o tornozelo e o lado longe da câmera são menos precisos.</p>`);
+  D.add(`<h3>Centro de massa</h3><p>O app calcula o centro de massa do corpo em cada quadro somando a massa e a posição de cada segmento (cabeça, tronco, braços, antebraços, mãos, coxas, pernas e pés), pelas proporções de de Leva (1996). ${marcha
+    ? "Na marcha, o corpo funciona como um pêndulo invertido: o centro de massa fica mais alto no apoio médio e mais baixo no duplo apoio."
+    : "Na corrida, o corpo funciona como uma mola: o centro de massa fica mais baixo no apoio médio (absorção) e mais alto no voo. Quanto mais o calcanhar toca o chão à frente do centro de massa, maior a freada a cada passo."}</p>`);
 }
 
 // ------------------------------------------------------------------ caso clínico (ensino, anonimizado)
