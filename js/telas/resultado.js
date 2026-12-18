@@ -70,6 +70,8 @@ export async function resultado(el, p) {
   if (!rec) throw new Error("avaliação não encontrada");
   if (rec.tipo === "livre") return (await import("./livre.js")).resultadoLivre(el, rec);
   if (rec.tipo === "mao") return (await import("./mao.js")).resultadoMao(el, rec);
+  if (rec.tipo === "condicao") { location.replace(`#/clinica/${encodeURIComponent(rec.id)}`); return; }
+  if (rec.tipo === "questionario") { location.replace(`#/questionario/${encodeURIComponent(rec.teste)}?p=${encodeURIComponent(rec.paciente)}&editar=${encodeURIComponent(rec.id)}`); return; }
   const x = await db.paciente(rec.paciente);
   const nome = nomeRec(rec);
   const sub = `${esc(x?.nome || "")} · ${dataBR(rec.data)} · ${horaBR(rec.criado)}${rec.tipo === "video" ? ` · ${{ camera: "câmera ao vivo", exemplo: "exemplo (poses sintéticas)" }[rec.origem] || "vídeo enviado"} · vista ${esc(rec.resultado.vista)}` : ""}`;
@@ -122,6 +124,7 @@ export async function resultado(el, p) {
   } else if (rec.tipo === "calculo") {
     D.add(`<div class="doc">`);
     blocoCalculo(D, rec, { titulo: false });
+    if ((rec.anexos || []).length) D.add(`<p class="nota">${rec.anexos.length === 1 ? "PDF anexado" : "PDFs anexados"}: ${rec.anexos.map(a => `<a href="#" data-anexo="${esc(a.id)}">${esc(a.nome || "relatório.pdf")}</a>`).join(", ")}</p>`);
     const rac = C.raciocinio([prep(rec)]);
     blocoRaciocinio(D, rac);
     D.add(`<details><summary>Valores digitados</summary><pre class="nota">${esc(JSON.stringify(rec.resultado.dados, null, 1))}</pre></details></div>`);
@@ -133,6 +136,12 @@ export async function resultado(el, p) {
   const box = document.createElement("div");
   corpo.append(box);
   D.montar(box);
+  for (const a of $$("[data-anexo]", box)) a.onclick = async ev => {
+    ev.preventDefault();
+    const u = await db.urlArquivo(a.dataset.anexo).catch(() => null);
+    if (!u) { avisar("O PDF não está neste aparelho nem na nuvem.", "erro"); return; }
+    if (!window.open(u, "_blank")) location.href = u;
+  };
   const gb = $("#gonio", corpo);
   if (gb) gb.onclick = () => {
     const v = corpo._relogio || $("#v", corpo);
@@ -154,7 +163,7 @@ export async function resultado(el, p) {
   };
   corpo.insertAdjacentHTML("beforeend", `<section class="so-tela"><h2>Mais opções</h2><div class="botoes">
     ${rec.tipo === "video" && rec.video ? `<button id="refazer">Analisar de novo com outras opções</button>` : ""}
-    ${rec.tipo === "calculo" ? `<a class="botao" href="#/medidas/${esc(rec.resultado.teste)}?p=${esc(rec.paciente)}&editar=${esc(rec.id)}">Corrigir valores</a>` : ""}
+    ${rec.tipo === "calculo" ? `<a class="botao" href="${rec.resultado.teste === "forca" ? `#/forca?p=${esc(rec.paciente)}&editar=${esc(rec.id)}` : `#/medidas/${esc(rec.resultado.teste)}?p=${esc(rec.paciente)}&editar=${esc(rec.id)}`}">Corrigir valores</a>` : ""}
     <button class="perigo" id="apagar">Apagar esta avaliação</button></div><div id="refazer-box"></div></section>`);
   $("#apagar", corpo).onclick = async () => {
     if (!confirm("Apagar esta avaliação (e o vídeo, se houver)?")) return;

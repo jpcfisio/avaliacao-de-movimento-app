@@ -1,0 +1,634 @@
+{
+  "_sobre": "Avaliação por condição clínica: região → condição → testes clínicos (clusters e sinais de alerta), testes funcionais, testes físicos (amplitude e força) e questionários → laudo integrado com recomendações. Testes funcionais usam os códigos do app (medida = calculadora; video = protocolos); a amplitude usa os movimentos de js/motor/adm.js; a força, a lista 'forca' daqui; os questionários, conteudo/questionarios.json. Recomendações: 'se' é uma lista de condições [variável, operador, valor] que precisam valer todas. Clusters: 'minimo' é quantos positivos confirmam; 'afasta': true quando o estudo mostrou que menos positivos também afastam a condição (sem isso, o cluster que não fecha aparece como não confirmado, em cinza); 'alerta': true quando o positivo pede encaminhamento. Variáveis: cluster (resultado do cluster principal: positivo, negativo ou incompleto), cluster.<id>, teste.<id> (pos, neg, nf), alertas (quantos sinais de alerta), semanas (desde a cirurgia), forca.<id>.lsi, razao_re_ri (lado acometido; sem ele, o pior lado, %), adm.<id>.pct (pior lado, % da referência), adm.<id>.dif (diferença entre os lados, graus), q.<código> (escore total), func.<código da medida>. Texto sem diagnóstico: hipóteses e sugestões para o profissional confirmar.",
+  "referencias": {
+    "park2005": "Park HB, Yokota A, Gill HS, El Rassi G, McFarland EG. Diagnostic accuracy of clinical tests for the different degrees of subacromial impingement syndrome. J Bone Joint Surg Am 2005;87(7):1446-55. doi:10.2106/JBJS.D.02335",
+    "michener2009": "Michener LA, Walsworth MK, Doukas WC, Murphy KP. Reliability and diagnostic accuracy of 5 physical examination tests and combination of tests for subacromial impingement. Arch Phys Med Rehabil 2009;90(11):1898-903. doi:10.1016/j.apmr.2009.05.015",
+    "lo2004": "Lo IK, Nonweiler B, Woolfrey M, Litchfield R, Kirkley A. An evaluation of the apprehension, relocation, and surprise tests for anterior shoulder instability. Am J Sports Med 2004;32(2):301-7. doi:10.1177/0095399703258690",
+    "farber2006": "Farber AJ, Castillo R, Clough M, Bahk M, McFarland EG. Clinical assessment of three common tests for traumatic anterior shoulder instability. J Bone Joint Surg Am 2006;88(7):1467-74. doi:10.2106/JBJS.E.00594",
+    "steuri2017": "Steuri R, Sattelmayer M, Elsig S, et al. Effectiveness of conservative interventions including exercise, manual therapy and medical management in adults with shoulder impingement: a systematic review and meta-analysis of RCTs. Br J Sports Med 2017;51(18):1340-7. doi:10.1136/bjsports-2016-096515",
+    "beard2018": "Beard DJ, Rees JL, Cook JA, et al. Arthroscopic subacromial decompression for subacromial shoulder pain (CSAW): a multicentre, pragmatic, parallel group, placebo-controlled, three-group, randomised surgical trial. Lancet 2018;391(10118):329-38. doi:10.1016/S0140-6736(17)32457-1",
+    "mazuquin2021": "Mazuquin B, Moffatt M, Gill P, et al. Effectiveness of early versus delayed rehabilitation following rotator cuff repair: systematic review and meta-analyses. PLoS One 2021;16(5):e0252137. doi:10.1371/journal.pone.0252137",
+    "hu2023": "Hu CW, Tsai SHL, Chen CH, et al. Early versus delayed mobilization for arthroscopic rotator cuff repair (small to large sized tear): a meta-analysis of randomized controlled trials. BMC Musculoskelet Disord 2023;24(1):938. doi:10.1186/s12891-023-07075-5",
+    "thigpen2016": "Thigpen CA, Shaffer MA, Gaunt BW, Leggin BG, Williams GR, Wilcox RB. The American Society of Shoulder and Elbow Therapists' consensus statement on rehabilitation following arthroscopic rotator cuff repair. J Shoulder Elbow Surg 2016;25(4):521-35. doi:10.1016/j.jse.2015.12.018"
+  },
+  "regioes": [
+    {
+      "id": "ombro",
+      "nome": "Ombro",
+      "condicoes": [
+        "dor_subacromial",
+        "instabilidade_anterior",
+        "pos_op_manguito"
+      ]
+    }
+  ],
+  "testes_clinicos": {
+    "neer": {
+      "nome": "Neer",
+      "como": "Estabilize a escápula com uma mão e, com a outra, eleve o braço do paciente em rotação interna, em flexão, até o fim do movimento.",
+      "positivo": "Dor na região anterior ou lateral do ombro.",
+      "lr_neg": 0.35,
+      "ref": "michener2009"
+    },
+    "hawkins_kennedy": {
+      "nome": "Hawkins-Kennedy",
+      "como": "Ombro e cotovelo a 90° de flexão. Leve o ombro em rotação interna, descendo o antebraço.",
+      "positivo": "Dor no ombro durante a rotação interna.",
+      "ref": "park2005"
+    },
+    "arco_doloroso": {
+      "nome": "Arco doloroso",
+      "como": "O paciente eleva o braço ativamente em abdução, no plano da escápula, até o fim e desce devagar.",
+      "positivo": "Dor entre 60° e 120° de elevação.",
+      "lr_pos": 2.25,
+      "lr_neg": 0.38,
+      "ref": "michener2009"
+    },
+    "jobe": {
+      "nome": "Jobe (lata vazia)",
+      "como": "Braços a 90° no plano da escápula, cotovelos esticados e polegares para baixo. Empurre os braços para baixo enquanto o paciente resiste.",
+      "positivo": "Dor ou fraqueza do lado testado.",
+      "lr_pos": 3.9,
+      "ref": "michener2009"
+    },
+    "re_resistida": {
+      "nome": "Rotação externa resistida (infraespinal)",
+      "como": "Braço ao lado do corpo e cotovelo a 90°. O paciente roda o ombro para fora contra a sua resistência.",
+      "positivo": "Dor ou fraqueza ao resistir.",
+      "lr_pos": 4.39,
+      "lr_neg": 0.5,
+      "ref": "michener2009"
+    },
+    "queda_braco": {
+      "nome": "Queda do braço (drop arm)",
+      "como": "Eleve o braço do paciente a 90° de abdução e peça para descê-lo devagar.",
+      "positivo": "O braço cai ou desce sem controle.",
+      "ref": "park2005"
+    },
+    "apreensao": {
+      "nome": "Apreensão anterior",
+      "como": "Paciente de barriga para cima, ombro a 90° de abdução e cotovelo a 90°. Leve o ombro em rotação externa devagar.",
+      "positivo": "Apreensão (sensação de que o ombro vai sair), não só dor.",
+      "sens": 72,
+      "esp": 96,
+      "lr_pos": 20.2,
+      "ref": "farber2006"
+    },
+    "recolocacao": {
+      "nome": "Recolocação (relocation)",
+      "como": "Na mesma posição da apreensão, empurre a cabeça do úmero para trás e continue a rotação externa.",
+      "positivo": "A apreensão diminui ou some.",
+      "sens": 81,
+      "esp": 92,
+      "lr_pos": 10.4,
+      "ref": "farber2006"
+    },
+    "surpresa": {
+      "nome": "Surpresa (anterior release)",
+      "como": "Depois da recolocação, solte de repente a mão que empurrava o úmero para trás.",
+      "positivo": "A apreensão volta de repente.",
+      "sens": 63.9,
+      "esp": 98.9,
+      "ref": "lo2004"
+    },
+    "gaveta_anterior": {
+      "nome": "Gaveta anterior",
+      "como": "Paciente de barriga para cima. Estabilize a escápula e desloque a cabeça do úmero para a frente.",
+      "positivo": "Reproduz os sintomas de instabilidade.",
+      "sens": 53,
+      "esp": 85,
+      "lr_pos": 3.6,
+      "ref": "farber2006"
+    },
+    "alerta_infeccao": {
+      "tipo": "alerta",
+      "nome": "Febre ou sinais de infecção na cicatriz",
+      "como": "Pergunte e observe: febre, calafrios, vermelhidão, calor, secreção ou abertura da cicatriz."
+    },
+    "alerta_dor": {
+      "tipo": "alerta",
+      "nome": "Dor que piora muito ou desproporcional",
+      "como": "Dor que aumenta de um dia para o outro, que não melhora com repouso ou que acorda o paciente todas as noites."
+    },
+    "alerta_estalo": {
+      "tipo": "alerta",
+      "nome": "Perda súbita de movimento ou de força",
+      "como": "Estalo seguido de perda de força ou de movimento ativo que o paciente já tinha."
+    },
+    "alerta_neuro": {
+      "tipo": "alerta",
+      "nome": "Dormência, formigamento ou fraqueza nova no braço",
+      "como": "Sintomas novos na mão ou no braço, que não existiam antes."
+    },
+    "alerta_trombose": {
+      "tipo": "alerta",
+      "nome": "Sinais de trombose",
+      "como": "Inchaço, dor e calor no braço ou na panturrilha; falta de ar ou dor no peito (urgência)."
+    }
+  },
+  "forca": {
+    "ombro_re": {
+      "nome": "Rotação externa do ombro",
+      "chave": "rotacao_externa",
+      "como": "Na posição sentada, braço ao lado do corpo e cotovelo a 90° (no atleta overhead, também a 90° de abdução). Dinamômetro no punho, por fora.",
+      "pdf": [
+        "rota[cç][aã]o externa",
+        "rot\\.? ?ext",
+        "external rotation",
+        "ext\\.? ?rot",
+        "\\bR\\.?E\\.?\\b",
+        "\\bER\\b"
+      ]
+    },
+    "ombro_ri": {
+      "nome": "Rotação interna do ombro",
+      "chave": "rotacao_interna",
+      "como": "Na mesma posição da rotação externa, dinamômetro no punho, por dentro.",
+      "pdf": [
+        "rota[cç][aã]o interna",
+        "rot\\.? ?int",
+        "internal rotation",
+        "int\\.? ?rot",
+        "\\bR\\.?I\\.?\\b",
+        "\\bIR\\b"
+      ]
+    },
+    "ombro_abd": {
+      "nome": "Abdução do ombro",
+      "rotulo": "Abdução do ombro",
+      "como": "Na posição sentada, braço a 90° de abdução no plano da escápula, cotovelo esticado. Dinamômetro logo acima do cotovelo.",
+      "pdf": [
+        "abdu[cç][aã]o do ombro",
+        "shoulder abduction",
+        "abdu[cç][aã]o",
+        "abduction",
+        "\\bABD\\b"
+      ]
+    },
+    "ombro_flex": {
+      "nome": "Flexão do ombro",
+      "rotulo": "Flexão do ombro",
+      "como": "Na posição sentada, braço a 90° de flexão, cotovelo esticado. Dinamômetro logo acima do cotovelo.",
+      "pdf": [
+        "flex[aã]o do ombro",
+        "shoulder flexion"
+      ]
+    },
+    "preensao": {
+      "nome": "Preensão palmar",
+      "chave": "preensao",
+      "como": "Na posição sentada, cotovelo a 90°, antebraço neutro. Dinamômetro de preensão, melhor de 3.",
+      "pdf": [
+        "preens[aã]o",
+        "grip",
+        "handgrip"
+      ]
+    },
+    "joelho_ext": {
+      "nome": "Extensão do joelho (quadríceps)",
+      "chave": "quadriceps",
+      "como": "Na posição sentada, joelho a 60° ou 90°. Dinamômetro na frente da perna, acima do tornozelo.",
+      "pdf": [
+        "quadr[ií]ceps",
+        "extens[aã]o do joelho",
+        "knee extension",
+        "extensores do joelho"
+      ]
+    },
+    "joelho_flex": {
+      "nome": "Flexão do joelho (isquiotibiais)",
+      "chave": "isquiotibiais",
+      "como": "Na posição sentada ou de bruços. Dinamômetro atrás da perna, acima do tornozelo.",
+      "pdf": [
+        "isquiotibiais",
+        "flex[aã]o do joelho",
+        "knee flexion",
+        "flexores do joelho",
+        "hamstrings?"
+      ]
+    },
+    "quadril_abd": {
+      "nome": "Abdução do quadril",
+      "chave": "abducao_quadril",
+      "como": "De lado ou de barriga para cima. Dinamômetro na face lateral da coxa, acima do joelho.",
+      "pdf": [
+        "abdu[cç][aã]o do quadril",
+        "hip abduction",
+        "abdutores"
+      ]
+    },
+    "quadril_adu": {
+      "nome": "Adução do quadril",
+      "rotulo": "Adução do quadril",
+      "como": "De barriga para cima. Dinamômetro na face medial da coxa, acima do joelho (ou entre os joelhos).",
+      "pdf": [
+        "adu[cç][aã]o do quadril",
+        "hip adduction",
+        "adutores"
+      ]
+    },
+    "tornozelo_fp": {
+      "nome": "Flexão plantar do tornozelo",
+      "chave": "flexores_plantares",
+      "como": "Na posição sentada ou de barriga para cima, tornozelo neutro. Dinamômetro na planta do pé.",
+      "pdf": [
+        "flex(ores|[aã]o) plantar(es)?",
+        "plantar ?flexion"
+      ]
+    }
+  },
+  "condicoes": {
+    "dor_subacromial": {
+      "nome": "Dor subacromial (bursite, impacto)",
+      "sinonimos": [
+        "Bursite subacromial",
+        "Síndrome do impacto",
+        "Tendinopatia do manguito rotador"
+      ],
+      "resumo": "Dor na face lateral do ombro ao elevar o braço, sem perda importante do movimento passivo. Os testes clínicos isolados erram muito; a combinação (cluster) é mais útil.",
+      "etapas": {
+        "clinicos": {
+          "testes": [
+            "hawkins_kennedy",
+            "arco_doloroso",
+            "re_resistida",
+            "neer",
+            "jobe",
+            "queda_braco"
+          ],
+          "clusters": [
+            {
+              "id": "park",
+              "nome": "Cluster de Park",
+              "testes": [
+                "hawkins_kennedy",
+                "arco_doloroso",
+                "re_resistida"
+              ],
+              "minimo": 3,
+              "pos_teste": 95,
+              "texto_pos": "Os 3 testes positivos: probabilidade de 95% de dor subacromial (qualquer grau) depois dos testes.",
+              "texto_neg": "Menos de 3 positivos: o cluster não confirma a dor subacromial.",
+              "ref": "park2005",
+              "principal": true
+            },
+            {
+              "id": "michener",
+              "nome": "Cluster de Michener",
+              "testes": [
+                "neer",
+                "hawkins_kennedy",
+                "arco_doloroso",
+                "jobe",
+                "re_resistida"
+              ],
+              "minimo": 3,
+              "texto_pos": "3 ou mais de 5 positivos: confirma a dor subacromial.",
+              "texto_neg": "Menos de 3 de 5 positivos: afasta a dor subacromial.",
+              "afasta": true,
+              "ref": "michener2009"
+            },
+            {
+              "id": "ruptura",
+              "nome": "Ruptura completa do manguito (Park)",
+              "testes": [
+                "arco_doloroso",
+                "queda_braco",
+                "re_resistida"
+              ],
+              "minimo": 3,
+              "pos_teste": 91,
+              "texto_pos": "Os 3 positivos: probabilidade de 91% de ruptura completa do manguito. Encaminhe para exame de imagem e avaliação médica.",
+              "texto_neg": "Menos de 3 positivos: o cluster não confirma a ruptura completa do manguito.",
+              "ref": "park2005",
+              "alerta": true
+            }
+          ]
+        },
+        "funcionais": [
+          {
+            "video": "ombro_elevacao"
+          },
+          {
+            "medida": "ckcuest"
+          },
+          {
+            "medida": "ybt_uq"
+          }
+        ],
+        "fisicos": {
+          "adm": [
+            "ombro_flexao",
+            "ombro_abducao",
+            "ombro_rot_ext",
+            "ombro_rot_int"
+          ],
+          "forca": [
+            "ombro_re",
+            "ombro_ri",
+            "ombro_abd"
+          ]
+        },
+        "questionarios": [
+          "dor_end",
+          "spadi",
+          "psfs"
+        ]
+      },
+      "recomendacoes": [
+        {
+          "se": [
+            [
+              "cluster",
+              "==",
+              "positivo"
+            ]
+          ],
+          "tipo": "conduta",
+          "texto": "Exercício é a base do tratamento: na dor do ombro com impacto, exercícios específicos para o ombro funcionaram melhor que exercícios gerais, e a terapia manual junto com o exercício ajudou só no curto prazo (Steuri 2017).",
+          "ref": "steuri2017"
+        },
+        {
+          "se": [
+            [
+              "cluster",
+              "==",
+              "positivo"
+            ]
+          ],
+          "tipo": "educacao",
+          "texto": "Para a decisão compartilhada: a cirurgia de descompressão subacromial não foi melhor que uma artroscopia sem descompressão (placebo) no estudo CSAW; vale esgotar o tratamento com exercício (Beard 2018).",
+          "ref": "beard2018"
+        },
+        {
+          "se": [
+            [
+              "cluster",
+              "==",
+              "negativo"
+            ]
+          ],
+          "tipo": "raciocinio",
+          "texto": "Cluster negativo: revise outras causas de dor no ombro (capsulite adesiva, artrose, instabilidade, lesão labral, dor referida da cervical) antes de seguir com o plano de dor subacromial."
+        },
+        {
+          "se": [
+            [
+              "q.dor_end",
+              ">=",
+              7
+            ]
+          ],
+          "tipo": "conduta",
+          "texto": "Dor intensa: comece com carga baixa e isometria sem dor forte, e progrida pela resposta da dor nas 24 horas."
+        },
+        {
+          "se": [
+            [
+              "razao_re_ri",
+              "<",
+              66
+            ]
+          ],
+          "tipo": "conduta",
+          "texto": "Rotadores externos fracos em relação aos internos: priorize o fortalecimento da rotação externa e dos estabilizadores da escápula."
+        }
+      ],
+      "refs": [
+        "park2005",
+        "michener2009",
+        "steuri2017",
+        "beard2018"
+      ]
+    },
+    "instabilidade_anterior": {
+      "nome": "Luxação ou instabilidade anterior",
+      "sinonimos": [
+        "Luxação anterior do ombro",
+        "Subluxação",
+        "Instabilidade glenoumeral anterior"
+      ],
+      "resumo": "Sensação de que o ombro sai ou vai sair, em geral com o braço elevado e rodado para fora, depois de um trauma. Os testes de apreensão são específicos: positivos, confirmam; negativos, não afastam.",
+      "etapas": {
+        "clinicos": {
+          "testes": [
+            "apreensao",
+            "recolocacao",
+            "surpresa",
+            "gaveta_anterior"
+          ],
+          "clusters": [
+            {
+              "id": "lo",
+              "nome": "Apreensão, recolocação e surpresa",
+              "testes": [
+                "apreensao",
+                "recolocacao",
+                "surpresa"
+              ],
+              "minimo": 3,
+              "texto_pos": "Apreensão nos 3 testes: valor preditivo positivo de 93,6% para instabilidade anterior traumática.",
+              "texto_neg": "Nem todos positivos: não confirma a instabilidade (valor preditivo negativo de 71,9%; os testes são pouco sensíveis).",
+              "ref": "lo2004",
+              "principal": true
+            }
+          ]
+        },
+        "funcionais": [
+          {
+            "medida": "ckcuest"
+          },
+          {
+            "medida": "ybt_uq"
+          },
+          {
+            "medida": "sspt"
+          },
+          {
+            "medida": "ash"
+          }
+        ],
+        "fisicos": {
+          "adm": [
+            "ombro_flexao",
+            "ombro_abducao",
+            "ombro_rot_ext",
+            "ombro_rot_int"
+          ],
+          "forca": [
+            "ombro_re",
+            "ombro_ri",
+            "ombro_abd"
+          ]
+        },
+        "questionarios": [
+          "dor_end",
+          "wosi",
+          "psfs"
+        ]
+      },
+      "recomendacoes": [
+        {
+          "se": [
+            [
+              "cluster",
+              "==",
+              "positivo"
+            ]
+          ],
+          "tipo": "conduta",
+          "texto": "Instabilidade anterior provável: fortalecimento dos rotadores e dos estabilizadores da escápula, controle neuromuscular e propriocepção, progredindo a posição de abdução e rotação externa só com controle e sem apreensão."
+        },
+        {
+          "se": [
+            [
+              "cluster",
+              "==",
+              "negativo"
+            ]
+          ],
+          "tipo": "raciocinio",
+          "texto": "Testes de apreensão pouco sensíveis: com história de luxação, a instabilidade continua possível mesmo com o cluster negativo."
+        },
+        {
+          "se": [
+            [
+              "forca.ombro_re.lsi",
+              "<",
+              90
+            ]
+          ],
+          "tipo": "retorno",
+          "texto": "Rotação externa abaixo de 90% do outro lado: ainda não atingiu a simetria de força esperada para o retorno ao esporte."
+        }
+      ],
+      "refs": [
+        "lo2004",
+        "farber2006"
+      ]
+    },
+    "pos_op_manguito": {
+      "nome": "Pós-operatório de reparo do manguito rotador",
+      "sinonimos": [
+        "Pós-operatório de ombro",
+        "Reparo artroscópico do manguito"
+      ],
+      "pos_op": true,
+      "resumo": "Reabilitação depois do reparo do manguito rotador. Os testes clínicos viram uma triagem de sinais de alerta; a amplitude, a força e os questionários mostram a evolução por fase.",
+      "fases": [
+        {
+          "ate": 2,
+          "nome": "Imobilização (até 2 semanas)",
+          "texto": "Imobilização com a tipoia, conforme o cirurgião; cotovelo, punho e mão livres; controle da dor e do sono."
+        },
+        {
+          "ate": 6,
+          "nome": "Movimento passivo protegido (2 a 6 semanas)",
+          "texto": "Introdução gradual do movimento passivo protegido, dentro dos limites do cirurgião e sem dor forte."
+        },
+        {
+          "ate": 12,
+          "nome": "Movimento ativo (6 a 12 semanas)",
+          "texto": "Recuperar a amplitude ativa e o controle da escápula, sem carga pesada no ombro operado."
+        },
+        {
+          "ate": 999,
+          "nome": "Fortalecimento e progressão funcional (a partir de 12 semanas)",
+          "texto": "Fortalecimento progressivo; depois, progressão funcional para o esporte ou o trabalho pesado com critérios objetivos (força, testes funcionais e confiança)."
+        }
+      ],
+      "etapas": {
+        "clinicos": {
+          "titulo": "Sinais de alerta",
+          "testes": [
+            "alerta_infeccao",
+            "alerta_dor",
+            "alerta_estalo",
+            "alerta_neuro",
+            "alerta_trombose"
+          ]
+        },
+        "funcionais": [
+          {
+            "video": "ombro_elevacao",
+            "desde": 6
+          },
+          {
+            "medida": "ckcuest",
+            "desde": 12
+          },
+          {
+            "medida": "ybt_uq",
+            "desde": 12
+          }
+        ],
+        "fisicos": {
+          "adm": [
+            "ombro_flexao",
+            "ombro_abducao",
+            "ombro_rot_ext",
+            "ombro_rot_int"
+          ],
+          "forca": [
+            "ombro_re",
+            "ombro_ri",
+            "ombro_abd"
+          ],
+          "forca_desde": 12
+        },
+        "questionarios": [
+          "dor_end",
+          "spadi",
+          "psfs"
+        ]
+      },
+      "recomendacoes": [
+        {
+          "se": [
+            [
+              "alertas",
+              ">",
+              0
+            ]
+          ],
+          "tipo": "alerta",
+          "texto": "Há sinal de alerta: fale com o cirurgião antes de progredir a reabilitação."
+        },
+        {
+          "se": [
+            [
+              "semanas",
+              "<",
+              6
+            ]
+          ],
+          "tipo": "conduta",
+          "texto": "Movimento precoce: começar a mobilização cedo deu mais amplitude e não aumentou a nova ruptura nas metanálises (Mazuquin 2021; Hu 2023). Siga as restrições do cirurgião.",
+          "ref": "mazuquin2021"
+        },
+        {
+          "se": [
+            [
+              "semanas",
+              ">=",
+              12
+            ],
+            [
+              "adm.ombro_flexao.pct",
+              "<",
+              80
+            ]
+          ],
+          "tipo": "conduta",
+          "texto": "Flexão abaixo de 80% da referência depois de 12 semanas: investigue rigidez (capsulite) e priorize a amplitude."
+        }
+      ],
+      "refs": [
+        "thigpen2016",
+        "mazuquin2021",
+        "hu2023"
+      ],
+      "fases_ref": "thigpen2016"
+    }
+  }
+}

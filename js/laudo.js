@@ -10,13 +10,17 @@ import { montar, serieTempo, evolucaoSVG, seriesLados, COR_LADO, curvaCiclo, bar
 import { FAMILIA, GRUPOS, def, seriesLivre, descompactarXY, contextoSerie, ladoDe, POSTURAS, fraseMovimento, comparaReferencia, amplitudeMov } from "./motor/livre.js";
 import * as MAO from "./motor/mao.js";
 import { MARCADORES, QUADROS as QUADROS_CICLO, REF_MARCHA, FASES_MARCHA, VARIAVEIS as VARS_CICLO, REFERENCIAS_CICLO } from "./motor/ciclo.js";
+import { integrar } from "./motor/condicoes.js";
+import { questionario as defQuestionario, mudanca } from "./motor/questionarios.js";
+import { blocoCondicao, blocoQuestionarios, sintese } from "./laudo_condicao.js";
 
 const ROT_ST = { ok: "ok", atencao: "atenção", alterado: "alterado", sem_dado: "sem dado", info: "—" };
 const NOME_L = { D: "direita", E: "esquerda", G: "geral" };
 const DISCLAIMER_2D = "Análise 2D por vídeo com rastreamento automático de pontos do corpo (MediaPipe). Os valores são estimativas para apoiar a avaliação clínica, não substituem o exame físico.";
+export const NOTA_CONDICAO = "Avaliação por condição: os testes clínicos e os questionários são registrados pelo profissional; os clusters, as faixas de leitura e as recomendações seguem as referências citadas e não substituem o julgamento clínico.";
 const DISCLAIMER_MAO = "Punho e dedos medidos com o modelo da mão de 21 pontos (MediaPipe). Quando o plano do movimento está de frente para a câmera, o ângulo vem da imagem; quando o dedo dobra na direção da câmera, é uma estimativa 3D do modelo, marcada como estimada. O punho é medido a partir da posição neutra do começo do vídeo (ou do quadro escolhido), com o antebraço apoiado. Confirme valores limítrofes com o goniômetro."
-// avaliações que não são protocolos (sem critérios nem achados): a livre e a da mão
-const SEM_PROTOCOLO = new Set(["livre", "mao"]);
+// avaliações que não são protocolos (sem critérios nem achados): a livre, a da mão, a por condição e os questionários
+const SEM_PROTOCOLO = new Set(["livre", "mao", "condicao", "questionario"]);
 const ehProtocolo = r => !SEM_PROTOCOLO.has(r.tipo);
 
 export class Doc {
@@ -49,7 +53,7 @@ export function rotuloLado(d, l, s) {
   if (s && !["direita", "esquerda"].includes(s.perna)) return cap(s.perna);
   return cap(C.lado_txt(l, d.teste)) || cap(NOME_L[l] || "");
 }
-function linhaPaciente(p, data, aj) {
+export function linhaPaciente(p, data, aj) {
   const partes = [esc(p.nome)];
   const i = idade(p.nascimento, data);
   if (i !== null) partes.push(`${i} anos`);
@@ -61,7 +65,7 @@ function linhaPaciente(p, data, aj) {
 export function cabecalho(D, titulo, sub, faixa) {
   D.add(`<header class="doc-cab"><p class="doc-faixa">${esc(faixa)}</p><h1>${esc(titulo)}</h1><p class="doc-sub">${sub}</p></header>`);
 }
-function assinatura(D, aj) {
+export function assinatura(D, aj) {
   if (!aj.profissional) return;
   D.add(`<div class="assina"><span class="linha"></span><p><b>${esc(aj.profissional)}</b>${aj.registro ? ` · ${esc(aj.registro)}` : ""}${aj.servico ? `<br>${esc(aj.servico)}` : ""}</p></div>`);
 }
@@ -630,8 +634,13 @@ function descLivre(r) {
 }
 
 // ------------------------------------------------------------------ laudo da sessão
-export function laudo(D, { paciente, recs, aj, data, imgs }) {
+// avaliações por condição da sessão, já integradas com as outras avaliações do paciente
+const integradas = (conds, todos, paciente) => conds.map(r => { try { return integrar({ rec: r, recs: todos, paciente }); } catch (e) { console.warn(e); return null; } }).filter(Boolean);
+export function laudo(D, { paciente, recs, aj, data, imgs, todos = null }) {
   const livres = recs.filter(r => r.tipo === "livre"), maos = recs.filter(r => r.tipo === "mao");
+  const Is = integradas(recs.filter(r => r.tipo === "condicao"), todos || recs, paciente);
+  const quests = recs.filter(r => r.tipo === "questionario");
+  const usadosQ = new Set(Is.flatMap(I => I.questionarios.map(q => q.rec?.id).filter(Boolean)));
   recs = [...recs.filter(ehProtocolo), ...livres, ...maos];
   const resultados = recs.filter(ehProtocolo).map(prep);
   const semBat = resultados.filter(d => d._tipo !== "bateria");
@@ -643,6 +652,8 @@ export function laudo(D, { paciente, recs, aj, data, imgs }) {
   if (protocolos.length) D.add(`<p>Testes: ${esc(C.juntar(rac.testes.length ? rac.testes : protocolos.map(r => r.nome)))}.</p>`);
   if (livres.length) D.add(`<p>Avaliação livre: ${esc(C.juntar(livres.map(descLivre)))}.</p>`);
   if (maos.length) D.add(`<p>Punho e dedos: ${esc(C.juntar(maos.map(descMao)))}.</p>`);
+  for (const I of Is) { const S = sintese(I); D.add(`<p class="decisao-mini st-${esc(S.st)}"><b>${esc(I.cond.nome)}:</b> ${esc(S.titulo)}</p>`); }
+  if (quests.length) D.add(`<p>Questionários: ${esc(C.juntar(quests.map(r => `${r.resultado?.sigla || r.nome} ${r.resultado?.texto || "—"}`)))}.</p>`);
   if (paciente.queixa) D.add(`<p>Queixa / objetivo: ${esc(paciente.queixa)}</p>`);
   if (!protocolos.length) { /* só avaliação livre: sem critérios, sem achados */ }
   else if (rac.achados.length) {
@@ -651,6 +662,9 @@ export function laudo(D, { paciente, recs, aj, data, imgs }) {
   if (rac.positivos.length) D.add(`<h3>Pontos fortes</h3><ul class="lista">${rac.positivos.slice(0, 3).map(p => `<li>${esc(p.positivo)}</li>`).join("")}</ul>`);
   for (const b of bats) D.add(`<p class="decisao-mini st-${esc(b.resultado.decisao.cor)}"><b>${esc(b.resultado.nome)}:</b> ${esc(b.resultado.decisao.rotulo)}</p>`);
   D.add(`</section>`);
+  for (const I of Is) { D.add(`<section class="doc-sec">`); blocoCondicao(D, I, { refs: false }); D.add(`</section>`); }
+  const soltos = quests.filter(r => !usadosQ.has(r.id));
+  if (soltos.length) { D.add(`<section class="doc-sec">`); blocoQuestionarios(D, soltos); D.add(`</section>`); }
   const gonio = goniometriaSessao([...livres, ...maos]);
   if (gonio.length) {
     D.add(`<section class="doc-sec"><h2>Amplitude de movimento <small>goniometria por vídeo</small></h2>`, tabelaGoniometria(gonio));
@@ -682,9 +696,10 @@ export function laudo(D, { paciente, recs, aj, data, imgs }) {
   D.add(`<section class="doc-sec"><h2>Observações</h2><ul class="lista nota">`);
   if (recs.some(r => r.tipo === "video" || (r.tipo === "livre" && r.resultado?.angulos?.length))) D.add(`<li>${esc(DISCLAIMER_2D)}</li>`);
   if (maos.length) D.add(`<li>${esc(DISCLAIMER_MAO)}</li>`);
+  if (Is.length) D.add(`<li>${esc(NOTA_CONDICAO)}</li>`);
   D.add(`<li>Documento de apoio à decisão clínica, gerado automaticamente a partir dos testes e revisado pelo profissional responsável.</li></ul>`);
   assinatura(D, aj);
-  const refs = [...new Set(recs.flatMap(r => [...(r.resultado.referencias || []), ...(r.resultado.ciclo?.referencias || [])]))];
+  const refs = [...new Set([...recs.flatMap(r => [...(r.resultado.referencias || []), ...(r.resultado.ciclo?.referencias || [])]), ...Is.flatMap(I => I.referencias), ...quests.flatMap(r => r.resultado?.referencias || [])])];
   if (refs.length) D.add(`<h2>Referências</h2><ol class="refs">${refs.map(r => `<li>${esc(r)}</li>`).join("")}</ol>`);
   D.add(`</section>`);
 }
@@ -729,7 +744,8 @@ function devolutivaCiclo(D, recs, imgs, { treinador = false, consentiu = false }
 }
 export function devolutiva(D, { paciente, recs, aj, data, imgs, publico = "paciente" }) {
   const bat = recs.filter(r => r.tipo === "bateria").pop()?.resultado || null;
-  const livres = recs.filter(r => !ehProtocolo(r));
+  const livres = recs.filter(r => r.tipo === "livre" || r.tipo === "mao");
+  const quests = recs.filter(r => r.tipo === "questionario");
   recs = recs.filter(ehProtocolo);
   const resultados = recs.filter(r => r.tipo !== "bateria").map(prep);
   const rac = C.raciocinio(resultados), lista = rac.achados, pos = rac.positivos;
@@ -738,7 +754,8 @@ export function devolutiva(D, { paciente, recs, aj, data, imgs, publico = "pacie
   const fis = [], vistos = new Set();
   for (const d of resultados) { const [cod, fi] = C.ficha(d.teste); if (fi && !vistos.has(cod)) { vistos.add(cod); fis.push(fi); } }
   const n = fis.length;
-  if (!n) {   // só avaliação livre e da mão: os ângulos medidos, sem critérios de teste
+  if (!n && !livres.length) D.add(`<p class="lead">${treinador ? `Resumo da avaliação de ${esc(paciente.nome || "atleta")}. Carga, progressões e retorno são combinados com o fisioterapeuta.` : "Aqui está o resumo da sua avaliação: as medidas e os questionários que você respondeu."}</p>`);
+  else if (!n) {   // só avaliação livre e da mão: os ângulos medidos, sem critérios de teste
     if (publico === "paciente") D.add(`<p class="lead">Nesta avaliação filmamos os seus movimentos. Um programa de computador marcou os pontos ${livres.every(r => r.tipo === "mao") ? "da sua mão" : "do seu corpo"} em cada imagem do vídeo e mediu os ângulos das articulações. Aqui está o que medimos.</p>`);
     else if (publico === "atleta") D.add(`<p class="lead">Filmamos os seus movimentos e medimos os ângulos das articulações. Veja o que medimos.</p>`);
     else D.add(`<p class="lead">Resumo das amplitudes de movimento de ${esc(paciente.nome || "atleta")}. Metas e progressões são combinadas com o fisioterapeuta.</p>`);
@@ -783,6 +800,7 @@ export function devolutiva(D, { paciente, recs, aj, data, imgs, publico = "pacie
     D.add(`<h2>${bat.tipo !== "triagem" ? "Critérios de retorno" : "Triagem"}</h2><p class="decisao-mini st-${esc(bat.decisao.cor)}"><b>${esc(bat.decisao.rotulo)}.</b> ${c.atingido || 0} de ${c.total || 0} critérios atingidos.</p>`);
     blocoBateria(D, bat, { titulo: false });
   }
+  if (quests.length) D.add(`<h2>${treinador ? "Questionários" : "Os questionários que você respondeu"}</h2><ul class="lista">${quests.map(r => `<li><b>${esc(r.resultado?.nome || r.nome)}</b>: ${esc(r.resultado?.texto || "—")}${r.resultado?.faixa?.rot ? ` (${esc(r.resultado.faixa.rot)})` : ""}</li>`).join("")}</ul><p class="nota">${treinador ? "Respostas do atleta; a leitura é do fisioterapeuta." : "Vamos repetir os mesmos questionários nas próximas avaliações para ver a sua evolução."}</p>`);
   devolutivaCiclo(D, recs, imgs, { treinador, consentiu });
   const gonio = goniometriaSessao(livres);
   if (gonio.length) {
@@ -898,10 +916,45 @@ function secaoEvolucaoCiclo(D, g) {
   }
   D.add(`</div><p class="nota">Valores do ciclo de cada sessão (média dos ciclos completos; ângulos da curva média). Para comparar, filme do mesmo jeito: mesma distância, mesma altura da câmera e, na corrida, a mesma velocidade.</p></section>`);
 }
+// questionários aplicados em mais de uma data: o escore de cada data (a última aplicação do dia) e a leitura da
+// mudança entre a primeira e a última pela mudança mínima importante
+export function evolucaoQuestionarios(recs) {
+  const por = new Map();
+  for (const r of recs) {
+    if (r.tipo !== "questionario" || !Number.isFinite(r.resultado?.total)) continue;
+    if (!por.has(r.teste)) por.set(r.teste, new Map());
+    const m = por.get(r.teste), a = m.get(r.data);
+    if (!a || (a.criado || "") < (r.criado || "")) m.set(r.data, r);
+  }
+  const out = [];
+  for (const [cod, m] of por) {
+    const datas = [...m.keys()].sort();
+    if (datas.length < 2) continue;
+    const q = defQuestionario(cod), prim = m.get(datas[0]).resultado, ult = m.get(datas.at(-1)).resultado;
+    out.push({ cod, nome: prim.nome || q?.nome || cod, sigla: prim.sigla || q?.sigla || "", unid: prim.unid || "", datas: datas.map(dataBR),
+      series: { G: datas.map((d, i) => [i, m.get(d).resultado.total]) }, linhas: datas.map(d => m.get(d)),
+      mudanca: q ? mudanca(q, prim.total, ult.total) : null, sentido: q?.sentido || prim.sentido || "" });
+  }
+  return out;
+}
+function secaoEvolucaoQuestionarios(D, evQ) {
+  if (!evQ.length) return;
+  D.add(`<section class="doc-sec"><h2>Questionários <small>escore de cada sessão</small></h2><div class="evo-grade">`);
+  for (const g of evQ) {
+    const u = g.unid.startsWith("/") || g.unid === "%" ? g.unid : (g.unid ? ` ${g.unid}` : "");
+    D.add(`<div class="evo-item"><h3>${esc(g.nome)}${g.unid ? ` <small>(${esc(g.unid.replace(/^\//, "de 0 a "))})</small>` : ""}</h3>`);
+    D.grafico(evolucaoSVG({ nome: g.nome, series: g.series }, g.datas), g.nome);
+    D.add(`<p class="nota">${esc(g.sentido === "maior_melhor" ? "Quanto maior, melhor." : "Quanto menor, melhor.")}${g.mudanca ? ` Da primeira para a última: ${esc(g.mudanca.texto)}.` : ""}</p>`);
+    D.add(`<details class="tabela-dados"><summary>Ver em tabela</summary>${tabela(["Data", "Escore", "Leitura"], g.linhas.map(r => `<tr><td>${dataBR(r.data)}</td><td>${esc(r.resultado.texto || `${f(r.resultado.total, 1)}${u}`)}</td><td>${esc(r.resultado.faixa?.rot || "—")}</td></tr>`))}</details></div>`);
+  }
+  D.add(`</div></section>`);
+}
 export function blocoEvolucao(D, recs, { vazio = true } = {}) {
   const ev = evolucao(recs.filter(r => r.tipo !== "bateria" && ehProtocolo(r)).map(prep));
   const evC = evolucaoCiclo(recs);
   const adm = evolucaoADM(recs);
+  const evQ = evolucaoQuestionarios(recs);
+  secaoEvolucaoQuestionarios(D, evQ);
   if (adm) {
     D.add(`<section class="doc-sec"><h2>Amplitude de movimento <small>${adm.datas.length} sessões · ${esc(adm.datas[0])} a ${esc(adm.datas[adm.datas.length - 1])}</small></h2><div class="evo-grade">`);
     for (const gr of adm.grafs) {
@@ -914,7 +967,7 @@ export function blocoEvolucao(D, recs, { vazio = true } = {}) {
   }
   if (!ev.length) {
     for (const g of evC) secaoEvolucaoCiclo(D, g);
-    if (adm || evC.length) return ev;
+    if (adm || evC.length || evQ.length) return ev;
     if (vazio) D.add(`<div class="vazio"><p><b>A evolução aparece a partir da segunda avaliação do mesmo teste.</b></p><p>Repita os testes em outra data (de preferência filmando do mesmo jeito) para ver os gráficos e a leitura das mudanças.</p></div>`);
     return ev;
   }
@@ -999,7 +1052,8 @@ const PERGUNTAS_CASO = [
   "Monte o plano inicial por fases (controle, força, integração, esporte) e diga como progrediria.",
   "Que critérios objetivos você usaria na reavaliação? Que mudança seria real, e não erro de medida?",
 ];
-export function caso(D, { paciente, recs, aj, data, imgs }) {
+export function caso(D, { paciente, recs, aj, data, imgs, todos = null }) {
+  const Is = new Map(integradas(recs.filter(r => r.tipo === "condicao"), todos || recs, paciente).map(I => [I.cond.id, I]));
   const resultados = recs.filter(r => r.tipo !== "bateria" && ehProtocolo(r)).map(prep);
   const rac = C.raciocinio(resultados);
   const i = idade(paciente.nascimento, data);
@@ -1015,10 +1069,17 @@ export function caso(D, { paciente, recs, aj, data, imgs }) {
     else if (r.tipo === "bateria") blocoBateria(D, r.resultado);
     else if (r.tipo === "livre") blocoLivre(D, { ...r, quadros: null, momentos: [] }, new Map(), { imagens: false });
     else if (r.tipo === "mao") blocoMao(D, { ...r, quadros: null, momentos: [] }, new Map(), { imagens: false });
+    else if (r.tipo === "condicao" && Is.get(r.condicao)) blocoCondicao(D, Is.get(r.condicao), { refs: false, pendencias: false, resumo: false, recomendacoes: false });
+    else if (r.tipo === "questionario") blocoQuestionarios(D, [r]);
     D.add(`</section>`);
   }
   D.add(`<h2>Perguntas</h2><ol class="perguntas">${PERGUNTAS_CASO.map(p => `<li>${esc(p)}</li>`).join("")}</ol>`);
   D.add(`<details class="gabarito-caso"><summary>Gabarito comentado (professor)</summary>`);
+  for (const I of Is.values()) {
+    const S = sintese(I);
+    D.add(`<h3>${esc(I.cond.nome)}</h3><p><b>${esc(S.titulo)}.</b> ${esc(S.texto)}</p>`);
+    if (I.recomendacoes.length) D.add(`<ul class="lista">${I.recomendacoes.map(r => `<li>${esc(r.texto)}</li>`).join("")}</ul>`);
+  }
   blocoRaciocinio(D, rac, { max: 4 });
   const ex = C.plano(rac.achados, "aluno", 3, 4);
   if (ex.length) D.add(`<h3>Plano por fases</h3>`, tabelaExercicios(ex));

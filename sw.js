@@ -1,6 +1,6 @@
 // Service worker: guarda o app para abrir sem internet. Gerado por gerar_sw.py; a versão muda quando
 // qualquer arquivo do app muda, e então o navegador baixa tudo de novo e apaga o cache antigo.
-const VERSAO = "85209736ff";
+const VERSAO = "6d2a55a06d";
 const APP = `app-${VERSAO}`, PESADOS = "modelos-v1";
 const ARQUIVOS = [
 "./",
@@ -17,12 +17,14 @@ const ARQUIVOS = [
 "js/figuras.js",
 "js/graficos.js",
 "js/laudo.js",
+"js/laudo_condicao.js",
 "js/motor/adm.js",
 "js/motor/analisar.js",
 "js/motor/bateria.js",
 "js/motor/biomec.js",
 "js/motor/calculadora.js",
 "js/motor/ciclo.js",
+"js/motor/condicoes.js",
 "js/motor/conteudo.js",
 "js/motor/evolucao.js",
 "js/motor/livre.js",
@@ -39,7 +41,9 @@ const ARQUIVOS = [
 "js/motor/protocolos/saltos_horizontais.js",
 "js/motor/protocolos/step_down.js",
 "js/motor/protocolos/y_balance.js",
+"js/motor/questionarios.js",
 "js/nuvem.js",
+"js/pdf_forca.js",
 "js/rastreio.js",
 "js/relogio.js",
 "js/sinc.js",
@@ -47,6 +51,7 @@ const ARQUIVOS = [
 "js/telas/camera.js",
 "js/telas/comparar.js",
 "js/telas/comum.js",
+"js/telas/condicao.js",
 "js/telas/conta.js",
 "js/telas/documentos.js",
 "js/telas/goniometro.js",
@@ -58,6 +63,8 @@ const ARQUIVOS = [
 "js/util.js",
 "conteudo/achados.json",
 "conteudo/baterias.json",
+"conteudo/condicoes.json",
+"conteudo/questionarios.json",
 "conteudo/testes.json",
 "fontes/Archivo-ExtraBold.ttf",
 "fontes/Archivo-Regular.ttf",
@@ -82,8 +89,9 @@ self.addEventListener("fetch", e => {
   if (r.method !== "GET") return;
   const u = new URL(r.url);
   if (u.origin !== location.origin) return;
-  // modelos (do corpo e da mão) e o wasm do MediaPipe: grandes e fixos, ficam guardados depois do primeiro uso
-  if (/\/(modelos|vendor\/mediapipe\/wasm|exemplos)\//.test(u.pathname)) {
+  // modelos (do corpo e da mão), o wasm do MediaPipe e o leitor de PDF (pasta com a versão): grandes e fixos,
+  // ficam guardados depois do primeiro uso
+  if (/\/(modelos|vendor\/mediapipe\/wasm|vendor\/pdfjs-[\d.]+|exemplos)\//.test(u.pathname)) {
     e.respondWith(caches.open(PESADOS).then(async c => {
       const achado = await c.match(r);
       if (achado) return achado;

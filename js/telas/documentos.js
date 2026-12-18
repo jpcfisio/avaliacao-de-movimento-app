@@ -7,6 +7,8 @@ import { secaoConta } from "./conta.js";
 import * as L from "../laudo.js";
 import * as C from "../motor/conteudo.js";
 import { PROTOCOLOS } from "../motor/analisar.js";
+import { integrar } from "../motor/condicoes.js";
+import { blocoCondicao } from "../laudo_condicao.js";
 
 function barra(volta, extra = "") {
   return `<div class="barra-doc so-tela"><a class="botao" href="${esc(volta[0])}">← ${esc(volta[1])}</a><button class="prim" id="imprimir">Imprimir ou salvar PDF</button>${extra}</div>`;
@@ -18,19 +20,20 @@ function ligarImprimir(el) {
 async function sessao(pid, data) {
   const x = await db.paciente(pid);
   if (!x) throw new Error("paciente não encontrado");
-  const recs = (await db.avaliacoes(pid)).filter(r => r.data === data);
-  return { x, recs, aj: await db.ajustes(), imgs: await imagens(recs) };
+  const todos = await db.avaliacoes(pid);
+  const recs = todos.filter(r => r.data === data);
+  return { x, recs, todos, aj: await db.ajustes(), imgs: await imagens(recs) };
 }
 function vazioSessao(el, x) {
   el.innerHTML = `<section class="band"><div class="miolo"><div class="vazio"><p><b>Nenhuma avaliação nesta data.</b></p><a class="botao" href="#/paciente/${esc(x.id)}">Voltar ao paciente</a></div></div></section>`;
 }
 
 export async function laudo(el, p) {
-  const { x, recs, aj, imgs } = await sessao(p.pid, p.data);
+  const { x, recs, todos, aj, imgs } = await sessao(p.pid, p.data);
   if (!recs.length) return vazioSessao(el, x);
   el.innerHTML = `<section class="band">${barra([`#/paciente/${x.id}`, x.nome], `<a class="botao" href="#/devolutiva/${esc(x.id)}/${esc(p.data)}?publico=paciente">Devolutiva</a>`)}<article class="doc" id="doc"></article></section>`;
   const D = new L.Doc();
-  L.laudo(D, { paciente: x, recs, aj, data: p.data, imgs });
+  L.laudo(D, { paciente: x, recs, aj, data: p.data, imgs, todos });
   D.montar($("#doc", el));
   ligarImprimir(el);
   if (!aj.profissional) $("#doc", el).insertAdjacentHTML("beforebegin", `<p class="info-caixa so-tela doc-aviso">Para assinar o laudo, preencha seu nome e registro em <a href="#/ajustes">Ajustes</a>.</p>`);
@@ -50,13 +53,36 @@ export async function devolutiva(el, p, q) {
 }
 
 export async function caso(el, p) {
-  const { x, recs, aj } = await sessao(p.pid, p.data);
+  const { x, recs, todos, aj } = await sessao(p.pid, p.data);
   if (!recs.length) return vazioSessao(el, x);
   el.innerHTML = `<section class="band">${barra([`#/paciente/${x.id}`, x.nome])}<article class="doc" id="doc"></article></section>`;
   const D = new L.Doc();
-  L.caso(D, { paciente: x, recs, aj, data: p.data });
+  L.caso(D, { paciente: x, recs, aj, data: p.data, todos });
   D.montar($("#doc", el));
   ligarImprimir(el);
+}
+
+// laudo da avaliação por condição (para imprimir ou salvar em PDF)
+export async function laudoCondicao(el, p) {
+  const rec = await db.avaliacao(p.id);
+  if (!rec || rec.tipo !== "condicao") throw new Error("avaliação não encontrada");
+  const x = await db.paciente(rec.paciente);
+  if (!x) throw new Error("paciente não encontrado");
+  const recs = await db.avaliacoes(x.id), aj = await db.ajustes();
+  const I = integrar({ rec, recs, paciente: x });
+  el.innerHTML = `<section class="band">${barra([`#/clinica/${rec.id}?aba=laudo`, "Voltar à avaliação"], `<a class="botao" href="#/laudo/${esc(x.id)}/${esc(rec.data)}">Laudo da sessão</a>`)}<article class="doc" id="doc"></article></section>`;
+  const D = new L.Doc();
+  L.cabecalho(D, "Laudo da avaliação por condição", L.linhaPaciente(x, rec.data, aj), aj.metodo || "Avaliação de movimento");
+  if (x.queixa) D.add(`<p>Queixa / objetivo: ${esc(x.queixa)}</p>`);
+  D.add(`<section class="doc-sec">`);
+  blocoCondicao(D, I, { refs: false });
+  D.add(`</section><section class="doc-sec"><h2>Observações</h2><ul class="lista nota"><li>${esc(L.NOTA_CONDICAO)}</li><li>Documento de apoio à decisão clínica, gerado automaticamente a partir dos testes e revisado pelo profissional responsável.</li></ul>`);
+  L.assinatura(D, aj);
+  if (I.referencias.length) D.add(`<h2>Referências</h2><ol class="refs">${I.referencias.map(r => `<li>${esc(r)}</li>`).join("")}</ol>`);
+  D.add(`</section>`);
+  D.montar($("#doc", el));
+  ligarImprimir(el);
+  if (!aj.profissional) $("#doc", el).insertAdjacentHTML("beforebegin", `<p class="info-caixa so-tela doc-aviso">Para assinar o laudo, preencha seu nome e registro em <a href="#/ajustes">Ajustes</a>.</p>`);
 }
 
 export async function relatorioBateria(el, p) {

@@ -136,12 +136,12 @@ export async function pagina(el, p) {
   const datas = new Set(recs.map(r => r.data));
   const bats = Object.entries(listarBaterias());
   el.innerHTML = `${abre({ titulo: x.nome, sub: descPaciente(x) || "Sem dados adicionais", volta: ["#/", "Pacientes"],
-    acoes: `<a class="botao prim" href="#/avaliar?p=${esc(x.id)}">Nova avaliação</a><a class="botao sec" href="#/livre?p=${esc(x.id)}">Avaliação livre</a>${recs.length ? `<a class="botao sec" href="#/evolucao/${esc(x.id)}">Evolução</a>` : ""}<a class="botao sec" href="#/paciente/${esc(x.id)}/editar">Editar</a>` })}
+    acoes: `<a class="botao prim" href="#/avaliar?p=${esc(x.id)}">Nova avaliação</a><a class="botao sec" href="#/condicao?p=${esc(x.id)}">Avaliação por condição</a><a class="botao sec" href="#/livre?p=${esc(x.id)}">Avaliação livre</a>${recs.length ? `<a class="botao sec" href="#/evolucao/${esc(x.id)}">Evolução</a>` : ""}<a class="botao sec" href="#/paciente/${esc(x.id)}/editar">Editar</a>` })}
   <section class="band"><div class="miolo">
     ${!x.consentimento?.video ? `<div class="info-caixa so-tela"><b>Consentimento não registrado.</b> Antes de filmar, registre a autorização do paciente em <a href="#/paciente/${esc(x.id)}/editar">Editar</a>.</div>` : ""}
     ${x.exemplo ? `<div class="info-caixa so-tela"><b>Paciente de exemplo.</b> Dados gerados para mostrar o laudo, a devolutiva e a evolução; não é uma pessoa real.</div>` : ""}
     <h2>Sessões</h2>
-    ${ss.length ? ss.map(([data, rs]) => `<article class="sessao"><header><h3>${dataBR(data)} <small>${rs.length} avaliação${rs.length > 1 ? "ões" : ""}</small></h3>
+    ${ss.length ? ss.map(([data, rs]) => `<article class="sessao"><header><h3>${dataBR(data)} <small>${rs.length} ${rs.length > 1 ? "avaliações" : "avaliação"}</small></h3>
       <div class="botoes"><a class="botao pequeno prim" href="#/laudo/${esc(x.id)}/${esc(data)}">Laudo</a>
       <a class="botao pequeno" href="#/devolutiva/${esc(x.id)}/${esc(data)}?publico=paciente">Devolutiva</a>
       <a class="botao pequeno" href="#/caso/${esc(x.id)}/${esc(data)}">Caso clínico</a></div></header>

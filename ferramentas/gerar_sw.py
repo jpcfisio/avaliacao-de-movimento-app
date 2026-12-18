@@ -28,8 +28,9 @@ self.addEventListener("fetch", e => {{
   if (r.method !== "GET") return;
   const u = new URL(r.url);
   if (u.origin !== location.origin) return;
-  // modelos (do corpo e da mão) e o wasm do MediaPipe: grandes e fixos, ficam guardados depois do primeiro uso
-  if (/\\/(modelos|vendor\\/mediapipe\\/wasm|exemplos)\\//.test(u.pathname)) {{
+  // modelos (do corpo e da mão), o wasm do MediaPipe e o leitor de PDF (pasta com a versão): grandes e fixos,
+  // ficam guardados depois do primeiro uso
+  if (/\\/(modelos|vendor\\/mediapipe\\/wasm|vendor\\/pdfjs-[\\d.]+|exemplos)\\//.test(u.pathname)) {{
     e.respondWith(caches.open(PESADOS).then(async c => {{
       const achado = await c.match(r);
       if (achado) return achado;

@@ -7,6 +7,9 @@ Tem também a **avaliação livre** (qualquer movimento, em qualquer posição: 
 movimento, desenha o goniômetro na articulação, mede a amplitude e compara com a referência e com o outro
 lado, além dos ângulos de todas as articulações), **punho e dedos** com o modelo da mão de 21 pontos (cada
 articulação de cada dedo e o movimento ativo total), um **goniômetro** manual e a **comparação de dois vídeos**.
+Na **avaliação por condição clínica**, o profissional escolhe a região e a condição (por exemplo, ombro →
+dor subacromial) e o app guia os testes clínicos, funcionais e físicos (amplitude e força, digitada ou lida do
+PDF do dinamômetro) e os questionários, juntando tudo num laudo com recomendações.
 Funciona no navegador do celular, do tablet ou do computador, também sem internet. Cada profissional
 entra com e-mail e senha, depois que o administrador libera o acesso. Os dados ficam no aparelho e na nuvem
 da conta (Supabase, servidor em São Paulo), sincronizados entre os aparelhos do mesmo profissional.
@@ -80,7 +83,33 @@ Configuration* no painel do Supabase.
      braços (discinesia escapular) e CKCUEST.
    - Testes medidos: hop tests, Y-Balance (membros inferiores e superiores), lunge, elevação do
      calcanhar, CKCUEST, arremessos (SSPT/SMBT), ASH, GIRD e força com dinamômetro ou isocinético.
-5. **Resultado:** replay quadro a quadro com o esqueleto, variáveis por repetição, imagens da pior e da
+5. **Avaliação por condição clínica** (botão *Avaliação por condição* na página do paciente, ou o cartão
+   no alto de *Avaliar*): escolha a **região** (por enquanto, o ombro) e a **condição**: *dor subacromial
+   (bursite, impacto)*, *luxação ou instabilidade anterior* ou *pós-operatório de reparo do manguito
+   rotador*. Informe a data, o lado e, no pós-operatório, a data da cirurgia (o app mostra as semanas e a
+   fase da reabilitação). A avaliação abre em abas, que podem ser feitas em qualquer ordem e em mais de um dia:
+   - *Testes clínicos:* cada teste com *como fazer* e *quando é positivo*. Marque positivo, negativo ou não
+     feito (toque de novo para desmarcar). Os **clusters** são calculados na hora, com a sensibilidade, a
+     especificidade e a probabilidade de cada combinação (por exemplo, o cluster de Park: Hawkins-Kennedy,
+     arco doloroso e rotação externa resistida). No pós-operatório, a aba vira *Sinais de alerta*.
+   - *Testes funcionais:* os testes do app indicados para a condição (por exemplo, elevação dos braços em
+     vídeo, CKCUEST e Y-Balance do membro superior). *Fazer agora* abre o teste já ligado à condição; uma
+     faixa no alto (*← Voltar para a avaliação*) traz de volta. No pós-operatório, o app avisa quando ainda é
+     cedo para o teste.
+   - *Testes físicos:* amplitude de movimento direita × esquerda (digitada ou *medir no vídeo* com a
+     avaliação livre), com a porcentagem da referência e a diferença entre os lados; e **força**:
+     *Digitar ou enviar o PDF*. Digite os valores de cada lado, ou envie o PDF do laudo do aplicativo do
+     dinamômetro: o app lê o texto do PDF, preenche os valores que encontrar e marca em amarelo os que pedem
+     conferência (corrija antes de salvar). O PDF fica guardado junto da medida. O app calcula a simetria
+     (LSI), a razão rotação externa : interna e, com a massa no cadastro, a força por quilo (N/kg).
+   - *Questionários:* dor (END 0 a 10), SPADI ou WOSI e a escala funcional específica do paciente (PSFS),
+     com a faixa e a mudança desde a última aplicação, comparada com a mudança mínima importante.
+   - *Laudo:* a síntese (alertas primeiro, depois o cluster principal ou a fase), as **recomendações**
+     com as referências, as tabelas de cada etapa e *O que falta*. *Laudo para imprimir* gera o documento
+     da condição; o laudo da sessão, a devolutiva, o caso clínico e a evolução também trazem a condição
+     e os questionários.
+   Testes feitos antes (até 60 dias) entram sozinhos; quando há mais de um, escolha qual usar.
+6. **Resultado:** replay quadro a quadro com o esqueleto, variáveis por repetição, imagens da pior e da
    melhor repetição e vídeo anotado para baixar.
    - *Marcha e corrida:* filme de lado, com o corpo inteiro e os pés na imagem, pelo menos 3 passadas
      completas de cada pé (na esteira é mais fácil; para a corrida, 120 ou 240 qps dão tempos de contato
@@ -99,7 +128,7 @@ Configuration* no painel do Supabase.
      em cada apoio e o deslocamento do centro de massa para os lados. Laudo, devolutiva (*Como você
      caminha* / *Como você corre*), evolução entre as sessões e aula da biblioteca trazem o ciclo. Atalho:
      *Livre → Marcha e corrida*.
-6. **Avaliação livre (menu *Livre*):** para qualquer movimento, sem protocolo, em qualquer posição: em pé,
+7. **Avaliação livre (menu *Livre*):** para qualquer movimento, sem protocolo, em qualquer posição: em pé,
    na posição sentada, em decúbito dorsal (de barriga para cima), ventral (de bruços) ou lateral (de lado)
    e em quatro apoios.
    - *Escolha em 3 passos:* **1. Articulação** (ombro, cotovelo, punho e dedos, quadril, joelho,
@@ -148,16 +177,16 @@ Configuration* no painel do Supabase.
      O laudo traz a tabela do TAM da mão direita e da esquerda (referência de 260° por dedo, ASSH, e 130° no
      polegar) e a evolução mostra o TAM de cada dedo entre as sessões. No goniômetro manual, *Sugerir pelo
      esqueleto* marca a MCF, a IFP e a IFD de cada dedo.
-7. **Goniômetro:** numa foto, num vídeo do celular ou em *Goniômetro neste quadro* (no resultado de
+8. **Goniômetro:** numa foto, num vídeo do celular ou em *Goniômetro neste quadro* (no resultado de
    qualquer avaliação gravada). Toque em três pontos (ex.: quadril, joelho, tornozelo) ou meça um segmento
    *com a vertical* ou *com a horizontal*. Arraste os pontos para ajustar, com lupa sob o dedo, e use
    *Sugerir pelo esqueleto* para o app marcar a articulação. O ângulo e o complemento (180° − ângulo) vão
    para o laudo com a imagem.
-8. **Comparar dois vídeos:** duas avaliações gravadas (ou vídeos do celular) lado a lado e tocando juntas.
+9. **Comparar dois vídeos:** duas avaliações gravadas (ou vídeos do celular) lado a lado e tocando juntas.
    *Alinhar pelo pico do movimento* acerta os dois no momento de maior flexão; *◀ só B* e *só B ▶* ajustam
    à mão, quadro a quadro. *Espelhar* ajuda a comparar o lado direito com o esquerdo. *Guardar no laudo*
    salva a imagem lado a lado do instante atual.
-9. **Documentos (na página do paciente):** laudo para o profissional, devolutiva para paciente, atleta ou
+10. **Documentos (na página do paciente):** laudo para o profissional, devolutiva para paciente, atleta ou
    treinador, evolução em gráficos e baterias por objetivo (LCA, corredor, tornozelo, ombro overhead,
    triagem de pré-temporada). Use *Imprimir ou salvar PDF*.
 
@@ -202,6 +231,11 @@ Configuration* no painel do Supabase.
   em cm são aproximados (a distância até a câmera muda). Contato e retirada do pé vêm do movimento dos pés
   na imagem: cada quadro vale 1/qps (8 ms a 120 qps). Use para acompanhar a mudança do mesmo paciente,
   sempre filmado do mesmo jeito.
+- Avaliação por condição: os clusters e as recomendações vêm de estudos com populações e critérios
+  próprios (estão nas referências) e não substituem o raciocínio clínico. SPADI e WOSI entram pelo escore
+  final, calculado na versão validada aplicada no papel ou no formulário oficial. A leitura do PDF de
+  força depende do texto do PDF (PDF de imagem ou foto não tem texto para ler): confira sempre os valores
+  preenchidos.
 - O laudo é apoio à decisão: quem decide e assina é o profissional, junto com o exame clínico. O app não
   é dispositivo médico certificado.
 - Vídeos do iPhone em HEVC podem não abrir em alguns navegadores. No iPhone, use
@@ -218,6 +252,16 @@ Configuration* no painel do Supabase.
   de Leva, eventos, fases, curvas normalizadas de 0% a 100% e quadros-chave); e `js/figuras.js`, as
   figuras do *Como medir*.
 - `conteudo/*.json`: textos do método (achados, testes, baterias e referências).
+  `conteudo/condicoes.json` tem as regiões, as condições e as etapas de cada uma (testes clínicos com
+  sensibilidade, especificidade e razões de verossimilhança, clusters, testes funcionais, amplitude,
+  força, questionários e as regras das recomendações), além dos movimentos de força e dos padrões de
+  texto usados para achar cada um no PDF; `conteudo/questionarios.json`, os questionários (itens ou
+  escores, pontuação, faixas e mudança mínima importante). Nova condição: acrescente em `condicoes` e no
+  `regioes` da região, usando os testes de `testes_clinicos` (ou crie novos).
+- Avaliação por condição: `js/motor/condicoes.js` (junta os dados da condição, calcula os clusters, a
+  amplitude, a força, os questionários e as recomendações), `js/motor/questionarios.js` (pontuação),
+  `js/pdf_forca.js` (leitura do PDF de força), `js/laudo_condicao.js` (blocos do laudo) e
+  `js/telas/condicao.js` (telas).
 - `js/telas/`, `css/`: telas e visual. `modelos/` e `vendor/mediapipe/`: modelos e biblioteca de pose.
 - Conta e nuvem: `js/nuvem.js` (login e chamadas ao Supabase; a chave que está ali é pública por natureza),
   `js/sinc.js` (sincronização), `js/telas/conta.js` (telas de conta e Acessos) e `supabase/esquema.sql`
@@ -228,4 +272,5 @@ Configuration* no painel do Supabase.
 - Licenças: MediaPipe Tasks Vision 1.2.3 e modelos de pose e da mão (`modelos/hand_landmarker.task`), do
   Google, sob Apache 2.0
   (`vendor/mediapipe/LICENSE`). O arquivo `vision_bundle.mjs` foi modificado só para desativar o envio de
-  métricas. A fonte Archivo está sob SIL Open Font License (`fontes/OFL-Archivo.txt`).
+  métricas. pdf.js 6.5.438, da Mozilla, sob Apache 2.0 (`vendor/pdfjs-6.5.438/LICENSE`), carregado só
+  quando um PDF é enviado. A fonte Archivo está sob SIL Open Font License (`fontes/OFL-Archivo.txt`).

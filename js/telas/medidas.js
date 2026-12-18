@@ -38,6 +38,8 @@ function lerCampo(el, c) {
 const temNaN = v => (Array.isArray(v) ? v.some(temNaN) : (v && typeof v === "object" ? Object.values(v).some(temNaN) : Number.isNaN(v)));
 
 export async function medidas(el, p, q) {
+  // força: a tela própria (mais movimentos e leitura do PDF do aplicativo do dinamômetro)
+  if (p.chave === "forca") { location.replace(`#/forca?${new URLSearchParams(Object.entries({ p: q.p, c: q.c, editar: q.editar }).filter(([, v]) => v))}`); return; }
   const cfg = FORM[p.chave], cat = CALCULO.find(c => c.chave === p.chave);
   if (!cfg || !cat) throw new Error("teste não encontrado");
   const x = q.p ? await db.paciente(q.p) : null;
@@ -45,13 +47,17 @@ export async function medidas(el, p, q) {
   const antigo = q.editar ? await db.avaliacao(q.editar) : null;
   const pre = antigo?.formulario || {};
   const [cod, fi] = ficha(p.chave);
-  el.innerHTML = `${abre({ titulo: cat.nome, sub: `${esc(x.nome)} · ${esc(cat.modo)}`, volta: [`#/avaliar?p=${x.id}`, "Escolher outro teste"] })}
+  // vindo da avaliação por condição: guarda, liga a medida a ela e volta para a aba dos testes funcionais
+  const crec = q.c ? await db.avaliacao(q.c) : null;
+  const cond = crec?.tipo === "condicao" && crec.paciente === x.id ? crec : null;
+  const volta = cond ? [`#/clinica/${cond.id}?aba=funcionais`, cond.nome] : [`#/avaliar?p=${x.id}`, "Escolher outro teste"];
+  el.innerHTML = `${abre({ titulo: cat.nome, sub: `${esc(x.nome)} · ${esc(cat.modo)}`, volta })}
   <section class="band"><div class="miolo"><div class="grade2" style="align-items:start;gap:16px 32px">
     <form id="f" novalidate>
-      <div class="campo"><label for="data">Data da avaliação</label><input id="data" type="date" value="${esc(antigo?.data || hoje())}"></div>
+      <div class="campo"><label for="data">Data da avaliação</label><input id="data" type="date" value="${esc(antigo?.data || cond?.data || hoje())}"></div>
       ${cfg.campos.map(c => campoHTML(c, pre[c.id], x)).join("")}
       <p class="nota">Deixe em branco o que não mediu. Nas tentativas vale a melhor (no 6 m, o menor tempo).</p>
-      <div class="botoes"><button class="prim" type="submit">Calcular e guardar</button><a class="botao" href="#/avaliar?p=${esc(x.id)}">Cancelar</a></div>
+      <div class="botoes"><button class="prim" type="submit">Calcular e guardar</button><a class="botao" href="${esc(volta[0])}">Cancelar</a></div>
       <div id="erro"></div>
     </form>
     <div>${fi ? `<h2>${esc(fi.nome)}</h2><p>${esc(fi.objetivo || "")}</p>${fi.registro?.length ? `<h3>O que anotar</h3><ul class="lista">${fi.registro.map(r => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}
@@ -71,7 +77,11 @@ export async function medidas(el, p, q) {
     const rec = await db.salvarAvaliacao({ ...(antigo || {}), paciente: x.id, data, tipo: "calculo", teste: p.chave, nome: R.nome, origem: "medidas", formulario: v,
       resultado: { teste: p.chave, dados, ...R, opcoes: { paciente: x.nome, data } } });
     avisar("Medidas guardadas.");
-    location.hash = `#/resultado/${rec.id}`;
+    if (cond) {
+      const { ligar } = await import("./condicao.js");
+      await ligar(cond.id, `medida:${p.chave}`, rec.id);
+      location.hash = `#/clinica/${cond.id}?aba=funcionais`;
+    } else location.hash = `#/resultado/${rec.id}`;
   };
 }
 // mensagens da calculadora pensadas para a linha de comando
@@ -86,7 +96,7 @@ export async function bateria(el, p, q) {
   try { [bid, Bt] = B.achar(p.bid); } catch { throw new Error("bateria não encontrada"); }
   const x = q.p ? await db.paciente(q.p) : null;
   if (!x) { location.hash = "#/"; return; }
-  const recs = (await db.avaliacoes(x.id)).filter(r => r.tipo !== "bateria");
+  const recs = (await db.avaliacoes(x.id)).filter(r => !["bateria", "condicao", "questionario"].includes(r.tipo));
   // pré-marca a mais recente de cada teste
   const vistos = new Set(), marcados = new Set();
   for (const r of [...recs].reverse()) { const k = `${r.tipo}|${r.teste}|${r.nome}`; if (!vistos.has(k)) { vistos.add(k); marcados.add(r.id); } }

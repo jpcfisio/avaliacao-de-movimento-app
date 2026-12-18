@@ -95,7 +95,7 @@ export async function apagarPaciente(id) {
 }
 
 // ------------------------------------------------------------------ avaliações
-// {id, paciente, data (AAAA-MM-DD), criado, tipo: video|calculo|bateria|livre, teste, nome, resultado, video, replay, quadros, origem}
+// {id, paciente, data (AAAA-MM-DD), criado, tipo: video|calculo|bateria|livre|mao|condicao|questionario, teste, nome, resultado, video, replay, quadros, anexos, origem}
 export const avaliacoes = pid => tx("avaliacoes", "readonly", s => req(pid ? s.index("paciente").getAll(pid) : s.getAll()))
   .then(l => l.sort((a, b) => (a.data === b.data ? (a.criado < b.criado ? -1 : 1) : (a.data < b.data ? -1 : 1))));
 export const avaliacao = id => tx("avaliacoes", "readonly", s => req(s.get(id)));
@@ -105,9 +105,10 @@ export async function salvarAvaliacao(a) {
   mudou("avaliacoes");
   return x;
 }
-// vídeo e imagens de uma avaliação (quadros-chave, momentos marcados, goniômetro e comparações)
+// imagens e anexos de uma avaliação (quadros-chave, momentos marcados, goniômetro, comparações e PDFs anexados):
+// vão para a nuvem, entram no backup e saem junto quando a avaliação é apagada
 export function imagensDe(a) {
-  return [...Object.values(a.quadros || {}), ...(a.momentos || []).map(m => m.imagem), ...(a.goniometria || []).map(g => g.imagem), ...(a.comparacoes || []).map(c => c.imagem)].filter(Boolean);
+  return [...Object.values(a.quadros || {}), ...(a.momentos || []).map(m => m.imagem), ...(a.goniometria || []).map(g => g.imagem), ...(a.comparacoes || []).map(c => c.imagem), ...(a.anexos || []).map(x => x.id)].filter(Boolean);
 }
 export function idsArquivos(a) { return [...(a.video ? [a.video] : []), ...(a.foto ? [a.foto] : []), ...imagensDe(a)]; }
 export async function apagarAvaliacao(id) {

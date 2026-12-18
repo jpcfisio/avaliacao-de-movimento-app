@@ -467,3 +467,71 @@ li.acesso:first-child{border-top:0}
 .dedos-vivo tr.sel .dedo-b::before{content:"▸ ";color:var(--acento)}
 .rot-campo{display:block;font-weight:600;margin-bottom:6px}
 .tabela-dedos td small.nota{white-space:nowrap}
+
+/* avaliação por condição: dados do topo, abas, testes clínicos, clusters, itens, força e questionários */
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cond-atalho{border-color:light-dark(var(--verde),var(--creme))}
+.volta-cond{display:flex;justify-content:center;padding:8px 12px;background:light-dark(#fff3d6,#3a3016);border-bottom:1px solid var(--linha)}
+.volta-cond a{font-weight:600;text-decoration:none}
+.cond-dados{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0 14px;max-width:720px}
+.abas{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 10px;margin:4px 0 14px;border-bottom:1px solid var(--linha);scrollbar-width:thin}
+.abas button{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:1px;background:var(--sup);border:1.5px solid var(--linha);padding:8px 14px;min-height:48px;text-align:left;line-height:1.15}
+.abas button small{font-size:12px;font-weight:400;color:var(--ink2)}
+.abas button[aria-selected=true]{background:light-dark(var(--verde),var(--creme));color:light-dark(var(--creme),var(--verde));border-color:transparent}
+.abas button[aria-selected=true] small{color:inherit;opacity:.85}
+.clusters{display:grid;gap:10px;margin:6px 0 16px}
+.cluster{border-radius:12px;padding:10px 14px;border-left:5px solid currentColor;color:var(--ink)}
+.cluster.st-ok{border-left-color:var(--ok)}.cluster.st-atencao{border-left-color:var(--at)}.cluster.st-alterado{border-left-color:var(--al)}.cluster.st-sem_dado{border-left-color:var(--sd)}
+.cluster p{margin:.15em 0}
+.ctestes{display:grid;gap:10px}
+.ctest,.citem{background:var(--sup);border:1px solid var(--linha);border-radius:var(--raio);padding:12px 14px;display:grid;gap:8px}
+.ctest-cab,.citem-cab{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+.ctest-cab small,.citem-cab small{color:var(--ink2);font-size:13px}
+.ctest .seg{justify-self:start}
+.ctest details summary,.citem details summary{font-size:14px}
+.citem p{margin:.2em 0}
+.citem .botoes{margin:0}
+.mini-sel{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink2)}
+.mini-sel select{width:auto;max-width:240px;min-height:40px;padding:6px 8px;font-size:14px}
+.tabela-adm input,.tabela-forca input{width:5.2em;min-height:40px;padding:6px 8px;text-align:right}
+.tabela-adm td small{display:block;color:var(--ink2);font-size:12px}
+.tabela-adm th small{font-weight:400;color:var(--ink2)}
+.tabela-adm th,.tabela-forca th[scope=row]{white-space:normal;min-width:9em}
+.tabela-forca details{font-weight:400}
+.tabela-forca details summary{font-size:12.5px;color:var(--ink2)}
+.tabela-forca details p{font-size:13px;white-space:normal;max-width:28em}
+input.do-pdf{border-color:var(--ok);background:var(--ok-f)}
+input.do-pdf-baixa{border-color:var(--at);background:var(--at-f)}
+.pdf-card{margin-bottom:12px}
+.pdf-texto{white-space:pre-wrap;max-height:260px;overflow:auto;background:var(--sup2);padding:8px 10px;border-radius:8px}
+.recs{padding-left:1.4em;display:grid;gap:6px}
+.recs li{padding-left:2px}
+.rec-tipo{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--ink2);margin-right:4px}
+.recs li.rec-alterado .rec-tipo{color:var(--al)}
+.doc-tela{max-width:none;padding:clamp(12px,3vw,24px)}
+.lead-q{font-size:17px}
+.q-item{border:1px solid var(--linha);border-radius:var(--raio);padding:10px 12px 12px;margin:0 0 12px;background:var(--sup)}
+.q-item legend{font-weight:600;padding:0 4px}
+.q-item .campo{margin-bottom:8px}
+.escala{display:flex;gap:4px;flex-wrap:wrap}
+.escala button{flex:1 0 28px;min-width:28px;min-height:44px;padding:6px 0;border-radius:10px;background:var(--sup2);font-size:15px}
+.escala button[aria-checked=true]{background:light-dark(var(--verde),var(--creme));color:light-dark(var(--creme),var(--verde))}
+.escala-rot{display:flex;justify-content:space-between;gap:12px;color:var(--ink2);margin-top:2px}
+.q-res .decisao b{font-size:24px}
+@media print{.volta-cond,.abas,.cond-dados{display:none}}
+/* celular: tabelas de digitar e o resumo da força em blocos, sem rolar para o lado */
+@media(max-width:600px){
+  .tabela-adm thead,.tabela-forca thead,.tabela-forca-res thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .tabela-adm,.tabela-adm tbody,.tabela-forca,.tabela-forca tbody,.tabela-forca-res,.tabela-forca-res tbody{display:block}
+  .tabela-adm tr,.tabela-forca tr,.tabela-forca-res tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:10px 0;border-bottom:1px solid var(--linha)}
+  .tabela-forca tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+  .tabela-forca-res tr{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 10px;padding:8px 0}
+  .tabela-adm th[scope=row],.tabela-forca th[scope=row],.tabela-forca-res th[scope=row]{grid-column:1/-1;background:none;border:0;padding:0;min-width:0;white-space:normal}
+  .tabela-adm td,.tabela-forca td,.tabela-forca-res td{border:0;padding:0;white-space:normal;background:none}
+  .tabela-adm td[data-st]{grid-column:1/-1}
+  .tabela-adm td[data-st]:empty{display:none}
+  .tabela-adm td[data-l]::before,.tabela-forca td[data-l]::before,.tabela-forca-res td[data-l]::before{content:attr(data-l);display:block;font-size:12.5px;color:var(--ink2)}
+  .tabela-adm input,.tabela-forca input{width:100%}
+  .tabela-forca td.fonte{align-self:end;padding-bottom:8px}
+  table.stack.compacta td{white-space:normal;padding:3px 0;padding-inline-start:8em}
+}

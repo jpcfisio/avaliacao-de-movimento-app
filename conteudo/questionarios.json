@@ -1,0 +1,99 @@
+{
+  "_sobre": "Questionários (medidas relatadas pelo paciente). Cada um diz como pontuar (tipo), o sentido (maior_pior ou maior_melhor), as faixas de leitura e a mudança mínima importante. Questionário sem itens no app (texto validado ainda não incluído ou de uso licenciado): digita-se o escore calculado no formulário oficial. Itens só entram com o texto da versão brasileira validada.",
+  "dor_end": {
+    "nome": "Dor (escala numérica)",
+    "sigla": "END",
+    "nome_longo": "Escala numérica de dor de 0 a 10, em três situações",
+    "regioes": ["todas"],
+    "instrucao": "Em uma escala de 0 a 10, em que 0 é nenhuma dor e 10 é a pior dor imaginável, qual foi a sua dor na última semana:",
+    "escala": { "min": 0, "max": 10, "rot_min": "Nenhuma dor", "rot_max": "Pior dor imaginável" },
+    "secoes": [
+      { "id": "dor", "nome": "Dor", "itens": ["Em repouso", "Nas atividades do dia a dia", "Nas atividades mais pesadas (esporte, trabalho, carga)"] }
+    ],
+    "pontuacao": { "tipo": "media", "minimo": 1, "casas": 1 },
+    "unidade": "/10",
+    "sentido": "maior_pior",
+    "faixas": [
+      { "ate": 0, "rot": "sem dor", "st": "ok" },
+      { "ate": 3.4, "rot": "dor leve", "st": "ok" },
+      { "ate": 6.9, "rot": "dor moderada", "st": "atencao" },
+      { "ate": 10, "rot": "dor intensa", "st": "alterado" }
+    ],
+    "mcid": 2.17,
+    "mcid_texto": "mudança mínima importante de 2,17 pontos na média das três situações (dor no ombro, Michener 2011)",
+    "refs": ["Michener LA, Snyder AR, Leggin BG. Responsiveness of the numeric pain rating scale in patients with shoulder pain and the effect of surgical status. J Sport Rehabil 2011;20(1):115-28. doi:10.1123/jsr.20.1.115"]
+  },
+  "spadi": {
+    "nome": "SPADI",
+    "sigla": "SPADI",
+    "nome_longo": "Índice de dor e incapacidade do ombro (Shoulder Pain and Disability Index)",
+    "regioes": ["ombro"],
+    "versao": "Versão brasileira (SPADI-Brasil, Martins 2010): aplicar por entrevista, sobre a última semana.",
+    "so_escore": true,
+    "escores": [
+      { "id": "dor", "nome": "Dor", "min": 0, "max": 100, "unid": "%", "peso": 50 },
+      { "id": "incapacidade", "nome": "Incapacidade", "min": 0, "max": 100, "unid": "%", "peso": 80 },
+      { "id": "total", "nome": "Total", "min": 0, "max": 100, "unid": "%", "total": true }
+    ],
+    "ajuda_escore": "Digite as porcentagens de dor (5 itens) e de incapacidade (8 itens) do formulário; o total sai sozinho (os 13 itens juntos). Ou digite só o total.",
+    "pontuacao": { "tipo": "escores", "total": "ponderado", "casas": 0 },
+    "unidade": "%",
+    "sentido": "maior_pior",
+    "faixas": [
+      { "ate": 10, "rot": "sem dor ou incapacidade importante", "st": "ok" },
+      { "ate": 30, "rot": "dor e incapacidade leves", "st": "ok" },
+      { "ate": 60, "rot": "dor e incapacidade moderadas", "st": "atencao" },
+      { "ate": 100, "rot": "dor e incapacidade intensas", "st": "alterado" }
+    ],
+    "faixas_nota": "Faixas para leitura do laudo (não são pontos de corte validados): 0 = sem dor nem incapacidade, 100 = o pior.",
+    "mcid": 13,
+    "mcid_texto": "mudança mínima importante entre 8 e 13 pontos; mudança mínima detectável de cerca de 18 (Roy 2009)",
+    "refs": [
+      "Martins J, Napoles BV, Hoffman CB, Oliveira AS. Versão brasileira do Shoulder Pain and Disability Index: tradução, adaptação cultural e confiabilidade. Rev Bras Fisioter 2010;14(6):527-36.",
+      "Roy JS, MacDermid JC, Woodhouse LJ. Measuring shoulder function: a systematic review of four questionnaires. Arthritis Rheum 2009;61(5):623-32. doi:10.1002/art.24396"
+    ]
+  },
+  "wosi": {
+    "nome": "WOSI",
+    "sigla": "WOSI",
+    "nome_longo": "Índice de instabilidade do ombro de Western Ontario (Western Ontario Shoulder Instability Index)",
+    "regioes": ["ombro"],
+    "versao": "21 itens de 0 a 100 em 4 domínios; aplique a versão brasileira validada.",
+    "so_escore": true,
+    "escores": [
+      { "id": "bruto", "nome": "Soma dos 21 itens", "min": 0, "max": 2100, "unid": "pontos" },
+      { "id": "total", "nome": "Porcentagem do normal", "min": 0, "max": 100, "unid": "%", "total": true }
+    ],
+    "ajuda_escore": "Digite a soma dos 21 itens (0 a 2100, quanto maior, pior): o app calcula a porcentagem do normal. Ou digite só a porcentagem.",
+    "pontuacao": { "tipo": "escores", "total": "wosi", "casas": 0 },
+    "unidade": "% do normal",
+    "sentido": "maior_melhor",
+    "faixas": [
+      { "ate": 50, "rot": "impacto importante da instabilidade", "st": "alterado" },
+      { "ate": 75, "rot": "impacto moderado da instabilidade", "st": "atencao" },
+      { "ate": 100, "rot": "impacto leve ou nenhum", "st": "ok" }
+    ],
+    "faixas_nota": "Faixas para leitura do laudo (não são pontos de corte validados): 100% = ombro sem queixas de instabilidade.",
+    "refs": ["Kirkley A, Griffin S, McLintock H, Ng L. The development and evaluation of a disease-specific quality of life measurement tool for shoulder instability. The Western Ontario Shoulder Instability Index (WOSI). Am J Sports Med 1998;26(6):764-72. doi:10.1177/03635465980260060501"]
+  },
+  "psfs": {
+    "nome": "Escala funcional específica",
+    "sigla": "PSFS",
+    "nome_longo": "Escala funcional específica do paciente (Patient-Specific Functional Scale)",
+    "regioes": ["todas"],
+    "instrucao": "Peça ao paciente até 5 atividades importantes que estão difíceis por causa do problema. Para cada uma: de 0 a 10, quanto consegue fazer hoje (0 = não consegue fazer; 10 = faz como antes do problema).",
+    "livre": true,
+    "max_itens": 5,
+    "escala": { "min": 0, "max": 10, "rot_min": "Não consegue fazer", "rot_max": "Como antes do problema" },
+    "pontuacao": { "tipo": "media", "minimo": 1, "casas": 1 },
+    "unidade": "/10",
+    "sentido": "maior_melhor",
+    "faixas": [
+      { "ate": 3.9, "rot": "limitação grande nas atividades escolhidas", "st": "alterado" },
+      { "ate": 6.9, "rot": "limitação moderada nas atividades escolhidas", "st": "atencao" },
+      { "ate": 10, "rot": "limitação pequena nas atividades escolhidas", "st": "ok" }
+    ],
+    "faixas_nota": "Faixas para leitura do laudo. Repita as mesmas atividades nas reavaliações.",
+    "refs": ["Horn KK, Jennings S, Richardson G, Vliet DV, Hefford C, Abbott JH. The patient-specific functional scale: psychometrics, clinimetrics, and application as a clinical outcome measure. J Orthop Sports Phys Ther 2012;42(1):30-42. doi:10.2519/jospt.2012.3727"]
+  }
+}
